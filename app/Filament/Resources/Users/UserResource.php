@@ -62,6 +62,7 @@ class UserResource extends Resource
                 SelectFilter::make('status')->options(UserStatus::class),
             ])
             ->defaultSort('name')
+            ->stackedOnMobile()
             ->recordActions([
                 ActionGroup::make([
                     self::resendInviteAction(),
@@ -124,6 +125,7 @@ class UserResource extends Resource
             ->modalDescription(fn (User $record): string => $record->role === Role::Admin
                 ? 'They lose access to users and settings, and are signed out.'
                 : 'They can manage users and settings. They are signed out so the change takes effect.')
+            ->modalSubmitActionLabel(fn (User $record): string => $record->role === Role::Admin ? 'Make member' : 'Make admin')
             ->schema([ConfirmPasswordInput::make()])
             ->action(function (User $record, ChangeUserRole $changeUserRole): void {
                 $role = $record->role === Role::Admin ? Role::Member : Role::Admin;
@@ -144,6 +146,7 @@ class UserResource extends Resource
             ->modalWidth(Width::Medium)
             ->modalHeading(fn (User $record): string => "Reset two-factor login for {$record->name}?")
             ->modalDescription('They are signed out, and set up a new authenticator app when they next sign in.')
+            ->modalSubmitActionLabel('Reset')
             ->schema([ConfirmPasswordInput::make()])
             ->action(function (User $record, ResetTwoFactor $resetTwoFactor): void {
                 $resetTwoFactor->handle(self::actor(), $record);
