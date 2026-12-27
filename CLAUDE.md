@@ -1,0 +1,40 @@
+# Tarmac
+
+A self-hosted task board that people and AI agents share. See `README.md`.
+
+## Commands
+
+```bash
+composer setup            # first run: dependencies, .env, key, database, assets
+composer test             # Pest, on SQLite in memory
+vendor/bin/pint           # format; CI runs it with --test
+composer analyse          # Larastan, level 7
+npm run build             # assets
+```
+
+To run the tests on MySQL 8, as CI also does, create an empty database for them, because the tests wipe it:
+
+```bash
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=tarmac_test DB_USERNAME=root DB_PASSWORD= composer test
+```
+
+With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisan serve` and set `APP_URL` to match.
+
+## Stack
+
+- PHP 8.4, Laravel 13, Filament 5, Livewire 4, Tailwind 4. The Filament panel is the whole site, at `/`.
+- MCP: `laravel/mcp` 1.x. Agent and admin tokens: Sanctum, on a separate `McpClient` model. Chat apps: Passport, on `User`. The two packages add the same methods, so they never share a model.
+- Drag and drop: Livewire's built-in `wire:sort`. No board plugin.
+- Database: MySQL 8 or SQLite. Every migration and query must work on both.
+- Queue: database by default, Redis optional. Webhooks are sent from the queue.
+
+## Conventions
+
+- `declare(strict_types=1)` in every PHP file.
+- Changes to data live in `app/Actions/<Area>/`. The browser and MCP use the same actions and policies.
+- Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.
+- Settings live in `config/tarmac.php` with sensible defaults, and `.env.example` explains each one.
+- Say "card", never "task", in code and tool names.
+- T3 Code and OpenBot are optional. Their details belong in `docs/integrations/`, not in the core code.
+- Tracked files hold no personal, client or server details. Examples use `example.com`.
+- `SecurityHeaders` sets a content security policy on every page. Inline scripts need `nonce="{{ Vite::cspNonce() }}"`, and nothing loads from other sites.
