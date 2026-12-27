@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Users\CancelInvite;
+use App\Actions\Users\ChangeUserRole;
+use App\Actions\Users\DeactivateUser;
+use App\Actions\Users\InviteUser;
+use App\Actions\Users\ReactivateUser;
+use App\Actions\Users\ResendInvite;
+use App\Actions\Users\ResetTwoFactor;
+use App\Enums\ActivityEvent;
+use App\Enums\Role;
+use App\Enums\UserStatus;
+use App\Exceptions\LastAdminException;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Activity;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Livewire\livewire;
+
+function invited(): User
+{
+    return User::factory()->withoutTwoFactor()->create(['status' => UserStatus::Invited, 'password' => null]);
+}
+
+it('keeps members off the Users screen', function () {
+    actingAs(User::factory()->create());
+
+    get('/users')->assertForbidden();
+    get('/')->assertOk()->assertDontSee(url('/users'));
+    livewire(ListUsers::class)->assertForbidden();
+});
+
+it('stops an open Users screen when the admin is demoted', function () {
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+    $page = livewire(ListUsers::class)->assertOk();
+
+    $admin->forceFill(['role' => Role::Member])->save();
+
+    $page->call('$refresh')->assertForbidden();
+});
+
+it('refuses every change by a member or a deactivated admin', function (Closure $change) {
+    $user = User::factory()->create();
+
+    foreach ([User::factory()->create(), User::factory()->admin()->deactivated()->create()] as $actor) {
+        expect(fn () => $change($actor, $user))->toThrow(AuthorizationException::class);
+    }
+
+    expect(Activity::count())->toBe(0);
+})->with([
+    'invite' => fn (User $actor, User $user) => app(InviteUser::class)->handle($actor, 'Ada', 'ada@example.com', Role::Member),
+    'resend' => fn (User $actor, User $user) => app(ResendInvite::class)->handle($actor, invited()),
+    'cancel' => fn (User $actor, User $user) => app(CancelInvite::class)->handle($actor, invited()),
+    'deactivate' => fn (User $actor, User $user) => app(DeactivateUser::class)->handle($actor, $user),
+    'reactivate' => fn (User $actor, User $user) => app(ReactivateUser::class)->handle($actor, User::factory()->deactivated()->create()),
+    'change role' => fn (User $actor, User $user) => app(ChangeUserRole::class)->handle($actor, $user, Role::Admin),
+    'reset two-factor' => fn (User $actor, User $user) => app(ResetTwoFactor::class)->handle($actor, $user),
+]);
+
+it('never loses the last active admin', function () {
+    $admin = User::factory()->admin()->create();
+    User::factory()->admin()->deactivated()->create();
+    User::factory()->admin()->create(['status' => UserStatus::Invited]);
+
+    expect(fn () => app(DeactivateUser::class)->handle($admin, $admin))->toThrow(LastAdminException::class)
+        ->and(fn () => app(ChangeUserRole::class)->handle($admin, $admin, Role::Member))->toThrow(LastAdminException::class)
+        ->and(fn () => app(CancelInvite::class)->handle($admin, $admin))->toThrow(AuthorizationException::class)
+        ->and($admin->fresh()->isAdmin())->toBeTrue()
+        ->and(Activity::count())->toBe(0);
+});
+
+it('explains on the screen why the last admin stays', function () {
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    livewire(ListUsers::class)
+        ->callAction(TestAction::make('deactivate')->table($admin))
+        ->assertNotified('This is the last active admin. Make someone else an admin first.')
+        ->callAction(TestAction::make('changeRole')->table($admin), ['your_password' => 'password'])
+        ->assertNotified('This is the last active admin. Make someone else an admin first.');
+
+    expect($admin->fresh()->isAdmin())->toBeTrue();
+});
+
+it('manages people from the screen and records each change', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+    actingAs($admin);
+    $page = livewire(ListUsers::class);
+
+    $page->callAction(TestAction::make('changeRole')->table($user), ['your_password' => 'password'])->assertHasNoFormErrors();
+    expect($user->fresh())->role->toBe(Role::Admin)->session_version->toBe(2);
+
+    $page->callAction(TestAction::make('resetTwoFactor')->table($user), ['your_password' => 'password'])->assertHasNoFormErrors();
+    expect($user->fresh())->app_authentication_secret->toBeNull()->session_version->toBe(3);
+
+    $page->callAction(TestAction::make('deactivate')->table($user));
+    expect($user->fresh())->status->toBe(UserStatus::Deactivated)->session_version->toBe(4);
+
+    $page->callAction(TestAction::make('reactivate')->table($user));
+    expect($user->fresh()->status)->toBe(UserStatus::Active);
+
+    expect(Activity::orderBy('id')->pluck('event')->all())->toBe([
+        ActivityEvent::UserRoleChanged,
+        ActivityEvent::TwoFactorReset,
+        ActivityEvent::UserDeactivated,
+        ActivityEvent::UserReactivated,
+    ])->and(Activity::first())
+        ->actor_id->toBe($admin->id)
+        ->subject_id->toBe($user->id)
+        ->properties->toEqual(['from' => 'member', 'to' => 'admin']);
+});
+
+it('asks for the password again before sensitive changes', function (string $action) {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+    actingAs($admin);
+    $page = livewire(ListUsers::class);
+
+    foreach (range(1, 5) as $ignored) {
+        $page->callAction(TestAction::make($action)->table($user), ['your_password' => 'wrong'])
+            ->assertHasFormErrors(['your_password' => 'That password is wrong.'])
+            ->unmountAction();
+    }
+
+    $page->callAction(TestAction::make($action)->table($user), ['your_password' => 'password'])
+        ->assertHasFormErrors(['your_password' => 'Too many wrong passwords. Try again in a minute.']);
+
+    expect($user->fresh())->role->toBe(Role::Member)->app_authentication_secret->not->toBeNull();
+})->with(['changeRole', 'resetTwoFactor']);
+
+it('invites a member and shows the link once', function () {
+    actingAs(User::factory()->admin()->create());
+
+    $page = livewire(ListUsers::class)
+        ->callAction('invite', ['name' => 'Ada', 'email' => 'Ada@Example.com', 'role' => Role::Member])
+        ->assertHasNoFormErrors()
+        ->assertActionMounted('inviteLink');
+
+    expect($page->instance()->mountedActions[0]['data']['link'])->toContain('/invite/tarmac_invite_');
+    $page->unmountAction()->assertDontSee('tarmac_invite_');
+    expect(User::firstWhere('email', 'ada@example.com')->status)->toBe(UserStatus::Invited);
+
+    $page->callAction('invite', ['name' => 'Ada', 'email' => 'ADA@example.com', 'role' => Role::Member])
+        ->assertHasFormErrors(['email']);
+});
+
+it('asks for the password before inviting an admin', function () {
+    actingAs(User::factory()->admin()->create());
+
+    livewire(ListUsers::class)
+        ->callAction('invite', ['name' => 'Ada', 'email' => 'ada@example.com', 'role' => Role::Admin])
+        ->assertHasFormErrors(['your_password']);
+
+    expect(User::count())->toBe(1);
+});
+
+it('resends and cancels an invite', function () {
+    actingAs(User::factory()->admin()->create());
+    $user = invited();
+
+    livewire(ListUsers::class)
+        ->callAction(TestAction::make('resendInvite')->table($user))
+        ->assertActionMounted('inviteLink')
+        ->unmountAction()
+        ->callAction(TestAction::make('cancelInvite')->table($user));
+
+    expect($user->fresh())->toBeNull()
+        ->and(Activity::orderBy('id')->pluck('event')->all())->toBe([ActivityEvent::InviteResent, ActivityEvent::InviteCancelled])
+        ->and(Activity::first()->subject_name)->toBe($user->name);
+});

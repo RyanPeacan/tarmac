@@ -4,24 +4,43 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Actions\Activity\RecordActivity;
+use App\Enums\ActivityEvent;
+use App\Enums\Role;
+use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
+/**
+ * @property Role $role
+ * @property UserStatus $status
+ * @property int $session_version
+ * @property Carbon|null $invite_expires_at
+ * @property array<string>|null $app_authentication_recovery_codes
+ */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+#[Hidden(['password', 'remember_token', 'invite_token_hash', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $attributes = [
+        'session_version' => 1,
+    ];
+
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -29,6 +48,96 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'role' => Role::class,
+            'status' => UserStatus::class,
+            'invite_expires_at' => 'datetime',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
+            'session_version' => 'integer',
         ];
+    }
+
+    /**
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (string $value): string => Str::lower(trim($value)));
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === UserStatus::Active;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->isActive() && $this->role === Role::Admin;
+    }
+
+    /**
+     * Signs the person out everywhere once the model is saved.
+     */
+    public function revokeSessions(): static
+    {
+        return $this->forceFill([
+            'session_version' => $this->session_version + 1,
+            'remember_token' => Str::random(60),
+        ]);
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isActive();
+    }
+
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(?string $secret): void
+    {
+        $this->forceFill(['app_authentication_secret' => $secret])->save();
+
+        app(RecordActivity::class)->handle(
+            $secret === null ? ActivityEvent::TwoFactorDisabled : ActivityEvent::TwoFactorEnabled,
+            $this,
+            $this,
+        );
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email;
+    }
+
+    /**
+     * @return array<string>|null
+     */
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    /**
+     * @param  array<string>|null  $codes
+     */
+    public function saveAppAuthenticationRecoveryCodes(?array $codes): void
+    {
+        $previous = $this->app_authentication_recovery_codes;
+
+        $this->forceFill(['app_authentication_recovery_codes' => $codes])->save();
+
+        // Turning two-factor login on or off is recorded with the secret.
+        if ($previous === null || $codes === null) {
+            return;
+        }
+
+        app(RecordActivity::class)->handle(
+            count($codes) < count($previous) ? ActivityEvent::RecoveryCodeUsed : ActivityEvent::RecoveryCodesReplaced,
+            $this,
+            $this,
+        );
     }
 }

@@ -6,6 +6,7 @@ A self-hosted task board that people and AI agents share. See `README.md`.
 
 ```bash
 composer setup            # first run: dependencies, .env, key, database, assets
+php artisan tarmac:install  # create the first admin
 composer test             # Pest, on SQLite in memory
 vendor/bin/pint           # format; CI runs it with --test
 composer analyse          # Larastan, level 7
