@@ -16,6 +16,7 @@ use Filament\Pages\SimplePage;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Concerns\RestrictsFileUploadsToSchemaComponents;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Locked;
@@ -26,6 +27,7 @@ use SensitiveParameter;
  */
 class AcceptInvite extends SimplePage
 {
+    use RestrictsFileUploadsToSchemaComponents;
     use WithRateLimiting;
 
     /** @var array<string, mixed>|null */
@@ -40,6 +42,12 @@ class AcceptInvite extends SimplePage
     public function mount(#[SensitiveParameter] string $token, AcceptInviteAction $acceptInvite): void
     {
         if (Filament::auth()->check()) {
+            Notification::make()
+                ->title("You're already signed in")
+                ->body('To use the invite link, sign out first or open it in a private window.')
+                ->warning()
+                ->send();
+
             $this->redirect(Filament::getUrl());
 
             return;

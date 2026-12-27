@@ -6,6 +6,7 @@ use App\Enums\ActivityEvent;
 use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 use function Pest\Laravel\artisan;
 
@@ -34,6 +35,8 @@ it('refuses to install twice', function () {
 it('lets a locked-out person back in', function () {
     $user = User::factory()->admin()->create(['email' => 'ada@example.com']);
 
+    RateLimiter::increment($user->loginRateLimitKey(), amount: 10);
+
     artisan('tarmac:recover', ['email' => 'Ada@example.com'])
         ->expectsQuestion("Choose a new password for {$user->name}", 'a-new-long-password')
         ->assertSuccessful();
@@ -42,6 +45,7 @@ it('lets a locked-out person back in', function () {
         ->app_authentication_secret->toBeNull()
         ->app_authentication_recovery_codes->toBeNull()
         ->session_version->toBe(2)
+        ->and(RateLimiter::attempts($user->loginRateLimitKey()))->toBe(0)
         ->and(Hash::check('a-new-long-password', $user->fresh()->password))->toBeTrue()
         ->and(Activity::sole()->event)->toBe(ActivityEvent::UserRecovered);
 });

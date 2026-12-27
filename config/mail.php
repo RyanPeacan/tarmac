@@ -83,9 +83,9 @@ return [
 
         'failover' => [
             'transport' => 'failover',
+            // Never "log" or "array" here: invite and reset links would land in the log.
             'mailers' => [
                 'smtp',
-                'log',
             ],
             'retry_after' => 60,
         ],

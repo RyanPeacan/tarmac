@@ -175,3 +175,26 @@ it('records the invite and its acceptance', function () {
     expect(Activity::orderBy('id')->pluck('event')->all())->toBe([ActivityEvent::UserInvited, ActivityEvent::InviteAccepted])
         ->and(Activity::first()->properties)->toEqual(['email' => 'ada@example.com', 'role' => 'admin']);
 });
+
+it('limits how often the invite form can be sent', function () {
+    $token = inviteAda();
+    $page = livewire(AcceptInvite::class, ['token' => $token]);
+
+    foreach (range(1, 10) as $ignored) {
+        $page->call('accept')->assertHasFormErrors(['password']);
+    }
+
+    $page->fillForm(['name' => 'Ada', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])->call('accept');
+
+    expect(ada()->status)->toBe(UserStatus::Invited);
+});
+
+it('takes no file uploads from strangers', function () {
+    livewire(AcceptInvite::class, ['token' => 'nope'])
+        ->call('_startUpload', 'data.name', [['name' => 'a.txt', 'size' => 10, 'type' => 'text/plain']], false)
+        ->assertNotDispatched('upload:generatedSignedUrl');
+});
+
+it('never falls back to writing emails to the log', function () {
+    expect(config('mail.mailers.failover.mailers'))->not->toContain('log');
+});

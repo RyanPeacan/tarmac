@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 class Authenticate extends FilamentAuthenticate
 {
-    private const string SESSION_KEY = 'session_version';
+    public const string SESSION_KEY = 'session_version';
 
     /**
      * @param  Request  $request
@@ -34,8 +34,6 @@ class Authenticate extends FilamentAuthenticate
 
     private function isRevoked(Request $request, User $user): bool
     {
-        $version = $request->session()->remember(self::SESSION_KEY, fn (): int => $user->session_version);
-
-        return ! $user->isActive() || $version !== $user->session_version;
+        return ! $user->isActive() || $request->session()->get(self::SESSION_KEY) !== $user->session_version;
     }
 }

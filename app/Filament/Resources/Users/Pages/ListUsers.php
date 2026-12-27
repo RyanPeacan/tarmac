@@ -84,6 +84,7 @@ class ListUsers extends ListRecords
             ->modalHeading('Copy the invite link')
             ->modalDescription("It couldn't be emailed, so send it yourself. You won't see it again. It works once, for 72 hours.")
             ->modalWidth(Width::Large)
+            ->closeModalByClickingAway(false)
             ->fillForm(fn (array $arguments): array => ['link' => $arguments['link'] ?? null])
             ->schema([
                 TextInput::make('link')

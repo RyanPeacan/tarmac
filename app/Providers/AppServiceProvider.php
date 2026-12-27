@@ -6,9 +6,11 @@ namespace App\Providers;
 
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
+use App\Http\Middleware\Authenticate;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
 use Filament\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -33,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap(['user' => User::class]);
 
         Password::defaults(fn (): Password => Password::min(12));
+
+        Event::listen(function (Login $event): void {
+            if ($event->user instanceof User) {
+                session()->put(Authenticate::SESSION_KEY, $event->user->session_version);
+            }
+        });
 
         Event::listen(function (PasswordReset $event): void {
             if ($event->user instanceof User) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Auth;
 
+use App\Models\User;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
@@ -23,7 +24,9 @@ class Login extends BaseLogin
     #[Exposed]
     public function authenticate(): ?LoginResponse
     {
-        $key = $this->accountRateLimitKey($this->data['email'] ?? null);
+        $email = $this->data['email'] ?? null;
+        $email = is_string($email) ? Str::lower(trim($email)) : '';
+        $key = $this->accountRateLimitKey(User::query()->where('email', $email)->first(), $email);
 
         if (! $this->isSubmittingMultiFactorChallenge() && RateLimiter::tooManyAttempts($key, self::MAX_WRONG_PASSWORDS)) {
             $this->getRateLimitedNotification(new TooManyRequestsException(
@@ -50,7 +53,7 @@ class Login extends BaseLogin
      */
     protected function fireFailedEvent(Guard $guard, ?Authenticatable $user, #[SensitiveParameter] array $credentials): void
     {
-        RateLimiter::hit($this->accountRateLimitKey($credentials['email']), self::WRONG_PASSWORDS_DECAY_SECONDS);
+        RateLimiter::hit($this->accountRateLimitKey($user, $credentials['email']), self::WRONG_PASSWORDS_DECAY_SECONDS);
 
         parent::fireFailedEvent($guard, $user, $credentials);
     }
@@ -67,8 +70,12 @@ class Login extends BaseLogin
         ];
     }
 
-    private function accountRateLimitKey(mixed $email): string
+    /**
+     * MySQL finds the same person under several spellings of an address, so the
+     * typed address only counts when it belongs to nobody.
+     */
+    private function accountRateLimitKey(?Authenticatable $user, string $email): string
     {
-        return 'login:'.hash('sha256', is_string($email) ? Str::lower(trim($email)) : '');
+        return $user instanceof User ? $user->loginRateLimitKey() : 'login:'.hash('sha256', $email);
     }
 }

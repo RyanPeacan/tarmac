@@ -35,6 +35,8 @@ class UserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
+    private const string ONLY_ANOTHER_ADMIN = 'You are signed out, and only another admin can undo this.';
+
     public static function table(Table $table): Table
     {
         return $table
@@ -67,11 +69,12 @@ class UserResource extends Resource
                 ActionGroup::make([
                     self::resendInviteAction(),
                     self::cancelInviteAction(),
-                    self::changeRoleAction(),
+                    self::changeRoleAction(Role::Admin),
+                    self::changeRoleAction(Role::Member),
                     self::resetTwoFactorAction(),
                     self::reactivateAction(),
                     self::deactivateAction(),
-                ]),
+                ])->label(fn (User $record): string => "Actions for {$record->name}"),
             ]);
     }
 
@@ -89,7 +92,12 @@ class UserResource extends Resource
             ->icon(Heroicon::OutlinedEnvelope)
             ->authorize('resendInvite')
             ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => "Resend the invite to {$record->name}?")
             ->modalDescription('This makes a new link. The old one stops working.')
+            ->modalSubmitActionLabel('Resend')
+            ->schema([
+                ConfirmPasswordInput::make()->visible(fn (User $record): bool => $record->role === Role::Admin),
+            ])
             ->action(function (User $record, ListUsers $livewire, ResendInvite $resendInvite): void {
                 $livewire->announceInvite($resendInvite->handle(self::actor(), $record));
             });
@@ -103,6 +111,7 @@ class UserResource extends Resource
             ->color('danger')
             ->authorize('cancelInvite')
             ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => "Cancel the invite to {$record->name}?")
             ->modalDescription('Their link stops working and they are removed from this list.')
             ->modalSubmitActionLabel('Cancel invite')
             ->modalCancelActionLabel('Keep it')
@@ -112,27 +121,30 @@ class UserResource extends Resource
             });
     }
 
-    private static function changeRoleAction(): Action
+    private static function changeRoleAction(Role $to): Action
     {
-        return Action::make('changeRole')
-            ->label(fn (User $record): string => $record->role === Role::Admin ? 'Make member' : 'Make admin')
+        $label = $to === Role::Admin ? 'Make admin' : 'Make member';
+
+        return Action::make($to === Role::Admin ? 'makeAdmin' : 'makeMember')
+            ->label($label)
             ->icon(Heroicon::OutlinedShieldCheck)
             ->authorize('changeRole')
+            ->visible(fn (User $record): bool => $record->role !== $to)
             ->modalWidth(Width::Medium)
-            ->modalHeading(fn (User $record): string => $record->role === Role::Admin
-                ? "Make {$record->name} a member?"
-                : "Make {$record->name} an admin?")
-            ->modalDescription(fn (User $record): string => $record->role === Role::Admin
-                ? 'They lose access to users and settings, and are signed out.'
-                : 'They can manage users and settings. They are signed out so the change takes effect.')
-            ->modalSubmitActionLabel(fn (User $record): string => $record->role === Role::Admin ? 'Make member' : 'Make admin')
+            ->modalHeading(fn (User $record): string => $to === Role::Admin
+                ? "Make {$record->name} an admin?"
+                : "Make {$record->name} a member?")
+            ->modalDescription(fn (User $record): string => match (true) {
+                $to === Role::Admin => 'They can manage users and settings. They are signed out so the change takes effect.',
+                $record->is(self::actor()) => self::ONLY_ANOTHER_ADMIN,
+                default => 'They lose access to users and settings, and are signed out.',
+            })
+            ->modalSubmitActionLabel($label)
             ->schema([ConfirmPasswordInput::make()])
-            ->action(function (User $record, ChangeUserRole $changeUserRole): void {
-                $role = $record->role === Role::Admin ? Role::Member : Role::Admin;
-
+            ->action(function (User $record, ChangeUserRole $changeUserRole) use ($to): void {
                 self::unlessLastAdmin(
-                    fn () => $changeUserRole->handle(self::actor(), $record, $role),
-                    "{$record->name} is now ".($role === Role::Admin ? 'an admin' : 'a member'),
+                    fn () => $changeUserRole->handle(self::actor(), $record, $to),
+                    "{$record->name} is now ".($to === Role::Admin ? 'an admin' : 'a member'),
                 );
             });
     }
@@ -160,6 +172,8 @@ class UserResource extends Resource
             ->icon(Heroicon::OutlinedArrowPath)
             ->authorize('reactivate')
             ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => "Reactivate {$record->name}?")
+            ->modalSubmitActionLabel('Reactivate')
             ->modalDescription('They can sign in again with their old password and authenticator app.')
             ->action(function (User $record, ReactivateUser $reactivateUser): void {
                 $reactivateUser->handle(self::actor(), $record);
@@ -174,7 +188,11 @@ class UserResource extends Resource
             ->color('danger')
             ->authorize('deactivate')
             ->requiresConfirmation()
-            ->modalDescription("They are signed out and can't sign in until you reactivate them.")
+            ->modalHeading(fn (User $record): string => "Deactivate {$record->name}?")
+            ->modalDescription(fn (User $record): string => $record->is(self::actor())
+                ? self::ONLY_ANOTHER_ADMIN
+                : "They are signed out and can't sign in until an admin reactivates them.")
+            ->modalSubmitActionLabel('Deactivate')
             ->action(function (User $record, DeactivateUser $deactivateUser): void {
                 self::unlessLastAdmin(
                     fn () => $deactivateUser->handle(self::actor(), $record),
@@ -198,7 +216,8 @@ class UserResource extends Resource
 
     private static function notifyDone(string $title): void
     {
-        Notification::make()->title($title)->success()->send();
+        // Filament prints titles as HTML, and people choose their own names.
+        Notification::make()->title(e($title))->success()->send();
     }
 
     private static function actor(): User

@@ -75,6 +75,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->isActive() && $this->role === Role::Admin;
     }
 
+    public function loginRateLimitKey(): string
+    {
+        return "login:user:{$this->id}";
+    }
+
     /**
      * Signs the person out everywhere once the model is saved.
      */

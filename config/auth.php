@@ -105,6 +105,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Time Taken by Sign-in and Reset Requests
+    |--------------------------------------------------------------------------
+    |
+    | Microseconds. Failed sign-ins and reset requests always take this long, so
+    | their speed can't reveal who has an account. Keep it well above the time
+    | the server needs for one password hash at BCRYPT_ROUNDS.
+    |
+    */
+
+    'timebox_duration' => (int) env('AUTH_TIMEBOX_DURATION', 750_000),
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

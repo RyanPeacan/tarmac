@@ -8,6 +8,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use SensitiveParameter;
 
 class RecoverUser
@@ -28,5 +29,7 @@ class RecoverUser
 
             $this->recordActivity->handle(ActivityEvent::UserRecovered, $user, null);
         });
+
+        RateLimiter::clear($user->loginRateLimitKey());
     }
 }

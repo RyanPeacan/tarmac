@@ -83,7 +83,7 @@ it('explains on the screen why the last admin stays', function () {
     livewire(ListUsers::class)
         ->callAction(TestAction::make('deactivate')->table($admin))
         ->assertNotified('This is the last active admin. Make someone else an admin first.')
-        ->callAction(TestAction::make('changeRole')->table($admin), ['your_password' => 'password'])
+        ->callAction(TestAction::make('makeMember')->table($admin), ['your_password' => 'password'])
         ->assertNotified('This is the last active admin. Make someone else an admin first.');
 
     expect($admin->fresh()->isAdmin())->toBeTrue();
@@ -95,7 +95,7 @@ it('manages people from the screen and records each change', function () {
     actingAs($admin);
     $page = livewire(ListUsers::class);
 
-    $page->callAction(TestAction::make('changeRole')->table($user), ['your_password' => 'password'])->assertHasNoFormErrors();
+    $page->callAction(TestAction::make('makeAdmin')->table($user), ['your_password' => 'password'])->assertHasNoFormErrors();
     expect($user->fresh())->role->toBe(Role::Admin)->session_version->toBe(2);
 
     $page->callAction(TestAction::make('resetTwoFactor')->table($user), ['your_password' => 'password'])->assertHasNoFormErrors();
@@ -134,7 +134,7 @@ it('asks for the password again before sensitive changes', function (string $act
         ->assertHasFormErrors(['your_password' => 'Too many wrong passwords. Try again in a minute.']);
 
     expect($user->fresh())->role->toBe(Role::Member)->app_authentication_secret->not->toBeNull();
-})->with(['changeRole', 'resetTwoFactor']);
+})->with(['makeAdmin', 'resetTwoFactor']);
 
 it('invites a member and shows the link once', function () {
     actingAs(User::factory()->admin()->create());
@@ -175,4 +175,36 @@ it('resends and cancels an invite', function () {
     expect($user->fresh())->toBeNull()
         ->and(Activity::orderBy('id')->pluck('event')->all())->toBe([ActivityEvent::InviteResent, ActivityEvent::InviteCancelled])
         ->and(Activity::first()->subject_name)->toBe($user->name);
+});
+
+it('asks for the password before showing a new link for an invited admin', function () {
+    actingAs(User::factory()->admin()->create());
+    $user = invited();
+    $user->forceFill(['role' => Role::Admin])->save();
+
+    livewire(ListUsers::class)
+        ->callAction(TestAction::make('resendInvite')->table($user))
+        ->assertHasFormErrors(['your_password']);
+
+    expect($user->fresh()->invite_token_hash)->toBeNull();
+});
+
+it('never does the opposite of the role change that was confirmed', function () {
+    $user = User::factory()->create();
+    actingAs(User::factory()->admin()->create());
+    $page = livewire(ListUsers::class)->mountAction(TestAction::make('makeAdmin')->table($user));
+
+    $user->forceFill(['role' => Role::Admin])->save();
+    $page->fillForm(['your_password' => 'password'])->callMountedAction();
+
+    expect($user->fresh()->role)->toBe(Role::Admin);
+});
+
+it('escapes names in notifications', function () {
+    $user = User::factory()->create(['name' => '<a href="https://evil.example.com">Sign in</a>']);
+    actingAs(User::factory()->admin()->create());
+
+    livewire(ListUsers::class)
+        ->callAction(TestAction::make('deactivate')->table($user))
+        ->assertNotified(e("{$user->name} can't sign in any more"));
 });

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Users\DeactivateUser;
+use App\Actions\Users\ReactivateUser;
 use App\Actions\Users\ResetTwoFactor;
 use App\Enums\ActivityEvent;
 use App\Enums\UserStatus;
@@ -181,17 +182,21 @@ it('stops open pages when two-factor login is turned off', function () {
     callOpenPage($html, ListUsers::class)->assertRedirect('/multi-factor-authentication/set-up');
 });
 
-it('does not revive an old session when the person is reactivated', function () {
+it('does not revive an old session when the person is reactivated', function (bool $usedBefore) {
     $user = User::factory()->create();
+    $admin = User::factory()->admin()->create();
     auth()->login($user);
-    get('/')->assertOk();
 
-    $user->fresh()->revokeSessions()->forceFill(['status' => UserStatus::Deactivated])->save();
-    User::whereKey($user->id)->update(['status' => UserStatus::Active]);
+    if ($usedBefore) {
+        get('/')->assertOk();
+    }
+
+    app(DeactivateUser::class)->handle($admin, $user);
+    app(ReactivateUser::class)->handle($admin, $user);
     auth()->forgetGuards();
 
     get('/')->assertRedirect('/login');
-});
+})->with(['used since signing in' => true, 'not used yet' => false]);
 
 it('does not sign a deactivated person back in from a remembered browser', function () {
     $user = User::factory()->create();
@@ -281,4 +286,31 @@ it('stores the two-factor secret encrypted and records changes to it', function 
         ->and($user->fresh()->app_authentication_secret)->toBe('BBBBBBBBBBBBBBBB')
         ->and($user->fresh()->app_authentication_recovery_codes)->toHaveCount(1)
         ->and(Activity::orderBy('id')->pluck('event')->all())->toBe([ActivityEvent::TwoFactorEnabled, ActivityEvent::RecoveryCodeUsed]);
+});
+
+it('counts every spelling MySQL accepts for an address as one account', function () {
+    $user = User::factory()->withoutTwoFactor()->create(['email' => 'ada@example.com']);
+
+    foreach (range(1, 10) as $ignored) {
+        fromAnotherAddress();
+        signIn($user, 'wrong');
+    }
+
+    fromAnotherAddress();
+    livewire(Login::class)->fillForm(['email' => 'àda@example.com', 'password' => 'password'])->call('authenticate');
+
+    assertGuest();
+})->skip(fn (): bool => DB::getDriverName() !== 'mysql', 'SQLite tells the spellings apart.');
+
+it('limits password reset requests', function () {
+    config(['tarmac.sends_email' => true]);
+    Notification::fake();
+    $users = User::factory()->count(3)->create();
+
+    foreach ($users as $user) {
+        livewire(RequestPasswordReset::class)->fillForm(['email' => $user->email])->call('request');
+    }
+
+    Notification::assertSentTo($users[1], ResetPasswordNotification::class);
+    Notification::assertNotSentTo($users[2], ResetPasswordNotification::class);
 });
