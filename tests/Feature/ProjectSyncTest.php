@@ -99,6 +99,34 @@ describe('sync_projects', function () {
             ->and($moved->project->links()->pluck('machine')->all())->toBe(['Desktop', 'Laptop']);
     });
 
+    it('leaves a link alone that a person moved to a project that is archived now', function () {
+        $active = Project::factory()->create(['repo' => 'github.com/example/harbor']);
+        $archived = Project::factory()->archived()->create(['repo' => null]);
+        ProjectLink::factory()->for($archived)->create(['machine_id' => 'env-Desktop', 'machine' => 'Old name', 'app_project_id' => 'h', 'is_placed_by_hand' => true]);
+        $before = ($this->state)();
+
+        $answer = ($this->sync)(appProject('Harbor', 'github.com/example/harbor', id: 'h'));
+
+        expect($answer)->toBe(['created' => [], 'changed' => [], 'unchanged' => 0, 'skipped' => [
+            ['machine_id' => 'env-Desktop', 'project_id' => 'h', 'title' => 'Harbor', 'reason' => 'archived'],
+        ]])
+            ->and(($this->state)())->toBe($before)
+            ->and($active->links()->count())->toBe(0);
+    });
+
+    it('names the project whose link changed, once', function () {
+        Project::factory()->create(['repo' => 'github.com/example/harbor']);
+        $chosen = Project::factory()->create(['name' => 'Chosen', 'repo' => null]);
+        foreach (['h', 'x', 'y'] as $id) {
+            ProjectLink::factory()->for($chosen)->create(['app' => 'runner', 'machine_id' => 'env-Desktop', 'machine' => 'Old name', 'app_project_id' => $id, 'is_placed_by_hand' => true]);
+        }
+
+        $answer = ($this->sync)(appProject('Harbor', 'github.com/example/harbor', id: 'h'), appProject('X', id: 'x'), appProject('Y', id: 'y'));
+
+        expect($answer)->toBe(['created' => [], 'changed' => [['id' => $chosen->id, 'name' => 'Chosen', 'repo' => null]], 'unchanged' => 0, 'skipped' => []])
+            ->and($chosen->links()->pluck('machine')->unique()->all())->toBe(['Desktop']);
+    });
+
     it('finds a project by its repo first, then by its link', function () {
         $typed = Project::factory()->create(['name' => 'Harbor board', 'repo' => 'github.com/example/harbor']);
         ($this->sync)(appProject('Notes'));

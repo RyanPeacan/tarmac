@@ -43,7 +43,7 @@ class SyncProjects
             Gate::forUser($actor)->authorize('create', Project::class);
 
             [$groups, $skipped] = $this->group($appProjects);
-            $answer = ['created' => [], 'changed' => [], 'unchanged' => 0, 'skipped' => $skipped];
+            $created = $changed = $unchanged = [];
 
             // A whole group goes to one project, or the outcome would depend on the order of the list.
             foreach ($groups as ['repo' => $repo, 'projects' => $group]) {
@@ -51,32 +51,39 @@ class SyncProjects
                 $project = $this->findProject($repo, new Collection(array_filter($links)));
 
                 if ($project?->isArchived()) {
-                    array_push($answer['skipped'], ...array_map(fn (array $appProject): array => ['project' => $appProject, 'reason' => SyncSkipReason::Archived], $group));
+                    array_push($skipped, ...array_map(fn (array $appProject): array => ['project' => $appProject, 'reason' => SyncSkipReason::Archived], $group));
 
                     continue;
                 }
 
-                $isNew = $project === null;
-                $project ??= $this->createProject->handle($actor, trim($group[0]['title']), $this->nextColor(), $repo);
-                $isChanged = false;
-
-                if ($project->repo === null && $repo !== null) {
+                if ($project === null) {
+                    $project = $this->createProject->handle($actor, trim($group[0]['title']), $this->nextColor(), $repo);
+                    $created[$project->id] = $project;
+                } elseif ($project->repo === null && $repo !== null) {
                     $project = $this->updateProject->handle($actor, $project, $project->name, $project->color, $repo);
-                    $isChanged = true;
+                    $changed[$project->id] = $project;
                 }
 
                 foreach ($group as $index => $appProject) {
-                    $isChanged = $this->saveLink($actor, $project, $links[$index], $appProject) || $isChanged;
-                }
+                    $link = $links[$index];
+                    $target = $link?->is_placed_by_hand && $link->project->isNot($project) ? $link->project : $project;
 
-                match (true) {
-                    $isNew => $answer['created'][] = $project,
-                    $isChanged => $answer['changed'][] = $project,
-                    default => $answer['unchanged']++,
-                };
+                    if ($target->isArchived()) {
+                        $skipped[] = ['project' => $appProject, 'reason' => SyncSkipReason::Archived];
+                    } elseif ($this->saveLink($actor, $target, $link, $appProject)) {
+                        $changed[$target->id] = $target;
+                    } else {
+                        $unchanged[$target->id] = $target;
+                    }
+                }
             }
 
-            return $answer;
+            return [
+                'created' => array_values($created),
+                'changed' => array_values(array_diff_key($changed, $created)),
+                'unchanged' => count(array_diff_key($unchanged, $changed)),
+                'skipped' => $skipped,
+            ];
         });
     }
 
@@ -206,10 +213,7 @@ class SyncProjects
         $before = $link->project;
         $previousLabel = $link->label();
         $link->machine = $machine;
-
-        if (! $link->is_placed_by_hand) {
-            $link->project()->associate($project);
-        }
+        $link->project()->associate($project);
 
         if ($link->isClean()) {
             return false;
@@ -220,7 +224,7 @@ class SyncProjects
 
         $this->recordActivity->handle(
             $isMoved ? ActivityEvent::ProjectLinkMoved : ActivityEvent::ProjectLinkEdited,
-            $link->project,
+            $project,
             $actor,
             ['link' => $link->label(), 'from' => $isMoved ? $before->name : $previousLabel],
         );
