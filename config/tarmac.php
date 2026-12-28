@@ -72,6 +72,19 @@ return [
     'attachment_total_mb' => max(1, (int) env('TARMAC_ATTACHMENT_TOTAL_MB') ?: 5120),
 
     /*
+    | The disk that nightly backups go to: "local", which is storage/app/private/backups
+    | on this server, or "s3". Null turns them off. The rest is in config/backup.php.
+    */
+
+    'backup_disk' => env('TARMAC_BACKUP_DISK') ?: null,
+
+    /*
+    | Who gets an email when a backup fails.
+    */
+
+    'backup_email' => env('TARMAC_BACKUP_EMAIL') ?: null,
+
+    /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated
     | by commas. Their X-Forwarded-* headers are believed; nobody else's are.
     */

@@ -26,7 +26,7 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 
 ## What it can't prevent
 
-- **Someone with access to the server.** They can read the database, `.env` and the stored files. `APP_KEY` unlocks the encrypted columns, so keep backups and that key apart.
+- **Someone with access to the server.** They can read the database, `.env` and the stored files. `APP_KEY` unlocks the encrypted columns, so a backup never holds it.
 - **An admin who means harm.** Admins see everything. The activity shows what they did.
 - **An agent that believes a card.** Tarmac marks who wrote each text and tells agents to treat it as information, but the agent decides. Give each token only the projects it needs, and make it read-only when it only reads.
 - **A token that leaks.** It works until it expires or you revoke it. **Tokens** shows when and from which IP address each one was last used. Admin tokens can be tied to IP addresses.
@@ -45,6 +45,7 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 | Your phone or recovery codes | Ask an admin to choose **Reset two-factor login** on the Users page. On the server: `php artisan tarmac:recover <email>` |
 | An agent or admin token | Choose **Replace** or **Revoke** on the Tokens page. The old one stops at once |
 | A webhook's secret | Change the webhook's address, or delete it and make a new one. Both give it a new secret |
+| A backup, together with its password | Everything on the board was readable in it. Anyone with that backup and `APP_KEY` can also read two-factor and webhook secrets, so replace those as for `APP_KEY`. Set a new `TARMAC_BACKUP_PASSWORD` too. Older backups keep the old one |
 | `APP_KEY` | Make a new one, then set up two-factor login and the webhooks again, because their secrets can't be read any more |
 
 ## The rules, and what checks them
@@ -101,5 +102,7 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 | Rule | Checked by |
 |---|---|
 | Production uses HTTPS without debug pages. Every page has a content security policy, and can't be framed or indexed | `ProductionSafeguardsTest` |
+| A backup is always encrypted, and never holds `.env`. Only one that Tarmac made with the same password, and that nobody changed, is restored, and only into an empty database | `BackupsTest`: "encrypts everything in a backup", "makes no backup without a long password or a disk", "keeps the database private while it makes a backup", "restores nothing from a file it can't trust", "restores nothing into a database that is not empty", "makes no backup of a SQLite database that it can't read" |
+| A server that is set up unsafely is noticed | `DoctorTest`: "finds a problem and says how to fix it" |
 | The repo holds no secrets or personal details | CI scans the whole history for secrets with gitleaks. No test can recognise a personal detail, so reviews check that |
 | Dependencies have no known holes | CI runs `composer audit` and `npm audit` |

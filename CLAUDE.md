@@ -7,6 +7,7 @@ A self-hosted task board that people and AI agents share. See `README.md`.
 ```bash
 composer setup            # first run: dependencies, .env, key, database, assets
 php artisan tarmac:install  # create the first admin, lists and signing keys
+php artisan tarmac:doctor   # what is wrong with a server's setup
 php artisan db:seed       # demo cards, local only
 composer test             # Pest, on SQLite in memory
 vendor/bin/pint           # format; CI runs it with --test
@@ -53,6 +54,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - Every delivery is made by `RecordDeliveries`, which pauses a card that causes too many. `CountOutcome` pauses a webhook that keeps failing.
 - The content of an attachment goes through `App\Attachments\FileStore`, which decides the type with `FileType::of()`, never from its name. `FileResponse` is the only way out, so a browser can't run it. Whatever deletes an attachment's row also dispatches `DeleteStoredFiles`.
 - Agents send and get files at a `FileAddress`, which works once and checks the caller's access again. People use the signed-in routes in `AppPanelProvider`.
+- Backups are made with `tarmac:backup`. `App\Backups\Contents` signs a list of what is in each one, and `RestoreBackup` uses nothing that isn't on it, because ZIP doesn't protect file names. Anything else that is kept in files must be added to `config/backup.php`, `Contents` and `RestoreBackup`.
+- A new setting that a server can get wrong gets a check in `DoctorCommand`, with a case in `tests/Feature/DoctorTest.php`. `docs/deploy.md` is the guide it points to.
 - Never store, log or show a webhook's address or secret outside its own settings. Before connecting, check the address with `App\Webhooks\WebhookAddress` and connect to the IP addresses it returns.
 - Show text from people and agents with `App\Support\Markdown`, never as raw HTML.
 - Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.
