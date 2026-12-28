@@ -11,6 +11,8 @@ use App\Enums\TokenLifetime;
 use App\Filament\Concerns\IsForAdmins;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ConfirmPasswordInput;
+use App\Filament\Resources\Agents\AgentResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Tokens\Pages\ListTokens;
 use App\Models\Agent;
 use App\Models\McpClient;
@@ -31,6 +33,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class TokenResource extends Resource
@@ -78,7 +81,7 @@ class TokenResource extends Resource
                 TextColumn::make('access')
                     ->state(fn (McpClient $record): string => $record->accessLabel())
                     ->badge()
-                    ->color(fn (McpClient $record): string => $record->is_read_only ? 'gray' : 'info'),
+                    ->color(fn (McpClient $record): string => $record->is_read_only ? 'gray' : 'warning'),
                 TextColumn::make('last_used')
                     ->state(fn (McpClient $record): string => Str::ucfirst($record->token?->last_used_at?->diffForHumans() ?? 'Never'))
                     ->description(fn (McpClient $record): ?string => $record->token?->last_used_ip)
@@ -93,8 +96,15 @@ class TokenResource extends Resource
             ->stackedOnMobile()
             ->paginated([25])
             ->recordAction(null)
-            ->emptyStateHeading('No tokens')
-            ->emptyStateDescription('An agent needs one to connect.')
+            ->emptyStateHeading(fn (ListTokens $livewire): string => match (true) {
+                filled($livewire->getTableSearch()) => 'No tokens match your search',
+                $livewire->activeTab === 'expired' => 'No expired tokens',
+                $livewire->activeTab === 'active' => 'No active tokens',
+                default => 'No tokens yet',
+            })
+            ->emptyStateDescription(fn (ListTokens $livewire): ?string => filled($livewire->getTableSearch()) || $livewire->activeTab === 'expired'
+                ? null
+                : 'An agent needs one to connect.')
             ->recordActions([
                 ActionGroup::make([
                     self::editAction(),
@@ -126,7 +136,9 @@ class TokenResource extends Resource
             CheckboxList::make('agents')
                 ->label('Agents covered')
                 ->options(fn (): array => Agent::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->helperText('With more than one, the agent says which it is each time it changes something.')
+                ->helperText(fn (CheckboxList $component): string|HtmlString => $component->getOptions() === []
+                    ? self::addFirst('There are no agents yet.', 'Add an agent', AgentResource::getUrl())
+                    : 'With more than one, the agent says which it is each time it changes something.')
                 ->columns(2)
                 ->required(),
             Radio::make('project_scope')
@@ -142,6 +154,9 @@ class TokenResource extends Resource
             CheckboxList::make('projects')
                 ->label('Projects it can see')
                 ->options(fn (): array => Project::query()->orderBy('name')->pluck('name', 'id')->all())
+                ->helperText(fn (CheckboxList $component): ?HtmlString => $component->getOptions() === []
+                    ? self::addFirst('There are no projects yet.', 'Add a project', ProjectResource::getUrl())
+                    : null)
                 ->columns(2)
                 ->required()
                 ->visible(fn (Get $get): bool => $get('project_scope') === 'selected'),
@@ -152,6 +167,11 @@ class TokenResource extends Resource
                 ->selectablePlaceholder(false)
                 ->required(),
         ];
+    }
+
+    private static function addFirst(string $problem, string $label, string $url): HtmlString
+    {
+        return new HtmlString(e($problem).' <a href="'.e($url).'" class="fi-link">'.e($label).'</a>');
     }
 
     public static function lifetimeField(): Select
@@ -224,12 +244,21 @@ class TokenResource extends Resource
             ->authorize('revoke')
             ->requiresConfirmation()
             ->modalHeading(fn (McpClient $record): string => "Revoke {$record->name}?")
-            ->modalDescription("Agents using it can't connect any more. This can't be undone.")
+            ->modalDescription(fn (McpClient $record): string => self::lastUse($record)." Agents using it can't connect any more. This can't be undone.")
             ->modalSubmitActionLabel('Revoke token')
             ->action(function (McpClient $record, RevokeToken $revokeToken): void {
                 $revokeToken->handle(self::actor(), $record);
                 self::notifyDone("{$record->name} revoked");
             });
+    }
+
+    private static function lastUse(McpClient $record): string
+    {
+        $token = $record->token;
+
+        return $token?->last_used_at === null
+            ? 'It was never used.'
+            : "It was last used {$token->last_used_at->diffForHumans()} from {$token->last_used_ip}.";
     }
 
     private static function projects(McpClient $record): string

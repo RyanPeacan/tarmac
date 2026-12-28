@@ -789,7 +789,7 @@
 .fi-ta-table > tbody,
 .fi-ta-text.fi-wrapped,
 .fi-ta-text .fi-ta-text-item,
-[data-color] :is(.fi-badge, .fi-badge-label) {
+.fi-ta-text :is(.fi-badge, .fi-badge-label) {
     white-space: normal;
     overflow-wrap: anywhere;
 }

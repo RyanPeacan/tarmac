@@ -80,6 +80,7 @@ class AgentResource extends Resource
                     ->label('Tokens covering it')
                     ->badge()
                     ->color('gray')
+                    ->wrap()
                     ->placeholder('No active tokens'),
                 TextColumn::make('last_active')
                     ->state(self::lastActive(...))
@@ -91,8 +92,8 @@ class AgentResource extends Resource
             ->stackedOnMobile()
             ->paginated([25])
             ->recordAction(null)
-            ->emptyStateHeading('No agents yet')
-            ->emptyStateDescription('Add one, then make a token it can connect with.')
+            ->emptyStateHeading(fn (ListAgents $livewire): string => filled($livewire->getTableSearch()) ? 'No agents match your search' : 'No agents yet')
+            ->emptyStateDescription(fn (ListAgents $livewire): ?string => filled($livewire->getTableSearch()) ? null : 'Add one, then make a token it can connect with.')
             ->recordActions([self::editAction()]);
     }
 

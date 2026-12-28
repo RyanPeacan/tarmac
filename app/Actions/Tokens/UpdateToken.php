@@ -25,6 +25,7 @@ class UpdateToken
             $client = McpClient::query()->lockForUpdate()->findOrFail($client->id);
             Gate::forUser($actor)->authorize('update', $client);
 
+            $previousName = $client->name;
             $client->update([
                 'name' => $name,
                 'is_read_only' => $isReadOnly,
@@ -36,7 +37,10 @@ class UpdateToken
             ];
 
             if ($client->wasChanged() || $changes !== []) {
-                $this->recordActivity->handle(ActivityEvent::TokenEdited, $client, $actor, $client->describeForActivity());
+                $this->recordActivity->handle(ActivityEvent::TokenEdited, $client, $actor, [
+                    ...$client->describeForActivity(),
+                    'previous_name' => $previousName,
+                ]);
             }
         });
     }

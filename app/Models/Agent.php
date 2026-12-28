@@ -8,6 +8,7 @@ use App\Access\ProjectAccess;
 use App\Enums\Color;
 use Database\Factories\AgentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -35,6 +36,14 @@ class Agent extends Model
         return [
             'color' => Color::class,
         ];
+    }
+
+    /**
+     * @return Attribute<string, string>
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::make(set: fn (string $value): string => Str::squish($value));
     }
 
     /**
@@ -67,7 +76,7 @@ class Agent extends Model
      */
     public function isNamed(string $name): bool
     {
-        return Str::lower(Str::squish($this->name)) === Str::lower(Str::squish($name));
+        return Str::lower($this->name) === Str::lower(Str::squish($name));
     }
 
     /**

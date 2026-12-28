@@ -48,7 +48,12 @@ class Activity extends Model
             ActivityEvent::CardReordered,
             ActivityEvent::CardRestored => "In {$value('list')}",
             ActivityEvent::TokenCreated,
-            ActivityEvent::TokenEdited => "{$value('agents')} · ".($this->properties['projects'] ?? 'All projects')." · {$value('access')}",
+            ActivityEvent::TokenEdited => implode(' · ', array_filter([
+                in_array($value('previous_name'), ['', $this->subject_name], true) ? null : "Was {$value('previous_name')}",
+                $value('agents'),
+                $this->properties['projects'] ?? 'All projects',
+                $value('access'),
+            ])),
             ActivityEvent::CardEdited => Str::ucfirst($value('changed')),
             ActivityEvent::CardLabelsChanged => implode('; ', array_filter([
                 $value('added') === '' ? null : "Added {$value('added')}",

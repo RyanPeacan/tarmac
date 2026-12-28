@@ -16,9 +16,13 @@ use App\Models\Project;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\freezeSecond;
@@ -66,7 +70,11 @@ it('keeps members off the Tokens screen and away from its actions', function () 
 
 it('creates a token that lasts a year and shows it once', function () {
     freezeSecond();
-    Log::spy();
+    $logged = '';
+    Event::listen(function (MessageLogged $entry) use (&$logged): void {
+        $logged .= $entry->message.json_encode($entry->context);
+    });
+    DB::listen(fn (QueryExecuted $query) => Log::debug($query->toRawSql()));
     $harbor = Project::factory()->create(['name' => 'Harbor']);
 
     $page = livewire(ListTokens::class)
@@ -92,11 +100,11 @@ it('creates a token that lasts a year and shows it once', function () {
         ->implode('');
     $secretPart = substr($secret, strlen('tarmac_agent_'), -8);
     expect($stored)->toContain('Builder CI')->not->toContain($secretPart);
-    Log::shouldNotHaveReceived('error');
 
     $page->call('unmountAction')->assertDontSee($secretPart);
     expect(json_encode($page->instance()->all()))->not->toContain($secretPart);
     callMcp($secret)->assertOk();
+    expect($logged)->toContain('insert into')->not->toContain($secretPart);
     actingAs($this->admin);
     get('/tokens')->assertOk()->assertSee('tarmac_agent_…'.substr($secret, -4))->assertDontSee($secretPart);
     get('/activity')->assertOk()->assertDontSee($secretPart);
@@ -116,6 +124,30 @@ it('asks for the password before creating, changing or replacing a token', funct
         ->assertHasFormErrors(['your_password']);
 
     expect(McpClient::sole())->name->toBe('Builder CI')->token->id->toBe($client->token->id);
+});
+
+it('never fills in a token from a link', function () {
+    $context = ['action' => 'secret', 'actionArguments' => ['secret' => 'tarmac_agent_planted'], 'tableSearch' => ''];
+
+    Livewire::withQueryParams($context)->test(ListTokens::class)->call('mountAction', 'secret', ['secret' => 'tarmac_agent_planted'])
+        ->assertSchemaStateSet(['secret' => null]);
+});
+
+it('says why there is nothing to choose or show', function () {
+    makeToken([$this->builder]);
+
+    $page = livewire(ListTokens::class)
+        ->searchTable('nothing')->assertSee('No tokens match your search')
+        ->searchTable('')->set('activeTab', 'expired')->assertSee('No expired tokens')
+        ->mountAction('create')
+        ->setActionData(['project_scope' => 'selected']);
+    // Livewire sends an open form as a partial, which assertSee() doesn't look at.
+    expect(json_encode($page->effects['partials']))->toContain('There are no projects yet.')->not->toContain('There are no agents yet.');
+
+    McpClient::query()->delete();
+    Agent::query()->delete();
+    $page = livewire(ListTokens::class)->assertSee('No tokens yet')->mountAction('create');
+    expect(json_encode($page->effects['partials']))->toContain('There are no agents yet.');
 });
 
 it('needs a name, an agent, and a project when limited', function () {
@@ -147,7 +179,7 @@ it('changes what a token can do without changing the token', function () {
 
     expect($client->fresh())->name->toBe('Everything')->is_read_only->toBeFalse()->has_project_limits->toBeFalse()
         ->agents->toHaveCount(2)
-        ->and(Activity::sole())->event->toBe(ActivityEvent::TokenEdited)->detail()->toBe('Builder, Reviewer · All projects · Full access');
+        ->and(Activity::sole())->event->toBe(ActivityEvent::TokenEdited)->detail()->toBe('Was Builder CI · Builder, Reviewer · All projects · Full access');
     callMcp($secret)->assertOk();
 });
 

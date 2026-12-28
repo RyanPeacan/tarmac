@@ -23,6 +23,8 @@ class ListTokens extends ListRecords
 
     protected ?string $subheading = 'What agents use to connect to Tarmac.';
 
+    private ?string $newSecret = null;
+
     public function getTabs(): array
     {
         return [
@@ -78,7 +80,9 @@ class ListTokens extends ListRecords
 
     public function showSecret(#[SensitiveParameter] string $secret): void
     {
-        $this->replaceMountedAction('secret', ['secret' => $secret]);
+        // Not an argument of the action, because a link to this page can set those.
+        $this->newSecret = $secret;
+        $this->replaceMountedAction('secret');
     }
 
     public function secretAction(): Action
@@ -86,10 +90,11 @@ class ListTokens extends ListRecords
         return Action::make('secret')
             ->modalHeading('Copy this token now')
             ->modalDescription("You won't see it again. If you lose it, replace the token.")
-            ->modalWidth(Width::Large)
+            ->modalWidth(Width::TwoExtraLarge)
             ->closeModalByClickingAway(false)
-            ->fillForm(fn (array $arguments): array => [
-                'secret' => $arguments['secret'] ?? null,
+            ->closeModalByEscaping(false)
+            ->fillForm(fn (): array => [
+                'secret' => $this->newSecret,
                 'address' => url('/mcp'),
             ])
             ->schema([

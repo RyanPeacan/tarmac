@@ -52,8 +52,8 @@ it('creates and edits an agent', function () {
         ->assertHasNoFormErrors();
     expect(Activity::count())->toBe(1);
 
-    livewire(ListAgents::class)->callAction($edit, ['name' => 'Maker'])->assertHasNoFormErrors();
-    expect($agent->fresh()->name)->toBe('Maker')
+    livewire(ListAgents::class)->callAction($edit, ['name' => ' Maker  Bot'])->assertHasNoFormErrors();
+    expect($agent->fresh()->name)->toBe('Maker Bot')
         ->and(Activity::query()->where('event', ActivityEvent::AgentEdited)->sole()->detail())->toBe('Was Builder');
 });
 
