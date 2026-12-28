@@ -104,6 +104,8 @@ it('keeps every web address a browser opens', function (string $url) {
     'https://example.com/a|b',
     'https://example.com/ü?q={x}',
     'https://example.com/@ada?to=ada@example.com',
+    'https://пример.example/x',
+    'https://例え.example/',
 ]);
 
 it('keeps the text of links, checklists and comments out of the activity', function () {
@@ -118,7 +120,7 @@ it('keeps the text of links, checklists and comments out of the activity', funct
 
     expect(Activity::count())->toBe(8)
         ->and(Activity::pluck('properties')->toJson())->not->toContain('secret')
-        ->and(Activity::first()->properties)->toEqual(['link_id' => $link->id, 'host' => 'example.com']);
+        ->and(Activity::first()->properties)->toEqual(['link_id' => $link->id]);
 });
 
 it('sets the labels of a card and creates the ones that are new', function () {

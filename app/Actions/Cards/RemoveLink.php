@@ -27,10 +27,7 @@ class RemoveLink
 
             $link->delete();
 
-            $this->recordActivity->handle(ActivityEvent::LinkRemoved, $link->card, $actor, [
-                'link_id' => $link->id,
-                'host' => parse_url($link->url, PHP_URL_HOST),
-            ]);
+            $this->recordActivity->handle(ActivityEvent::LinkRemoved, $link->card, $actor, ['link_id' => $link->id]);
         });
     }
 }
