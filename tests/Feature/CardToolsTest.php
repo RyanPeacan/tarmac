@@ -74,8 +74,10 @@ describe('marks', function () {
             $tool['annotations']['destructiveHint'] ?? null,
         ]]);
 
-        expect($hints->filter(fn (array $hint): bool => $hint[0])->keys()->all())->toBe(['whoami', 'get_board', 'list_cards', 'get_card'])
-            ->and($hints->filter(fn (array $hint): bool => $hint[1] === true)->keys()->all())->toBe(['update_card', 'delete_card'])
+        expect($hints->filter(fn (array $hint): bool => $hint[0])->keys()->all())->toBe(['whoami', 'get_board', 'list_cards', 'get_card', 'list_projects'])
+            ->and($hints->filter(fn (array $hint): bool => $hint[1] === true)->keys()->all())->toBe([
+                'update_card', 'delete_card', 'update_comment', 'delete_comment', 'update_checklist', 'remove_link', 'remove_blocker', 'update_project',
+            ])
             ->and($hints->filter(fn (array $hint): bool => $hint === [false, null]))->toBeEmpty();
     });
 

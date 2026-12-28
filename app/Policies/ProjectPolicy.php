@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\Agent;
 use App\Models\Project;
 use App\Models\User;
 
@@ -14,17 +15,17 @@ class ProjectPolicy
         return $actor->isActive();
     }
 
-    public function view(User $actor, Project $project): bool
+    public function view(User|Agent $actor, Project $project): bool
     {
         return $actor->projectAccess()->allows($project->id);
     }
 
-    public function create(User $actor): bool
+    public function create(User|Agent $actor): bool
     {
         return ! $actor->projectAccess()->isLimited();
     }
 
-    public function update(User $actor, Project $project): bool
+    public function update(User|Agent $actor, Project $project): bool
     {
         return $this->view($actor, $project);
     }

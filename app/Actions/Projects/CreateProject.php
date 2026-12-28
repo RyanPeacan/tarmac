@@ -7,6 +7,7 @@ namespace App\Actions\Projects;
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
+use App\Models\Agent;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class CreateProject
 {
     public function __construct(private RecordActivity $recordActivity) {}
 
-    public function handle(User $actor, string $name, Color $color, ?string $repo = null): Project
+    public function handle(User|Agent $actor, string $name, Color $color, ?string $repo = null): Project
     {
         return DB::transaction(function () use ($actor, $name, $color, $repo): Project {
             Gate::forUser($actor)->authorize('create', Project::class);

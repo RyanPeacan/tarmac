@@ -41,22 +41,27 @@ abstract class CardChangeTool extends ChangeTool
     }
 
     /**
-     * @param  Closure(Agent|User, Card): mixed  $change
+     * @template TResult
+     *
+     * @param  Closure(Agent|User, Card): TResult  $change
+     * @param  (Closure(Card, TResult): array<string, mixed>)|null  $describe  What to answer besides the summary of the card.
      */
-    protected function changeCard(Request $request, Closure $change): Response|ResponseFactory
+    protected function changeCard(Request $request, Closure $change, ?Closure $describe = null): Response|ResponseFactory
     {
-        return $this->attempt($request, function (Agent|User $actor) use ($request, $change): array {
+        return $this->attempt($request, function (Agent|User $actor) use ($request, $change, $describe): array {
             $card = $this->lookup->card($request->get('card'));
 
             try {
-                $change($actor, $card);
+                $result = $change($actor, $card);
             } catch (AuthorizationException $refusal) {
                 throw $refusal->response()->message() === null
                     ? new AuthorizationException($this->explainState($this->lookup->card($card->key)))
                     : $refusal;
             }
 
-            return ['card' => $this->answers->summary($this->lookup->card($card->key))];
+            $card = $this->lookup->card($card->key);
+
+            return ['card' => $this->answers->summary($card), ...($describe === null ? [] : $describe($card, $result))];
         });
     }
 

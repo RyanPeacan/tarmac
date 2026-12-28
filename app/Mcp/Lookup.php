@@ -10,6 +10,8 @@ use App\Models\Label;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -38,6 +40,25 @@ final readonly class Lookup
 
         return Card::withTrashed()->visibleTo($this->caller->client)->whereCardKey($key)->first()
             ?? $this->refuse($argument, 'You can\'t see a card called "'.Str::limit($key, 50)."\". Keys look like {$example}.");
+    }
+
+    /**
+     * A comment, link or checklist item. One on another card gets the same answer as one that doesn't exist.
+     *
+     * @template TModel of Model
+     *
+     * @param  HasMany<TModel, Card>  $parts
+     * @return TModel
+     *
+     * @throws ValidationException
+     */
+    public function part(HasMany $parts, mixed $id, string $argument): Model
+    {
+        $id = filter_var($id, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE)
+            ?? $this->refuse($argument, "Give the ID of the {$argument}, which get_card shows.");
+
+        return $parts->getQuery()->whereKey($id)->first()
+            ?? $this->refuse($argument, "{$parts->getParent()->key} has no {$argument} with the ID {$id}. get_card shows the IDs.");
     }
 
     /**
@@ -104,9 +125,9 @@ final readonly class Lookup
     /**
      * @return Builder<Project>
      */
-    public function projects(): Builder
+    public function projects(bool $archived = false): Builder
     {
-        return Project::query()->visibleTo($this->caller->client)->whereNull('archived_at')->orderBy('name')->orderBy('id');
+        return Project::query()->visibleTo($this->caller->client)->whereNull('archived_at', not: $archived)->orderBy('name')->orderBy('id');
     }
 
     /**

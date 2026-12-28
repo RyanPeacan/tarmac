@@ -7,6 +7,7 @@ namespace App\Actions\Projects;
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
+use App\Models\Agent;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class UpdateProject
 {
     public function __construct(private RecordActivity $recordActivity) {}
 
-    public function handle(User $actor, Project $project, string $name, Color $color, ?string $repo): Project
+    public function handle(User|Agent $actor, Project $project, string $name, Color $color, ?string $repo): Project
     {
         return DB::transaction(function () use ($actor, $project, $name, $color, $repo): Project {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
