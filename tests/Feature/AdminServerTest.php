@@ -596,6 +596,8 @@ describe('webhooks', function () {
     });
 
     it('lists webhooks with the same number of queries, however many there are', function () {
+        // The token's last use is only saved again when the second changes.
+        $this->freezeSecond();
         $count = function (): int {
             DB::flushQueryLog();
             adminAnswer($this->secret, 'list_webhooks');
