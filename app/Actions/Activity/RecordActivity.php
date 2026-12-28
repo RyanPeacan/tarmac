@@ -6,18 +6,22 @@ namespace App\Actions\Activity;
 
 use App\Enums\ActivityEvent;
 use App\Models\Activity;
+use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\Label;
 use App\Models\Project;
 use App\Models\User;
 
 class RecordActivity
 {
     /**
-     * @param  User|null  $actor  Null when the change was made by a command on the server.
+     * Also keeps an agent's claim on the card alive.
+     *
+     * @param  User|Agent|null  $actor  Null when the change was made by a command on the server.
      * @param  array<string, scalar|null>  $properties  Never a secret: admins and agents can read these.
      */
-    public function handle(ActivityEvent $event, User|Project|BoardList|Card $subject, ?User $actor, array $properties = []): void
+    public function handle(ActivityEvent $event, User|Project|BoardList|Card|Label $subject, User|Agent|null $actor, array $properties = []): void
     {
         Activity::create([
             'event' => $event,
@@ -29,5 +33,9 @@ class RecordActivity
             'subject_name' => $subject instanceof Card ? $subject->key : $subject->name,
             'properties' => $properties ?: null,
         ]);
+
+        if ($subject instanceof Card && $actor instanceof Agent && $subject->isClaimedBy($actor)) {
+            $subject->forceFill(['claim_active_at' => now()])->save();
+        }
     }
 }

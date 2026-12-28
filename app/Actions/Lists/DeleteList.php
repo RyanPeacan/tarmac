@@ -6,10 +6,10 @@ namespace App\Actions\Lists;
 
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
+use App\Actions\Cards\AnnounceFinishedCards;
 use App\Actions\Cards\CardPositions;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
-use App\Events\CardFinished;
 use App\Events\CardLanded;
 use App\Exceptions\ListNotEmptyException;
 use App\Models\BoardList;
@@ -23,6 +23,7 @@ class DeleteList
         private BoardTransaction $board,
         private CardPositions $positions,
         private RecordActivity $recordActivity,
+        private AnnounceFinishedCards $announceFinished,
     ) {}
 
     /**
@@ -60,14 +61,20 @@ class DeleteList
         $landing = $list->cards()->onBoard()->ordered()->pluck('id');
         $shift = $this->positions->bottom($destination) - (int) $list->cards()->withTrashed()->min('position');
 
-        $list->cards()->withTrashed()->increment('position', $shift, ['list_id' => $destination->id]);
+        $list->cards()->withTrashed()->increment('position', $shift, [
+            'list_id' => $destination->id,
+            'claimed_by' => null,
+            'claim_active_at' => null,
+        ]);
 
-        foreach (Card::query()->whereKey($landing)->ordered()->get() as $card) {
+        $cards = Card::query()->whereKey($landing)->ordered()->get();
+
+        foreach ($cards as $card) {
             CardLanded::dispatch($card, $destination, LandingReason::Moved, $actor);
+        }
 
-            if ($destination->is_finished && ! $list->is_finished) {
-                CardFinished::dispatch($card, $actor);
-            }
+        if ($destination->is_finished && ! $list->is_finished) {
+            $this->announceFinished->handle($cards, $actor);
         }
     }
 }

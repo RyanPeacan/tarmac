@@ -9,12 +9,13 @@ use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\CardPlace;
 use App\Enums\LandingReason;
-use App\Events\CardFinished;
 use App\Events\CardLanded;
 use App\Exceptions\InvalidPlaceException;
+use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 
 class MoveCard
@@ -23,6 +24,7 @@ class MoveCard
         private BoardTransaction $board,
         private CardPositions $positions,
         private RecordActivity $recordActivity,
+        private AnnounceFinishedCards $announceFinished,
     ) {}
 
     /**
@@ -30,7 +32,7 @@ class MoveCard
      *
      * @throws InvalidPlaceException
      */
-    public function handle(User $actor, Card $card, BoardList $list, CardPlace $place = CardPlace::Bottom, ?Card $anchor = null): Card
+    public function handle(User|Agent $actor, Card $card, BoardList $list, CardPlace $place = CardPlace::Bottom, ?Card $anchor = null): Card
     {
         return $this->board->run(function () use ($actor, $card, $list, $place, $anchor): Card {
             $card = Card::withTrashed()->findOrFail($card->id);
@@ -51,6 +53,11 @@ class MoveCard
             $card->refresh();
             $card->position = $position;
             $card->list()->associate($list);
+
+            if (! $from->is($list)) {
+                $card->endClaim();
+            }
+
             $card->save();
 
             if ($from->is($list)) {
@@ -66,7 +73,7 @@ class MoveCard
             CardLanded::dispatch($card, $list, LandingReason::Moved, $actor);
 
             if ($wasUnfinished && $list->is_finished) {
-                CardFinished::dispatch($card, $actor);
+                $this->announceFinished->handle(new Collection([$card]), $actor);
             }
 
             return $card;

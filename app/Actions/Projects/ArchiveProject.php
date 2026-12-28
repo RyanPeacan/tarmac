@@ -6,8 +6,8 @@ namespace App\Actions\Projects;
 
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
+use App\Actions\Cards\AnnounceFinishedCards;
 use App\Enums\ActivityEvent;
-use App\Events\CardFinished;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +17,7 @@ class ArchiveProject
     public function __construct(
         private BoardTransaction $board,
         private RecordActivity $recordActivity,
+        private AnnounceFinishedCards $announceFinished,
     ) {}
 
     /**
@@ -29,18 +30,16 @@ class ArchiveProject
             Gate::forUser($actor)->authorize('archive', $project);
 
             $unfinished = $project->cards()
-                ->onBoard()
-                ->whereRelation('list', 'is_finished', false)
+                ->unfinished()
                 ->ordered()
                 ->get();
 
+            $project->cards()->whereNotNull('claimed_by')->update(['claimed_by' => null, 'claim_active_at' => null]);
             $project->forceFill(['archived_at' => now()])->save();
 
             $this->recordActivity->handle(ActivityEvent::ProjectArchived, $project, $actor);
 
-            foreach ($unfinished as $card) {
-                CardFinished::dispatch($card, $actor);
-            }
+            $this->announceFinished->handle($unfinished, $actor);
         });
     }
 }

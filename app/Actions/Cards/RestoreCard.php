@@ -9,6 +9,7 @@ use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
 use App\Events\CardLanded;
+use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +25,7 @@ class RestoreCard
     /**
      * Brings a card back from the archive or the trash, to the bottom of its list.
      */
-    public function handle(User $actor, Card $card): Card
+    public function handle(User|Agent $actor, Card $card): Card
     {
         return $this->board->run(function () use ($actor, $card): Card {
             $card = Card::withTrashed()->findOrFail($card->id);

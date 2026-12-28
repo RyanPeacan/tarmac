@@ -8,6 +8,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Exceptions\StaleCardException;
+use App\Models\Agent;
 use App\Models\Card;
 use App\Models\Project;
 use App\Models\User;
@@ -25,7 +26,7 @@ class UpdateCard
      *
      * @throws StaleCardException
      */
-    public function handle(User $actor, Card $card, int $version, string $title, ?string $description, ?Project $project): Card
+    public function handle(User|Agent $actor, Card $card, int $version, string $title, ?string $description, ?Project $project): Card
     {
         return $this->board->run(function () use ($actor, $card, $version, $title, $description, $project): Card {
             $card = Card::withTrashed()->findOrFail($card->id);

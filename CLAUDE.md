@@ -36,6 +36,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - Changes to data live in `app/Actions/<Area>/`. The browser and MCP use the same actions and policies.
 - Anything that changes lists, cards or a project's archiving runs in `BoardTransaction`, which lets one change through at a time.
 - `User::projectAccess()` decides what someone can see. Queries use the `visibleTo()` scopes, and policies use the same rule.
+- An `Agent` acts through a token, whose access is set with `actingWith()`. Without it, the agent sees nothing.
+- Show text from people and agents with `App\Support\Markdown`, never as raw HTML.
 - Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.
 - Settings live in `config/tarmac.php` with sensible defaults, and `.env.example` explains each one.
 - Say "card", never "task", in code and tool names.
