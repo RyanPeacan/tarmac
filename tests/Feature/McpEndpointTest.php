@@ -26,24 +26,6 @@ beforeEach(function () {
         ->create();
 });
 
-/**
- * @return array<string, mixed>
- */
-function whoami(string $secret): array
-{
-    return callMcp($secret, 'tools/call', ['name' => 'whoami', 'arguments' => (object) []])
-        ->assertOk()
-        ->assertJsonPath('result.isError', false)
-        ->json('result.structuredContent');
-}
-
-function renameCard(string $secret, array $arguments = []): string
-{
-    $answer = callMcp($secret, 'tools/call', ['name' => 'rename_card', 'arguments' => (object) $arguments], path: '/changing');
-
-    return $answer->json('result.content.0.text') ?? $answer->json('error.message');
-}
-
 it('lets a valid token in and introduces the server', function () {
     [$client, $secret] = makeToken([$this->builder]);
 

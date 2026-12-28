@@ -94,7 +94,7 @@ class Project extends Model
      * @param  Builder<$this>  $query
      */
     #[Scope]
-    protected function visibleTo(Builder $query, User|McpClient $viewer): void
+    protected function visibleTo(Builder $query, User|McpClient|ConnectedApp $viewer): void
     {
         $viewer->projectAccess()->restrict($query, 'projects.id');
     }

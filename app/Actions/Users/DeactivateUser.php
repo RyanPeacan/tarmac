@@ -30,6 +30,7 @@ class DeactivateUser
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             Gate::forUser($actor)->authorize('deactivate', $user);
 
+            $user->disconnectApps();
             $user->revokeSessions()->forceFill(['status' => UserStatus::Deactivated])->save();
 
             $this->recordActivity->handle(ActivityEvent::UserDeactivated, $user, $actor);

@@ -19,10 +19,13 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
 /**
  * @property Role $role
@@ -34,10 +37,12 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'invite_token_hash', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
+
+    private ?string $via = null;
 
     protected $attributes = [
         'has_project_limits' => false,
@@ -77,7 +82,37 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function isAdmin(): bool
     {
-        return $this->isActive() && $this->role === Role::Admin;
+        return $this->isActive() && $this->role === Role::Admin && $this->via === null;
+    }
+
+    /**
+     * Someone acting through a chat app sees the same projects, but has no admin rights.
+     *
+     * @param  string  $app  The app's name, to show with what they do.
+     */
+    public function actingVia(string $app): static
+    {
+        $this->via = $app;
+
+        return $this;
+    }
+
+    public function via(): ?string
+    {
+        return $this->via;
+    }
+
+    /**
+     * @return HasMany<ConnectedApp, $this>
+     */
+    public function connectedApps(): HasMany
+    {
+        return $this->hasMany(ConnectedApp::class);
+    }
+
+    public function disconnectApps(): void
+    {
+        $this->connectedApps->each(fn (ConnectedApp $app) => $app->disconnect());
     }
 
     /**
@@ -96,7 +131,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return ProjectAccess::only([]);
         }
 
-        if ($this->isAdmin() || ! $this->has_project_limits) {
+        if ($this->role === Role::Admin || ! $this->has_project_limits) {
             return ProjectAccess::everything();
         }
 

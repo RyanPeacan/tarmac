@@ -49,6 +49,14 @@ return [
             'driver' => 'sanctum',
             'provider' => 'mcp_clients',
         ],
+        // Used by the guard below, never on a route.
+        'passport' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
+        'connected-app' => [
+            'driver' => 'connected-app',
+        ],
     ],
 
     /*

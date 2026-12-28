@@ -8,14 +8,18 @@ use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\ThrottleFailedTokens;
+use App\Http\Responses\ApprovalPage;
+use App\Mcp\FindConnectedApp;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\ConnectedApp;
 use App\Models\Label;
 use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
+use Carbon\CarbonInterval;
 use Filament\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
@@ -23,11 +27,14 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passport\Contracts\AuthorizationViewResponse;
+use Laravel\Passport\Passport;
 use Laravel\Sanctum\Events\TokenAuthenticated;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ResetPassword::class, ResetPasswordNotification::class);
+        $this->app->bind(AuthorizationViewResponse::class, ApprovalPage::class);
+
+        Passport::ignoreRoutes();
+        Passport::$deviceCodeGrantEnabled = false;
     }
 
     public function boot(): void
@@ -42,6 +53,10 @@ class AppServiceProvider extends ServiceProvider
         URL::forceHttps($this->app->isProduction());
 
         TrustProxies::at(config()->string('tarmac.trusted_proxies'));
+
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(ConnectedApp::DAYS_WITHOUT_USE));
+        Auth::viaRequest('connected-app', app(FindConnectedApp::class));
 
         Relation::enforceMorphMap([
             'agent' => Agent::class,
@@ -56,7 +71,7 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn (): Password => Password::min(12));
 
         RateLimiter::for('mcp', fn (Request $request): Limit => Limit::perMinute(config()->integer('tarmac.mcp_calls_per_minute'))
-            ->by((string) $request->user()?->getAuthIdentifier())
+            ->by($request->user() === null ? '' : $request->user()::class.$request->user()->getAuthIdentifier())
             ->response(fn (Request $request, array $headers) => ThrottleFailedTokens::tooMany('Too many calls.', (int) $headers['Retry-After'])));
 
         Event::listen(function (TokenAuthenticated $event): void {

@@ -11,6 +11,8 @@ enum ActivityEvent: string implements HasLabel
 {
     case AgentCreated = 'agent.created';
     case AgentEdited = 'agent.edited';
+    case AppConnected = 'user.app_connected';
+    case AppDisconnected = 'user.app_disconnected';
     case AppInstalled = 'app.installed';
     case BlockerAdded = 'card.blocker_added';
     case BlockerRemoved = 'card.blocker_removed';
@@ -72,6 +74,8 @@ enum ActivityEvent: string implements HasLabel
         return match ($this) {
             self::AgentCreated => 'Created agent',
             self::AgentEdited => 'Edited agent',
+            self::AppConnected => 'Connected an app',
+            self::AppDisconnected => 'Disconnected an app',
             self::AppInstalled => 'Installed Tarmac',
             self::BlockerAdded => 'Added a blocker',
             self::BlockerRemoved => 'Removed a blocker',

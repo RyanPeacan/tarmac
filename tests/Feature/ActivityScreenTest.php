@@ -11,6 +11,7 @@ use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
+use Filament\Tables\Columns\TextColumn;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -113,3 +114,9 @@ it('says what changed', function (ActivityEvent $event, array $properties, ?stri
     [ActivityEvent::UserProjectLimitsChanged, ['projects' => ''], 'No projects'],
     [ActivityEvent::CommentAdded, ['comment_id' => 3], null],
 ]);
+
+it('wraps every name that people and apps choose', function (string $column) {
+    actingAs(User::factory()->admin()->create());
+
+    livewire(ListActivities::class)->assertTableColumnExists($column, fn (TextColumn $column): bool => $column->canWrap());
+})->with(['actor_name', 'event', 'subject_name']);

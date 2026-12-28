@@ -9,7 +9,9 @@ use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Filament\Resources\ConnectedApps\ConnectedAppResource;
 use App\Http\Middleware\Authenticate;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Http\Middleware\EnsureMultiFactorAuthenticationIsEnabled;
 use Filament\FontProviders\LocalFontProvider;
@@ -19,6 +21,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -45,6 +48,12 @@ class AppPanelProvider extends PanelProvider
             ->login(Login::class)
             ->passwordReset(RequestPasswordReset::class)
             ->profile(EditProfile::class, isSimple: false)
+            ->userMenuItems([
+                Action::make('connected-apps')
+                    ->label('Connected apps')
+                    ->icon(Heroicon::OutlinedPuzzlePiece)
+                    ->url(fn (): string => ConnectedAppResource::getUrl()),
+            ])
             ->multiFactorAuthentication(
                 AppAuthentication::make()->recoverable()->codeWindow(1),
                 isRequired: true,

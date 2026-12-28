@@ -12,17 +12,28 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passport\Passport;
 
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 #[Signature('tarmac:install')]
-#[Description('Create the first admin and the starting lists')]
+#[Description('Create the first admin, the starting lists and the keys that sign chat apps in')]
 class InstallCommand extends Command
 {
     public function handle(CreateFirstAdmin $createFirstAdmin, CreateStartingLists $createStartingLists): int
     {
         $createStartingLists->handle();
+
+        if (blank(config('passport.private_key')) && ! file_exists(Passport::keyPath('oauth-private.key'))) {
+            if ($this->callSilently('passport:keys') !== self::SUCCESS) {
+                $this->components->error('The keys that sign chat apps in could not be created. Remove any oauth-*.key file from storage/ and try again.');
+
+                return self::FAILURE;
+            }
+
+            $this->components->info('Created the keys that sign chat apps in.');
+        }
 
         if (User::query()->where('role', Role::Admin)->exists()) {
             $this->components->error('Tarmac already has an admin. Invite other people from the Users screen.');

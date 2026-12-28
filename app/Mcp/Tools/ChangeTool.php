@@ -6,14 +6,15 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Caller;
 use App\Models\Agent;
+use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * A tool that changes something. Read-only tokens can't see or call it. Every other
- * one gets an "agent" argument, so add to parent::schema() instead of replacing it.
+ * A tool that changes something. Read-only tokens and apps can't see or call it. Other
+ * tokens get an "agent" argument, so add to parent::schema() instead of replacing it.
  */
 abstract class ChangeTool extends Tool
 {
@@ -29,17 +30,23 @@ abstract class ChangeTool extends Tool
      */
     public function schema(JsonSchema $schema): array
     {
+        $agents = $this->caller->agentNames();
+
+        if ($agents === []) {
+            return [];
+        }
+
         $agent = $schema->string()
-            ->enum($this->caller->client->agents->pluck('name')->all())
+            ->enum($agents)
             ->description('The agent making this change.');
 
         return ['agent' => $this->caller->mustNameAgent() ? $agent->required() : $agent];
     }
 
-    protected function actingAgent(Request $request): Agent
+    protected function actor(Request $request): Agent|User
     {
         $request->validate(['agent' => ['nullable', 'string']]);
 
-        return $this->caller->actingAgent($request->get('agent'));
+        return $this->caller->actor($request->get('agent'));
     }
 }

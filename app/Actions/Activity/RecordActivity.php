@@ -33,7 +33,7 @@ class RecordActivity
             'subject_id' => $subject->getKey(),
             'subject_name' => $subject instanceof Card ? $subject->key : $subject->name,
             'properties' => $properties ?: null,
-            'via' => $actor instanceof Agent ? $actor->via() : null,
+            'via' => $actor?->via(),
         ]);
 
         if ($subject instanceof Card && $actor instanceof Agent && $subject->isClaimedBy($actor)) {
