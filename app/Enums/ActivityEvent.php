@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 enum ActivityEvent: string implements HasLabel
 {
+    case AgentCreated = 'agent.created';
+    case AgentEdited = 'agent.edited';
     case AppInstalled = 'app.installed';
     case BlockerAdded = 'card.blocker_added';
     case BlockerRemoved = 'card.blocker_removed';
@@ -46,6 +48,10 @@ enum ActivityEvent: string implements HasLabel
     case ProjectCreated = 'project.created';
     case ProjectEdited = 'project.edited';
     case ProjectRestored = 'project.restored';
+    case TokenCreated = 'token.created';
+    case TokenEdited = 'token.edited';
+    case TokenReplaced = 'token.replaced';
+    case TokenRevoked = 'token.revoked';
     case UserDeactivated = 'user.deactivated';
     case UserInvited = 'user.invited';
     case UserPasswordChanged = 'user.password_changed';
@@ -64,6 +70,8 @@ enum ActivityEvent: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
+            self::AgentCreated => 'Created agent',
+            self::AgentEdited => 'Edited agent',
             self::AppInstalled => 'Installed Tarmac',
             self::BlockerAdded => 'Added a blocker',
             self::BlockerRemoved => 'Removed a blocker',
@@ -101,6 +109,10 @@ enum ActivityEvent: string implements HasLabel
             self::ProjectCreated => 'Created project',
             self::ProjectEdited => 'Edited project',
             self::ProjectRestored => 'Restored project',
+            self::TokenCreated => 'Created token',
+            self::TokenEdited => 'Edited token',
+            self::TokenReplaced => 'Replaced token',
+            self::TokenRevoked => 'Revoked token',
             self::UserDeactivated => 'Deactivated user',
             self::UserInvited => 'Invited user',
             self::UserPasswordChanged => 'Changed password',
@@ -124,6 +136,7 @@ enum ActivityEvent: string implements HasLabel
             self::CardClaimed, self::CardReleased => ActivityKind::Claims,
             self::CommentAdded, self::CommentDeleted, self::CommentEdited => ActivityKind::Comments,
             default => match (Str::before($this->value, '.')) {
+                'agent', 'token' => ActivityKind::Agents,
                 'card' => ActivityKind::Cards,
                 'label' => ActivityKind::Labels,
                 'list' => ActivityKind::Lists,

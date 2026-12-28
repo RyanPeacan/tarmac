@@ -14,11 +14,13 @@ enum ActivityKind: string implements HasLabel
     case Lists = 'lists';
     case Projects = 'projects';
     case Labels = 'labels';
+    case Agents = 'agents';
     case Users = 'users';
 
     public function getLabel(): string
     {
         return match ($this) {
+            self::Agents => 'Agents and tokens',
             self::Users => 'Users and sign-in',
             default => ucfirst($this->value),
         };

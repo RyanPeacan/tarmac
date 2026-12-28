@@ -17,6 +17,12 @@ return [
     'claim_minutes' => max(1, (int) env('TARMAC_CLAIM_MINUTES') ?: 120),
 
     /*
+    | How many calls to /mcp each token can make in a minute.
+    */
+
+    'mcp_calls_per_minute' => max(1, (int) env('TARMAC_MCP_CALLS_PER_MINUTE') ?: 120),
+
+    /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated
     | by commas. Their X-Forwarded-* headers are believed; nobody else's are.
     */

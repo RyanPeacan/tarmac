@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * @property array<string, scalar|null>|null $properties
  * @property Carbon $created_at
  */
-#[Fillable(['event', 'actor_type', 'actor_id', 'actor_name', 'subject_type', 'subject_id', 'subject_name', 'properties'])]
+#[Fillable(['event', 'actor_type', 'actor_id', 'actor_name', 'subject_type', 'subject_id', 'subject_name', 'properties', 'via'])]
 class Activity extends Model
 {
     public const UPDATED_AT = null;
@@ -47,12 +47,15 @@ class Activity extends Model
             ActivityEvent::CardCreated,
             ActivityEvent::CardReordered,
             ActivityEvent::CardRestored => "In {$value('list')}",
+            ActivityEvent::TokenCreated,
+            ActivityEvent::TokenEdited => "{$value('agents')} · ".($this->properties['projects'] ?? 'All projects')." · {$value('access')}",
             ActivityEvent::CardEdited => Str::ucfirst($value('changed')),
             ActivityEvent::CardLabelsChanged => implode('; ', array_filter([
                 $value('added') === '' ? null : "Added {$value('added')}",
                 $value('removed') === '' ? null : "Removed {$value('removed')}",
             ])),
             ActivityEvent::CardReleased => $value('agent'),
+            ActivityEvent::AgentEdited,
             ActivityEvent::LabelEdited,
             ActivityEvent::ListEdited,
             ActivityEvent::ProjectEdited => $value('previous_name') === $this->subject_name

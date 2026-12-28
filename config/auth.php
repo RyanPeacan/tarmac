@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\McpClient;
 use App\Models\User;
 
 return [
@@ -44,6 +45,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'mcp' => [
+            'driver' => 'sanctum',
+            'provider' => 'mcp_clients',
+        ],
     ],
 
     /*
@@ -67,6 +72,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'mcp_clients' => [
+            'driver' => 'eloquent',
+            'model' => McpClient::class,
         ],
 
         // 'users' => [

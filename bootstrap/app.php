@@ -8,11 +8,13 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('mcp') ? null : route('filament.app.auth.login'));
         $middleware->trustHosts(subdomains: false);
         $middleware->prepend(SecurityHeaders::class);
         $middleware->append(RedirectToHttps::class);
@@ -28,5 +30,5 @@ return Application::configure(basePath: dirname(__DIR__))
             ->daily();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp') || $request->expectsJson());
     })->create();

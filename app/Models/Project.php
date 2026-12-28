@@ -94,9 +94,9 @@ class Project extends Model
      * @param  Builder<$this>  $query
      */
     #[Scope]
-    protected function visibleTo(Builder $query, User $user): void
+    protected function visibleTo(Builder $query, User|McpClient $viewer): void
     {
-        $user->projectAccess()->restrict($query, 'projects.id');
+        $viewer->projectAccess()->restrict($query, 'projects.id');
     }
 
     public function isArchived(): bool
