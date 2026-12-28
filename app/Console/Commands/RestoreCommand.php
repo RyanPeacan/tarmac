@@ -20,14 +20,14 @@ class RestoreCommand extends Command
     public function handle(RestoreBackup $restoreBackup): int
     {
         try {
-            $attachments = $restoreBackup->handle($this->argument('file'));
+            ['made_at' => $madeAt, 'attachments' => $attachments] = $restoreBackup->handle($this->argument('file'));
         } catch (RestoreFailedException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->components->info("Restored the database. Attachments put back: {$attachments}");
+        $this->components->info("Restored the backup from {$madeAt->toDateTimeString()} UTC. Attachments put back: {$attachments}");
 
         // The backup can come from an older version than the code.
         if ($this->call('migrate', ['--force' => true]) !== self::SUCCESS) {

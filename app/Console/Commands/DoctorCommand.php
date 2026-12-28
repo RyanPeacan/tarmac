@@ -180,9 +180,10 @@ class DoctorCommand extends Command
 
     private function scheduler(): ?string
     {
-        $ranAt = Cache::get(self::SCHEDULER_RAN_AT);
+        // Redis answers with text.
+        $ranAt = (int) Cache::get(self::SCHEDULER_RAN_AT);
 
-        return is_int($ranAt) && $ranAt >= now()->subMinutes(self::MINUTES_WITHOUT_SCHEDULER)->getTimestamp()
+        return $ranAt >= now()->subMinutes(self::MINUTES_WITHOUT_SCHEDULER)->getTimestamp()
             ? null
             : 'It hasn\'t run in the last '.self::MINUTES_WITHOUT_SCHEDULER.' minutes. Add the cron job from docs/deploy.md, which runs "php artisan schedule:run" every minute. If you just added it, wait a minute.';
     }
@@ -243,6 +244,10 @@ class DoctorCommand extends Command
 
         if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             return 'TARMAC_BACKUP_EMAIL in .env isn\'t an email address.';
+        }
+
+        if ($email !== null && ! config()->boolean('tarmac.sends_email')) {
+            return 'Nobody hears about a failed backup, because nothing sends email. Set MAIL_MAILER in .env, or leave TARMAC_BACKUP_EMAIL empty.';
         }
 
         $newest = $backups->newest();

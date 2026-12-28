@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\Activity\RecordActivity;
+use App\Backups\Backups;
+use App\Backups\Contents;
 use App\Enums\ActivityEvent;
+use App\Exceptions\BackupRefusedException;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\ThrottleFailedTokens;
 use App\Http\Responses\ApprovalPage;
@@ -44,6 +47,8 @@ use Laravel\Sanctum\Events\TokenAuthenticated;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Component;
+use Spatie\Backup\Events\BackupManifestWasCreated;
+use Spatie\Backup\Events\DumpingDatabase;
 
 use function Livewire\on;
 
@@ -108,6 +113,14 @@ class AppServiceProvider extends ServiceProvider
                 session()->put(Authenticate::SESSION_KEY, $event->user->session_version);
             }
         });
+
+        // These run inside the package's backup, so that a backup that is refused is reported like any other failure.
+        Event::listen(function (DumpingDatabase $event): void {
+            $problem = app(Backups::class)->problem();
+            throw_if($problem !== null, BackupRefusedException::class, $problem);
+        });
+
+        Event::listen(fn (BackupManifestWasCreated $event) => app(Contents::class)->addTo($event->manifest));
 
         Event::listen(function (PasswordReset $event): void {
             if ($event->user instanceof User) {

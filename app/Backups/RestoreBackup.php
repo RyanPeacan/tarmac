@@ -7,27 +7,27 @@ namespace App\Backups;
 use App\Attachments\FileStore;
 use App\Exceptions\RestoreFailedException;
 use Illuminate\Database\MySqlConnection;
-use Illuminate\Database\SQLiteConnection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Symfony\Component\Process\Exception\ProcessFailedException;
+use Symfony\Component\Process\Process;
 use ZipArchive;
 
 class RestoreBackup
 {
-    public function __construct(private Backups $backups, private FileStore $files) {}
+    public function __construct(private Backups $backups, private Contents $contents, private FileStore $files) {}
 
     /**
      * Fills an empty database, and puts the attachments back.
      *
      * @param  string|null  $path  A file on this server. Without it, the newest backup on the disk they go to.
-     * @return int The number of attachments.
+     * @return array{made_at: Carbon, attachments: int}
      *
      * @throws RestoreFailedException
      */
-    public function handle(?string $path = null): int
+    public function handle(?string $path = null): array
     {
         if ($this->backups->password() === '') {
             throw new RestoreFailedException('Set TARMAC_BACKUP_PASSWORD in .env to the password the backup was made with.');
@@ -37,7 +37,9 @@ class RestoreBackup
             throw new RestoreFailedException('The database isn\'t empty. A backup only goes into an empty one, so nothing is overwritten.');
         }
 
-        $folder = storage_path('app/restore-temp/'.Str::random());
+        // What a restore that was killed left behind isn't encrypted.
+        $folder = storage_path('app/restore-temp');
+        File::deleteDirectory($folder);
         File::ensureDirectoryExists($folder, 0700);
 
         try {
@@ -47,7 +49,10 @@ class RestoreBackup
         }
     }
 
-    private function restore(string $path, string $folder): int
+    /**
+     * @return array{made_at: Carbon, attachments: int}
+     */
+    private function restore(string $path, string $folder): array
     {
         $zip = new ZipArchive;
 
@@ -57,12 +62,18 @@ class RestoreBackup
 
         try {
             $zip->setPassword($this->backups->password());
-            ['dump' => $dump, 'attachments' => $attachments] = $this->contents($zip);
-            $this->extract($zip, $dump, $folder);
+            ['made_at' => $madeAt, 'dump' => $dump, 'attachments' => $attachments, 'hashes' => $hashes] = $this->contents->of($zip);
+            $driver = DB::connection()->getDriverName();
+
+            if (! str_starts_with($dump, "db-dumps/{$driver}-")) {
+                throw new RestoreFailedException("This backup comes from another kind of database. DB_CONNECTION is {$driver} here.");
+            }
+
+            $this->extract($zip, $dump, $hashes[$dump], $folder);
 
             // The database comes last, so that it is still empty when a file goes wrong.
             foreach ($attachments as $attachment) {
-                $this->extract($zip, $attachment, $folder);
+                $this->extract($zip, $attachment, $hashes[$attachment], $folder);
                 $this->putBack($attachment, $folder);
             }
         } finally {
@@ -75,63 +86,28 @@ class RestoreBackup
             throw new RestoreFailedException('The database could not be filled. Empty it before you try again. '.trim($exception->getProcess()->getErrorOutput()), previous: $exception);
         }
 
-        return count($attachments);
-    }
-
-    /**
-     * @return array{dump: string, attachments: list<string>}
-     */
-    private function contents(ZipArchive $zip): array
-    {
-        $dumps = [];
-        $attachments = [];
-
-        for ($index = 0; $index < $zip->numFiles; $index++) {
-            $entry = $zip->statIndex($index) ?: throw new RestoreFailedException('This backup is damaged.');
-
-            if (str_ends_with($entry['name'], '/')) {
-                continue;
-            }
-
-            // Anyone who can write to the disk could have put another archive there.
-            if ($entry['encryption_method'] !== ZipArchive::EM_AES_256) {
-                throw new RestoreFailedException('This file isn\'t encrypted the way Tarmac does it, so it may not be a real backup.');
-            }
-
-            match (true) {
-                preg_match('~^db-dumps/[\w.-]+\.sql$~D', $entry['name']) === 1 => $dumps[] = $entry['name'],
-                preg_match('~^attachments/[0-9a-f-]{36}$~D', $entry['name']) === 1 => $attachments[] = $entry['name'],
-                default => throw new RestoreFailedException("This backup holds a file that Tarmac doesn't know: {$entry['name']}"),
-            };
-        }
-
-        if (count($dumps) !== 1) {
-            throw new RestoreFailedException('This file doesn\'t hold a backup of one database.');
-        }
-
-        $driver = DB::connection()->getDriverName();
-
-        if (! str_starts_with($dumps[0], "db-dumps/{$driver}-")) {
-            throw new RestoreFailedException("This backup comes from another kind of database. DB_CONNECTION is {$driver} here.");
-        }
-
-        return ['dump' => $dumps[0], 'attachments' => $attachments];
+        return ['made_at' => $madeAt, 'attachments' => count($attachments)];
     }
 
     private function load(string $dump): void
     {
         $connection = DB::connection();
 
-        match (true) {
-            $connection instanceof MySqlConnection, $connection instanceof SQLiteConnection => $connection->getSchemaState()->load($dump),
-            default => throw new RestoreFailedException('Tarmac works with mysql or sqlite.'),
-        };
+        if ($connection instanceof MySqlConnection) {
+            $connection->getSchemaState()->load($dump);
+
+            return;
+        }
+
+        // Laravel would stop this after a minute, and go on after an error.
+        $process = new Process(['sqlite3', '-bail', $connection->getDatabaseName()], input: fopen($dump, 'r'), timeout: null);
+        $process->mustRun();
     }
 
-    private function extract(ZipArchive $zip, string $name, string $folder): void
+    private function extract(ZipArchive $zip, string $name, string $hash, string $folder): void
     {
-        if (! @$zip->extractTo($folder, $name)) {
-            throw new RestoreFailedException('This backup can\'t be read. The password is wrong, or the file is damaged.');
+        if (! @$zip->extractTo($folder, $name) || ! hash_equals($hash, (string) hash_file('sha256', "{$folder}/{$name}"))) {
+            throw new RestoreFailedException('This backup was changed after it was made, or the file is damaged.');
         }
     }
 

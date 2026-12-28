@@ -23,8 +23,8 @@ return [
 
     /*
     | Settings of spatie/laravel-backup, which makes the archives. Set the TARMAC_BACKUP_*
-    | variables instead of changing this file, and use "php artisan tarmac:backup", which
-    | refuses to make an archive without a password.
+    | variables instead of changing this file, and make backups with "php artisan
+    | tarmac:backup", which keeps others from reading the database meanwhile.
     */
 
     'backup' => [
@@ -59,7 +59,8 @@ return [
         'password' => env('TARMAC_BACKUP_PASSWORD') ?: null,
         'encryption' => 'aes256',
         'verify_backup' => true,
-        'tries' => 1,
+        // An attachment that is deleted while it is being copied stops the first one.
+        'tries' => 2,
         'retry_delay' => 0,
     ],
 
