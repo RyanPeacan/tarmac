@@ -99,11 +99,18 @@ it('finds a problem and says how to fix it', function (Closure $cause, string $m
     }, 'php artisan passport:keys'],
     'backup password' => [fn () => config(['backup.backup.password' => null]), 'TARMAC_BACKUP_PASSWORD'],
     'backup address' => [fn () => config(['tarmac.backup_email' => 'ops']), 'TARMAC_BACKUP_EMAIL'],
+    'backup address without email' => [fn () => config(['tarmac.backup_email' => 'ops@example.com', 'tarmac.sends_email' => false]), 'nothing sends email'],
     'old backup' => [function () {
         travel(7)->hours();
         Cache::forever(DoctorCommand::SCHEDULER_RAN_AT, now()->getTimestamp());
     }, 'php artisan tarmac:backup'],
 ]);
+
+it('accepts the time of the scheduler as text, which is what Redis returns', function () {
+    Cache::forever(DoctorCommand::SCHEDULER_RAN_AT, (string) now()->getTimestamp());
+
+    artisan('tarmac:doctor')->assertSuccessful();
+});
 
 it('accepts a server without email and backups', function () {
     config(['tarmac.sends_email' => false, 'tarmac.backup_disk' => null]);
