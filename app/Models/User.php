@@ -174,6 +174,21 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return ProjectAccess::only($this->limitedProjects()->pluck('projects.id')->all());
     }
 
+    /**
+     * Reads this person again and locks them until the transaction ends. Use it before issuing
+     * something that outlives the session, because the session may have ended since it was checked.
+     */
+    public function lockWhileSignedIn(): void
+    {
+        $current = self::query()->lockForUpdate()->findOrFail($this->id);
+
+        abort_unless($current->isActive()
+            && $current->session_version === $this->session_version
+            && $current->password === $this->password, 403);
+
+        $this->setRawAttributes($current->getAttributes(), true);
+    }
+
     public function loginRateLimitKey(): string
     {
         return "login:user:{$this->id}";

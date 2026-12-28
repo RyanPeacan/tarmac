@@ -23,6 +23,7 @@ use App\Enums\ActivityEvent;
 use App\Enums\Color;
 use App\Exceptions\InvalidLinkException;
 use App\Exceptions\LabelExistsException;
+use App\Exceptions\LimitReachedException;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\Card;
@@ -247,4 +248,25 @@ it('removes everything on a card along with it', function () {
         expect(DB::table($table)->count())->toBe(0);
     }
     expect(Label::count())->toBe(1)->and(Card::count())->toBe(1);
+});
+
+it('limits how much one card can hold', function (string $relation, array $row, Closure $add, string $message) {
+    $this->card->{$relation}()->createMany(array_fill(0, Card::MOST_PARTS, $row));
+
+    expect(fn () => $add($this->user, $this->card))->toThrow(LimitReachedException::class, $message)
+        ->and($this->card->{$relation}()->count())->toBe(Card::MOST_PARTS);
+})->with([
+    ['checklistItems', ['text' => 'One'], fn (User $user, Card $card) => app(AddChecklistItem::class)->handle($user, $card, 'More'), 'A card can have 200 checklist items at most.'],
+    ['links', ['url' => 'https://example.com'], fn (User $user, Card $card) => app(AddLink::class)->handle($user, $card, 'https://example.com/more'), 'A card can have 200 links at most.'],
+]);
+
+it('limits how many labels there are, but still uses those', function () {
+    Label::query()->insert(array_map(fn (int $number): array => ['name' => "Label {$number}", 'color' => 'gray'], range(1, Label::MOST)));
+    $labels = app(SetCardLabels::class);
+    $labels->handle($this->user, $this->card, ['Label 7']);
+
+    expect(fn () => $labels->handle($this->user, $this->card, ['Label 7', 'New']))->toThrow(LimitReachedException::class)
+        ->and(fn () => app(CreateLabel::class)->handle(User::factory()->admin()->create(), 'New', Color::Red))->toThrow(LimitReachedException::class)
+        ->and(Label::count())->toBe(Label::MOST)
+        ->and($this->card->labels()->pluck('name')->all())->toBe(['Label 7']);
 });

@@ -8,6 +8,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use SensitiveParameter;
 
 class UpdateProfile
@@ -34,6 +35,9 @@ class UpdateProfile
             }
 
             if ($password !== null) {
+                $user->disconnectApps();
+                $user->revokeAdminTokens();
+                Password::broker()->deleteToken($user);
                 $this->recordActivity->handle(ActivityEvent::UserPasswordChanged, $user, $user);
             }
         });

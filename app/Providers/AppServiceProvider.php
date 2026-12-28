@@ -43,6 +43,9 @@ use Laravel\Passport\Passport;
 use Laravel\Sanctum\Events\TokenAuthenticated;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
+use Livewire\Component;
+
+use function Livewire\on;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -92,6 +95,9 @@ class AppServiceProvider extends ServiceProvider
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid
             && (! $token->tokenable instanceof AdminToken || $token->tokenable->worksFrom(request()->ip())));
 
+        // Every page can hand out an address for temporary files, which nothing here uses or removes.
+        on('call', fn (Component $component, string $method) => abort_if($method === '_startUpload', 403));
+
         Event::listen(function (TokenAuthenticated $event): void {
             // Sanctum saves the token right after this, with the time it was used.
             $event->token->forceFill(['last_used_ip' => request()->ip()]);
@@ -105,6 +111,8 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (PasswordReset $event): void {
             if ($event->user instanceof User) {
+                $event->user->disconnectApps();
+                $event->user->revokeAdminTokens();
                 app(RecordActivity::class)->handle(ActivityEvent::UserPasswordReset, $event->user, $event->user);
             }
         });

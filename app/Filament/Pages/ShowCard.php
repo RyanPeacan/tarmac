@@ -31,6 +31,7 @@ use App\Actions\Cards\WatchCard;
 use App\Enums\ActivityEvent;
 use App\Exceptions\CircularBlockerException;
 use App\Exceptions\InvalidLinkException;
+use App\Exceptions\LimitReachedException;
 use App\Filament\Resources\ArchivedCards\ArchivedCardResource;
 use App\Models\Activity;
 use App\Models\Agent;
@@ -874,6 +875,10 @@ class ShowCard extends Page
             $change();
 
             return true;
+        } catch (LimitReachedException $exception) {
+            ArchivedCardResource::notifyProblem($problem, $exception->getMessage());
+
+            return false;
         } catch (ModelNotFoundException|AuthorizationException) {
             ArchivedCardResource::notifyProblem($problem, self::CARD_CHANGED);
 

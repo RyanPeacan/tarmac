@@ -6,8 +6,12 @@ use App\Actions\AdminTokens\CreateAdminToken;
 use App\Actions\AdminTokens\ReplaceAdminToken;
 use App\Actions\AdminTokens\RevokeAdminToken;
 use App\Actions\AdminTokens\UpdateAdminToken;
+use App\Actions\Users\ChangeUserRole;
+use App\Actions\Users\DeactivateUser;
+use App\Actions\Users\UpdateProfile;
 use App\Enums\ActivityEvent;
 use App\Enums\AdminTokenLifetime;
+use App\Enums\Role;
 use App\Filament\Resources\AdminTokens\Pages\ListAdminTokens;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Activity;
@@ -18,6 +22,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -149,3 +154,20 @@ it('never opens the token dialog from a link', function () {
 
     expect(Livewire::withQueryParams($context)->test(ListAdminTokens::class)->call('mountAction', 'secret', ['secret' => 'tarmac_admin_planted'])->get('mountedActions'))->toBe([]);
 });
+
+it('makes no token for an admin whose session ended meanwhile', function (Closure $change) {
+    [$token] = makeAdminToken($this->admin);
+    $signedIn = $this->admin->fresh();
+    $change($this->admin->fresh());
+    $other = User::factory()->admin()->create();
+    [$othersToken] = makeAdminToken($other);
+
+    expect(fn () => app(CreateAdminToken::class)->handle($signedIn, 'Ops', [], AdminTokenLifetime::Day))->toThrow(HttpException::class)
+        ->and(fn () => app(ReplaceAdminToken::class)->handle($signedIn, $othersToken, AdminTokenLifetime::Day))->toThrow(HttpException::class)
+        ->and($othersToken->fresh()->user_id)->toBe($other->id)
+        ->and(AdminToken::query()->whereBelongsTo($this->admin)->whereHas('token')->exists())->toBeFalse();
+})->with([
+    'deactivated' => fn (User $user) => app(DeactivateUser::class)->handle(User::factory()->admin()->create(), $user),
+    'no longer an admin' => fn (User $user) => app(ChangeUserRole::class)->handle(User::factory()->admin()->create(), $user, Role::Member),
+    'password changed' => fn (User $user) => app(UpdateProfile::class)->handle($user, $user->name, 'a-new-long-password'),
+]);

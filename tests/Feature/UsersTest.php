@@ -18,6 +18,7 @@ use App\Models\Activity;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
+use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -124,14 +125,14 @@ it('asks for the password again before sensitive changes', function (string $act
     actingAs($admin);
     $page = livewire(ListUsers::class);
 
-    foreach (range(1, 5) as $ignored) {
+    foreach (range(1, 10) as $ignored) {
         $page->callAction(TestAction::make($action)->table($user), ['your_password' => 'wrong'])
             ->assertHasFormErrors(['your_password' => 'That password is wrong.'])
             ->unmountAction();
     }
 
     $page->callAction(TestAction::make($action)->table($user), ['your_password' => 'password'])
-        ->assertHasFormErrors(['your_password' => 'Too many wrong passwords. Try again in a minute.']);
+        ->assertHasFormErrors(['your_password' => 'Too many wrong passwords. Try again in 15 minutes.']);
 
     expect($user->fresh())->role->toBe(Role::Member)->app_authentication_secret->not->toBeNull();
 })->with(['makeAdmin', 'resetTwoFactor']);
@@ -142,7 +143,7 @@ it('invites a member and shows the link once', function () {
     $page = livewire(ListUsers::class)
         ->callAction('invite', ['name' => 'Ada', 'email' => 'Ada@Example.com', 'role' => Role::Member])
         ->assertHasNoFormErrors()
-        ->assertActionMounted('inviteLink');
+        ->assertActionMounted('secret');
 
     expect($page->instance()->mountedActions[0]['data']['link'])->toContain('/invite/tarmac_invite_');
     $page->unmountAction()->assertDontSee('tarmac_invite_');
@@ -168,7 +169,7 @@ it('resends and cancels an invite', function () {
 
     livewire(ListUsers::class)
         ->callAction(TestAction::make('resendInvite')->table($user))
-        ->assertActionMounted('inviteLink')
+        ->assertActionMounted('secret')
         ->unmountAction()
         ->callAction(TestAction::make('cancelInvite')->table($user));
 
@@ -207,4 +208,14 @@ it('escapes names in notifications', function () {
     livewire(ListUsers::class)
         ->callAction(TestAction::make('deactivate')->table($user))
         ->assertNotified(e("{$user->name} can't sign in any more"));
+});
+
+it('never opens the invite link dialog from a link', function () {
+    actingAs(User::factory()->admin()->create());
+
+    $page = Livewire::withQueryParams(['action' => 'secret', 'actionArguments' => ['link' => 'https://evil.example.com/invite/x']])
+        ->test(ListUsers::class)
+        ->call('mountDefaultActions');
+
+    expect($page->get('mountedActions'))->toBe([]);
 });

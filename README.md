@@ -4,6 +4,8 @@ A self-hosted task board that people and AI agents share. Agents read, write and
 
 Tarmac is still being built and isn't ready to use.
 
+See [what Tarmac protects, and what it can't](docs/security.md).
+
 ## Connect your agents
 
 - [OpenBot](docs/integrations/openbot.md): sync projects, and start a T3 Code thread when a card lands

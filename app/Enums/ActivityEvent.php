@@ -75,6 +75,7 @@ enum ActivityEvent: string implements HasLabel
     case TwoFactorDisabled = 'user.two_factor_disabled';
     case TwoFactorEnabled = 'user.two_factor_enabled';
     case TwoFactorReset = 'user.two_factor_reset';
+    case TwoFactorLocked = 'user.two_factor_locked';
     case RecoveryCodesReplaced = 'user.recovery_codes_replaced';
     case RecoveryCodeUsed = 'user.recovery_code_used';
     case WatcherAdded = 'card.watcher_added';
@@ -154,6 +155,7 @@ enum ActivityEvent: string implements HasLabel
             self::TwoFactorDisabled => 'Turned off two-factor login',
             self::TwoFactorEnabled => 'Turned on two-factor login',
             self::TwoFactorReset => 'Reset two-factor login',
+            self::TwoFactorLocked => 'Too many wrong two-factor codes',
             self::RecoveryCodesReplaced => 'Replaced recovery codes',
             self::RecoveryCodeUsed => 'Used a recovery code',
             self::WatcherAdded => 'Added a watcher',

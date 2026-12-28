@@ -46,6 +46,7 @@ class DeleteList
                 }
 
                 $destination = BoardList::query()->findOrFail($destination->id);
+                Gate::forUser($actor)->authorize('sendMore', $destination);
                 $this->moveCards($actor, $list, $destination);
             }
 

@@ -50,6 +50,10 @@ class UpdateList
                 return $list;
             }
 
+            if ($list->isDirty(['sends_landing_webhooks', 'resend_minutes', 'sends_comment_webhooks'])) {
+                Gate::forUser($actor)->authorize('sendMore', $list);
+            }
+
             $previousName = $list->getOriginal('name');
             $changed = implode(', ', array_keys($list->getDirty()));
             $list->save();

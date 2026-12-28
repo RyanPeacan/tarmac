@@ -31,7 +31,7 @@ class ListLabels extends ListRecords
                 ->modalSubmitActionLabel('Create label')
                 ->schema(LabelResource::fields())
                 ->action(function (array $data, CreateLabel $createLabel): void {
-                    LabelResource::explainTakenName(fn () => $createLabel->handle(LabelResource::actor(), $data['name'], $data['color']));
+                    LabelResource::explainRefusal(fn () => $createLabel->handle(LabelResource::actor(), $data['name'], $data['color']));
                     LabelResource::notifyDone('Label created');
                 }),
         ];

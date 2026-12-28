@@ -140,9 +140,10 @@ final readonly class CardAnswers
      */
     public function checklist(Card $card): array
     {
-        $authors = $this->partAuthors($card, 'item_id', 'text', [ActivityEvent::ChecklistItemAdded, ActivityEvent::ChecklistItemEdited]);
+        $items = $card->checklistItems()->orderBy('id')->get();
+        $authors = $this->partAuthors($card, $items->toBase()->pluck('id'), 'item_id', 'text', [ActivityEvent::ChecklistItemAdded, ActivityEvent::ChecklistItemEdited]);
 
-        return array_values($card->checklistItems()->orderBy('id')->get()->map(fn (ChecklistItem $item): array => [
+        return array_values($items->map(fn (ChecklistItem $item): array => [
             ...$item->only(['id', 'text', 'is_done']),
             'text_by' => $authors->get($item->id),
         ])->all());
@@ -153,11 +154,13 @@ final readonly class CardAnswers
      */
     public function links(Card $card): array
     {
+        $links = $card->links()->orderBy('id')->get();
+        $ids = $links->toBase()->pluck('id');
         $events = [ActivityEvent::LinkAdded, ActivityEvent::LinkEdited];
-        $urlAuthors = $this->partAuthors($card, 'link_id', 'url', $events);
-        $titleAuthors = $this->partAuthors($card, 'link_id', 'title', $events);
+        $urlAuthors = $this->partAuthors($card, $ids, 'link_id', 'url', $events);
+        $titleAuthors = $this->partAuthors($card, $ids, 'link_id', 'title', $events);
 
-        return array_values($card->links()->orderBy('id')->get()->map(fn (CardLink $link): array => [
+        return array_values($links->map(fn (CardLink $link): array => [
             ...$link->only(['id', 'url', 'title']),
             'url_by' => $urlAuthors->get($link->id),
             'title_by' => $link->title === null ? null : $titleAuthors->get($link->id),
@@ -257,13 +260,17 @@ final readonly class CardAnswers
      */
     private function textAuthors(Collection $cards, string $field): BaseCollection
     {
-        return Activity::query()
+        $latest = Activity::query()
+            ->selectRaw('max(id) as latest')
             ->where('subject_type', (new Card)->getMorphClass())
             ->whereIn('subject_id', $cards->modelKeys())
             ->where(fn (Builder $writing) => $writing
                 ->where('event', ActivityEvent::CardCreated)
                 ->orWhere(fn (Builder $edit) => $edit->where('event', ActivityEvent::CardEdited)->where('properties->changed', 'like', "%{$field}%")))
-            ->orderBy('id')
+            ->groupBy('subject_id');
+
+        return Activity::query()
+            ->whereIn('id', $latest->pluck('latest'))
             ->get()
             ->toBase()
             ->mapWithKeys(fn (Activity $activity): array => [(int) $activity->subject_id => $this->author($activity->actor_type, $activity->actor_name, $activity->via)]);
@@ -273,17 +280,23 @@ final readonly class CardAnswers
      * Who last wrote this field of each checklist item or link. Edits from before "changed"
      * was recorded count as well.
      *
+     * @param  BaseCollection<int, int>  $ids
      * @param  list<ActivityEvent>  $events
      * @return BaseCollection<int, Author>
      */
-    private function partAuthors(Card $card, string $property, string $field, array $events): BaseCollection
+    private function partAuthors(Card $card, BaseCollection $ids, string $property, string $field, array $events): BaseCollection
     {
-        return $card->activities()
+        $latest = $card->activities()
+            ->selectRaw('max(id) as latest')
             ->whereIn('event', $events)
-            ->orderBy('id')
+            ->whereIn("properties->{$property}", $ids)
+            ->where(fn (Builder $writing) => $writing->whereNull('properties->changed')->orWhere('properties->changed', 'like', "%{$field}%"))
+            ->groupBy("properties->{$property}");
+
+        return Activity::query()
+            ->whereIn('id', $latest->pluck('latest'))
             ->get()
             ->toBase()
-            ->filter(fn (Activity $activity): bool => in_array($field, explode(', ', (string) ($activity->properties['changed'] ?? $field)), true))
             ->mapWithKeys(fn (Activity $activity): array => [
                 (int) ($activity->properties[$property] ?? 0) => $this->author($activity->actor_type, $activity->actor_name, $activity->via),
             ]);

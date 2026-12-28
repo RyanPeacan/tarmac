@@ -25,6 +25,7 @@ class ReplaceAdminToken
     public function handle(User $actor, AdminToken $token, AdminTokenLifetime $lifetime): string
     {
         return DB::transaction(function () use ($actor, $token, $lifetime): string {
+            $actor->lockWhileSignedIn();
             $token = AdminToken::query()->lockForUpdate()->findOrFail($token->id);
             Gate::forUser($actor)->authorize('replace', $token);
 

@@ -35,7 +35,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Files only go out through FileResponse.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

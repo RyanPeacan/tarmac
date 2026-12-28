@@ -8,6 +8,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
+use App\Exceptions\LimitReachedException;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\Label;
@@ -23,6 +24,8 @@ class SetCardLabels
 
     /**
      * @param  list<string>  $names  Every label the card should have. One that doesn't exist yet is created, and blank names are ignored.
+     *
+     * @throws LimitReachedException
      */
     public function handle(User|Agent $actor, Card $card, array $names): void
     {
@@ -40,7 +43,7 @@ class SetCardLabels
                     continue;
                 }
 
-                $label = $labels->get($key) ?? $this->create($actor, $name);
+                $label = $labels->get($key) ?? $this->create($actor, $name, $labels->count());
                 $labels->put($key, $label);
                 $ids[] = $label->id;
             }
@@ -58,8 +61,12 @@ class SetCardLabels
         });
     }
 
-    private function create(User|Agent $actor, string $name): Label
+    private function create(User|Agent $actor, string $name, int $existing): Label
     {
+        if ($existing >= Label::MOST) {
+            throw LimitReachedException::labels();
+        }
+
         $label = Label::create(['name' => $name, 'color' => Color::Gray]);
 
         $this->recordActivity->handle(ActivityEvent::LabelCreated, $label, $actor);

@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Labels;
 use App\Actions\Labels\DeleteLabel;
 use App\Actions\Labels\UpdateLabel;
 use App\Exceptions\LabelExistsException;
+use App\Exceptions\LimitReachedException;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ColorPicker;
 use App\Filament\Resources\Labels\Pages\ListLabels;
@@ -116,7 +117,7 @@ class LabelResource extends Resource
             ->fillForm(fn (Label $record): array => $record->only(['name', 'color']))
             ->schema(self::fields())
             ->action(function (Label $record, array $data, UpdateLabel $updateLabel): void {
-                self::explainTakenName(fn () => $updateLabel->handle(self::actor(), $record, $data['name'], $data['color']));
+                self::explainRefusal(fn () => $updateLabel->handle(self::actor(), $record, $data['name'], $data['color']));
                 self::notifyDone('Label saved');
             });
     }
@@ -140,11 +141,11 @@ class LabelResource extends Resource
     /**
      * @param  Closure(): mixed  $save
      */
-    public static function explainTakenName(Closure $save): void
+    public static function explainRefusal(Closure $save): void
     {
         try {
             $save();
-        } catch (LabelExistsException $exception) {
+        } catch (LabelExistsException|LimitReachedException $exception) {
             throw ValidationException::withMessages(['mountedActions.0.data.name' => $exception->getMessage()]);
         }
     }

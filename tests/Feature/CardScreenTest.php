@@ -512,3 +512,17 @@ it('stays small enough to open when its comments are made to be huge', function 
         expect($size)->toBeLessThan(1_500_000);
     }
 });
+
+it('says why a card takes no more', function () {
+    $card = Card::factory()->create();
+    $card->checklistItems()->createMany(array_fill(0, Card::MOST_PARTS, ['text' => 'One']));
+    actingAs(User::factory()->create());
+
+    livewire(ShowCard::class, ['cardKey' => $card->key])
+        ->set('newItem', 'One more')
+        ->call('addItem')
+        ->assertNotified()
+        ->assertSet('newItem', 'One more');
+
+    expect($card->checklistItems()->count())->toBe(Card::MOST_PARTS);
+});

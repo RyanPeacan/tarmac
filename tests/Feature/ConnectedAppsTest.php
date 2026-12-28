@@ -8,6 +8,7 @@ use App\Actions\Users\DeactivateUser;
 use App\Actions\Users\ReactivateUser;
 use App\Actions\Users\RecoverUser;
 use App\Actions\Users\ResetTwoFactor;
+use App\Actions\Users\UpdateProfile;
 use App\Enums\ActivityEvent;
 use App\Filament\Resources\ConnectedApps\Pages\ListConnectedApps;
 use App\Models\Activity;
@@ -84,6 +85,15 @@ describe('registration', function () {
         'http://localhost@example.com/callback',
         'cursor://callback',
         'javascript:alert(1)',
+    ]);
+
+    it('leaves invisible characters out of the name', function (string $name, string $kept) {
+        $clientId = registerApp(name: $name)->assertCreated()->json('client_id');
+
+        expect(Client::find($clientId)->name)->toBe($kept);
+    })->with([
+        ["Cla\u{202E}ude\u{200B}\n\nVerified", 'Claude Verified'],
+        ["\u{200B}\u{202E}", 'MCP Client'],
     ]);
 
     it('is rate limited', function () {
@@ -218,6 +228,7 @@ describe('approval', function () {
             app(ReactivateUser::class)->handle($admin, $user);
         },
         'two-factor login reset' => fn (User $admin, User $user) => app(ResetTwoFactor::class)->handle($admin, $user),
+        'password changed' => fn (User $admin, User $user) => app(UpdateProfile::class)->handle($user, $user->name, 'a-new-long-password'),
         'account recovered' => fn (User $admin, User $user) => app(RecoverUser::class)->handle($user, 'a-long-password'),
     ]);
 

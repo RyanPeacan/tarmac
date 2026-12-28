@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ApproveAppController;
 use App\Http\Controllers\FileAddressController;
+use App\Http\Controllers\RegisterAppController;
 use App\Http\Middleware\AlwaysAskToConnect;
 use App\Http\Middleware\ProtectAdminServer;
 use App\Http\Middleware\ThrottleFailedTokens;
@@ -13,7 +14,6 @@ use Filament\Auth\MultiFactor\Http\Middleware\EnsureMultiFactorAuthenticationIsE
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
-use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController;
 use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
 use Laravel\Passport\Http\Controllers\AccessTokenController;
 use Laravel\Passport\Http\Controllers\AuthorizationController;
@@ -41,7 +41,7 @@ Mcp::oauthRoutes(registration: false);
 
 // Passport's own routes are off. These keep the names that it and laravel/mcp look for.
 Route::prefix('oauth')->group(function (): void {
-    Route::post('/register', OAuthRegisterController::class)->middleware('throttle:10,1,oauth-register')->name('mcp.oauth.register');
+    Route::post('/register', RegisterAppController::class)->middleware('throttle:10,1,oauth-register')->name('mcp.oauth.register');
     Route::post('/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:60,1,oauth-token')->name('passport.token');
 
     $panel = Filament::getPanel('app');

@@ -23,6 +23,7 @@ class CreateAdminToken
     public function handle(User $actor, string $name, array $allowedIps, AdminTokenLifetime $lifetime): string
     {
         return DB::transaction(function () use ($actor, $name, $allowedIps, $lifetime): string {
+            $actor->lockWhileSignedIn();
             Gate::forUser($actor)->authorize('create', AdminToken::class);
 
             $token = new AdminToken(['name' => $name, 'allowed_ips' => $allowedIps]);

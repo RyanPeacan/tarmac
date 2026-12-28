@@ -9,6 +9,7 @@ use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
 use App\Exceptions\LabelExistsException;
+use App\Exceptions\LimitReachedException;
 use App\Models\Label;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -22,6 +23,7 @@ class CreateLabel
 
     /**
      * @throws LabelExistsException
+     * @throws LimitReachedException
      */
     public function handle(User $actor, string $name, Color $color): Label
     {
@@ -30,6 +32,10 @@ class CreateLabel
 
             if (Label::named($name) !== null) {
                 throw new LabelExistsException;
+            }
+
+            if (Label::query()->count() >= Label::MOST) {
+                throw LimitReachedException::labels();
             }
 
             $label = Label::create(['name' => $name, 'color' => $color]);
