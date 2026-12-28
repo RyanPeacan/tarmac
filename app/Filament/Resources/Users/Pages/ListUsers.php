@@ -17,6 +17,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -24,11 +25,15 @@ class ListUsers extends ListRecords
 {
     protected static string $resource = UserResource::class;
 
+    protected ?string $subheading = 'People who can sign in, and what they can see.';
+
     protected function getHeaderActions(): array
     {
         return [
             Action::make('invite')
                 ->label('Invite someone')
+                ->icon(Heroicon::Plus)
+                ->modalDescription('They get a link that works once, for 72 hours.')
                 ->authorize('invite', User::class)
                 ->modalWidth(Width::Medium)
                 ->modalSubmitActionLabel('Send invite')

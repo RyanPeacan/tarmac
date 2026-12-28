@@ -43,4 +43,5 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - Say "card", never "task", in code and tool names.
 - T3 Code and OpenBot are optional. Their details belong in `docs/integrations/`, not in the core code.
 - Tracked files hold no personal, client or server details. Examples use `example.com`.
+- The approved design is in `docs/design/`. The theme is `resources/css/app.css`, with every colour in `tokens.css` for light and dark. Run `npm run build` after changing it.
 - `SecurityHeaders` sets a content security policy on every page. Inline scripts need `nonce="{{ Vite::cspNonce() }}"`, and nothing loads from other sites.

@@ -10,39 +10,62 @@ use App\Actions\Users\DeactivateUser;
 use App\Actions\Users\ReactivateUser;
 use App\Actions\Users\ResendInvite;
 use App\Actions\Users\ResetTwoFactor;
+use App\Actions\Users\SetProjectLimits;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Exceptions\LastAdminException;
+use App\Filament\Concerns\IsForAdmins;
+use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ConfirmPasswordInput;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Project;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class UserResource extends Resource
 {
+    use IsForAdmins;
+    use RunsActions;
+
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static ?int $navigationSort = 10;
 
     private const string ONLY_ANOTHER_ADMIN = 'You are signed out, and only another admin can undo this.';
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('limitedProjects'))
             ->columns([
                 TextColumn::make('name')
-                    ->description(fn (User $record): string => $record->email)
+                    ->label('User')
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn (User $record): string => $record->email.(self::isLimited($record)
+                        ? ' · '.self::limitSummary((int) $record->getAttribute('limited_projects_count'))
+                        : ''))
+                    ->extraAttributes(fn (User $record): array => [
+                        'class' => 'has-initial',
+                        'data-initial' => e(Str::upper(Str::substr($record->name, 0, 1))),
+                    ])
                     ->searchable(['name', 'email'])
                     ->sortable(),
                 TextColumn::make('role')
@@ -54,21 +77,28 @@ class UserResource extends Resource
                         $record->invite_expires_at?->isFuture() => 'Link expires '.$record->invite_expires_at->diffForHumans(),
                         default => 'Link expired',
                     }),
-                IconColumn::make('two_factor')
+                TextColumn::make('two_factor')
                     ->label('Two-factor login')
-                    ->state(fn (User $record): bool => $record->app_authentication_secret !== null)
-                    ->boolean()
-                    ->tooltip(fn (bool $state): string => $state ? 'Set up' : 'Not set up'),
+                    ->state(fn (User $record): string => $record->app_authentication_secret === null ? 'Not set up' : 'On')
+                    ->badge()
+                    ->color(fn (User $record): string => $record->app_authentication_secret === null ? 'gray' : 'success'),
             ])
+            ->searchPlaceholder('Search name or email')
             ->filters([
-                SelectFilter::make('status')->options(UserStatus::class),
-            ])
+                SelectFilter::make('status')
+                    ->placeholder('All statuses')
+                    ->options(UserStatus::class),
+            ], layout: FiltersLayout::AboveContent)
+            ->deferFilters(false)
+            ->hiddenFilterIndicators()
             ->defaultSort('name')
             ->stackedOnMobile()
+            ->paginated([25])
             ->recordActions([
                 ActionGroup::make([
                     self::resendInviteAction(),
                     self::cancelInviteAction(),
+                    self::projectLimitsAction(),
                     self::changeRoleAction(Role::Admin),
                     self::changeRoleAction(Role::Member),
                     self::resetTwoFactorAction(),
@@ -149,6 +179,51 @@ class UserResource extends Resource
             });
     }
 
+    private static function projectLimitsAction(): Action
+    {
+        return Action::make('projectLimits')
+            ->label('Project limits')
+            ->icon(Heroicon::OutlinedFolder)
+            ->authorize('setProjectLimits')
+            // Admins see every project, so limits would do nothing.
+            ->visible(fn (User $record): bool => $record->role === Role::Member)
+            ->modalDescription(fn (User $record): string => "{$record->name} · {$record->email}")
+            ->modalWidth(Width::Medium)
+            ->modalSubmitActionLabel('Save limits')
+            ->fillForm(fn (User $record): array => [
+                'all_projects' => ! $record->has_project_limits,
+                'projects' => $record->limitedProjects()->pluck('projects.id')->all(),
+            ])
+            ->schema([
+                Toggle::make('all_projects')
+                    ->label('All projects')
+                    ->helperText('Turn this off to choose projects.')
+                    ->live(),
+                CheckboxList::make('projects')
+                    ->options(fn (): array => Project::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->helperText("They can't see other projects, or cards without a project.")
+                    ->hidden(fn (Get $get): bool => (bool) $get('all_projects')),
+            ])
+            ->action(function (User $record, array $data, SetProjectLimits $setProjectLimits): void {
+                $setProjectLimits->handle(
+                    self::actor(),
+                    $record,
+                    $data['all_projects'] ? null : array_values(array_map(intval(...), $data['projects'])),
+                );
+                self::notifyDone('Project limits saved');
+            });
+    }
+
+    private static function limitSummary(int $projects): string
+    {
+        return $projects === 0 ? 'No projects' : 'Only '.Str::plural('project', $projects, prependCount: true);
+    }
+
+    private static function isLimited(User $user): bool
+    {
+        return $user->role === Role::Member && $user->has_project_limits;
+    }
+
     private static function resetTwoFactorAction(): Action
     {
         return Action::make('resetTwoFactor')
@@ -212,17 +287,5 @@ class UserResource extends Resource
         }
 
         self::notifyDone($done);
-    }
-
-    private static function notifyDone(string $title): void
-    {
-        // Filament prints titles as HTML, and people choose their own names.
-        Notification::make()->title(e($title))->success()->send();
-    }
-
-    private static function actor(): User
-    {
-        /** @var User */
-        return Auth::user();
     }
 }

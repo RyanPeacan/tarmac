@@ -1,1 +1,1226 @@
-@import 'tailwindcss';
+@import '../../vendor/filament/filament/resources/css/theme.css';
+@import './tokens.css';
+
+@font-face {
+    font-family: 'Source Serif 4';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/source-serif-4-600.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'DM Sans';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/dm-sans-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'DM Sans';
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/dm-sans-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'DM Sans';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/dm-sans-600.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/jetbrains-mono-400.woff2') format('woff2');
+}
+
+/*
+ * Filament's own scales, so the parts not restyled below still fit. In dark mode
+ * Filament uses the low shades for text and the high ones for surfaces.
+ */
+:root {
+    --radius-md: 5px;
+    --radius-lg: 5px;
+    --radius-xl: 12px;
+
+    --gray-50: #faf8f3;
+    --gray-100: #ebe6da;
+    --gray-200: #e2ddd0;
+    --gray-300: #d7d0c1;
+    --gray-400: #6b655b;
+    --gray-500: #5b564d;
+    --gray-600: #4a453c;
+    --gray-700: #4a453c;
+    --gray-800: #1f1d1a;
+    --gray-900: #1f1d1a;
+    --gray-950: #1f1d1a;
+
+    --primary-50: #faf8f3;
+    --primary-100: #ebe6da;
+    --primary-400: #38332d;
+    --primary-500: #23201c;
+    --primary-600: #23201c;
+    --primary-700: #23201c;
+
+    --danger-400: var(--sig-danger);
+    --danger-500: var(--sig-danger);
+    --danger-600: var(--sig-danger);
+    --danger-700: var(--sig-danger);
+}
+
+.dark {
+    --gray-50: #f2efe8;
+    --gray-100: #f2efe8;
+    --gray-200: #f2efe8;
+    --gray-300: #c7c1b5;
+    --gray-400: #a8a193;
+    --gray-500: #a8a193;
+    --gray-600: #8e8678;
+    --gray-700: #423d34;
+    --gray-800: #302c25;
+    --gray-900: #1d1b17;
+    --gray-950: #12110f;
+
+    --primary-400: #efebe2;
+    --primary-500: #efebe2;
+    --primary-600: #efebe2;
+    --primary-700: #dbd5c8;
+}
+
+.fi-body {
+    --topbar-height: 54px;
+
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+}
+
+.fi :focus-visible:not(.fi-input, .fi-select-input, .fi-modal, .fi-modal-window-ctn, .fi-modal-window, main) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* Brand and page titles */
+
+.fi-logo,
+.fi-header-heading,
+.fi-simple-header-heading,
+.fi-modal-heading,
+.fi-section-header-heading,
+.fi-empty-state-heading {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+
+.fi-logo {
+    display: inline-flex;
+    align-items: baseline;
+    font-size: 21px;
+    line-height: 1.2;
+
+    &::after {
+        width: 7px;
+        height: 7px;
+        margin-inline-start: 8px;
+        border-radius: 50%;
+        background: var(--sig-human);
+        content: '';
+    }
+}
+
+.fi-header-heading {
+    font-size: 26px;
+    line-height: 1.25;
+}
+
+.fi-header-subheading {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.fi-page-header-main-ctn {
+    gap: 24px;
+    padding-block: 32px;
+}
+
+/* Navigation */
+
+.fi-topbar {
+    padding-inline: 24px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-soft);
+    box-shadow: none;
+}
+
+.fi-topbar-start {
+    margin-inline-end: 0;
+
+    & .fi-logo {
+        margin-inline-start: 0;
+    }
+}
+
+.fi-topbar-nav-groups {
+    gap: 4px;
+    margin-inline-start: 24px;
+}
+
+.fi-topbar-item-btn {
+    height: 32px;
+    padding: 0 10px;
+}
+
+.fi-topbar-item-btn:hover,
+.fi-sidebar-item-btn:hover {
+    background: var(--bg-hover);
+}
+
+.fi-topbar-item-label,
+.fi-sidebar-item-label {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+}
+
+.fi-topbar-item-icon {
+    display: none;
+}
+
+.fi-active > .fi-topbar-item-btn,
+.fi-active > .fi-sidebar-item-btn {
+    background: var(--bg-nav-active);
+
+    & > span {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+}
+
+.is-admin-item:not(.fi-active) > * > span {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+:not(.is-admin-item) + .fi-topbar-item.is-admin-item {
+    display: flex;
+    align-items: center;
+
+    &::before {
+        width: 1px;
+        height: 14px;
+        margin-inline: 6px 10px;
+        background: var(--border-card);
+        content: '';
+    }
+}
+
+.fi-sidebar.fi-sidebar-open {
+    background: var(--bg-header);
+
+    @media (width < 1024px) {
+        border-inline-end: 1px solid var(--border-card);
+        box-shadow: var(--shadow-modal);
+    }
+}
+
+.fi-body-has-topbar .fi-sidebar-header {
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-soft);
+    box-shadow: none;
+}
+
+.fi-sidebar-close-overlay {
+    background: var(--bg-scrim);
+}
+
+.fi-user-menu-trigger {
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px 0 5px;
+    border: 1px solid var(--border-card);
+    border-radius: 999px;
+
+    &:hover {
+        border-color: var(--border-meaningful);
+    }
+
+    & .fi-avatar {
+        width: 24px;
+        height: 24px;
+
+        /* The avatar is a picture, so it can't use the colours of the theme. */
+        .dark & {
+            filter: invert(1);
+        }
+    }
+
+    &::after {
+        width: 12px;
+        height: 12px;
+        background: var(--select-chevron) center / contain no-repeat;
+        content: '';
+    }
+}
+
+.fi-theme-switcher {
+    gap: 2px;
+    padding: 3px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-card);
+    border-radius: 8px;
+}
+
+.fi-theme-switcher-btn {
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    font-weight: 500;
+
+    &:not(.fi-active) {
+        color: var(--text-secondary);
+    }
+
+    &.fi-active {
+        background: var(--bg-elevated);
+        border-color: var(--border-meaningful);
+        color: var(--text-primary);
+    }
+
+    & .fi-icon {
+        width: 14px;
+        height: 14px;
+    }
+
+    &:nth-child(1)::after {
+        content: 'Light';
+    }
+
+    &:nth-child(2)::after {
+        content: 'Dark';
+    }
+
+    &:nth-child(3)::after {
+        content: 'System';
+    }
+}
+
+.fi-dropdown-panel:has(.fi-theme-switcher) {
+    min-width: 17rem;
+}
+
+/* Buttons */
+
+.fi-btn {
+    min-height: 36px;
+    padding: 0 15px;
+    border: 1px solid var(--border-meaningful);
+    border-radius: 5px;
+    background: var(--bg-elevated);
+    box-shadow: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+
+    &:hover {
+        background: var(--bg-hover);
+    }
+
+    & > .fi-icon {
+        color: inherit;
+    }
+
+    &.fi-size-sm {
+        min-height: 30px;
+        padding: 0 10px;
+        font-size: 12.5px;
+    }
+
+    &.fi-color-primary:not(.fi-outlined, label) {
+        background: var(--ink-action);
+        border-color: var(--ink-action);
+        color: var(--text-on-ink);
+
+        &:hover {
+            background: var(--ink-action-hover);
+            color: var(--text-on-ink);
+        }
+    }
+
+    &.fi-color-danger:not(.fi-outlined, label) {
+        background: var(--danger-action);
+        border-color: var(--sig-danger-border);
+        color: var(--text-on-danger);
+
+        &:hover {
+            background: var(--danger-action-hover);
+            color: var(--text-on-danger);
+        }
+    }
+
+    &.fi-color-danger.fi-outlined {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+        color: var(--sig-danger);
+    }
+}
+
+.fi-link {
+    font-size: 13px;
+    color: var(--sig-agent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    & > .fi-link-label {
+        align-self: center;
+    }
+
+    &.fi-ac-link-action {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .fi-ta-actions & {
+        color: var(--text-secondary);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+/* The link back sits under the button. */
+.fi-simple-main .fi-ac:has(> .fi-link) {
+    grid-template-columns: 1fr;
+    justify-items: center;
+
+    & > .fi-btn {
+        width: 100%;
+    }
+}
+
+/* The one thing to do on the page that asks for two-factor login. */
+.fi-simple-main .fi-section .fi-ac-link-action {
+    min-height: 36px;
+    padding: 0 15px;
+    background: var(--ink-action);
+    border-radius: 5px;
+    color: var(--text-on-ink);
+    text-decoration: none;
+
+    &:hover {
+        background: var(--ink-action-hover);
+    }
+
+    & > .fi-icon {
+        color: inherit;
+    }
+}
+
+.fi-icon-btn {
+    color: var(--text-secondary);
+}
+
+/* Fields */
+
+.fi-input-wrp {
+    background: var(--bg-input);
+    border: 1px solid var(--border-meaningful);
+    border-radius: 5px;
+    box-shadow: none;
+
+    &:focus-within {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 1px;
+    }
+
+    &.fi-invalid {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+    }
+
+    &.fi-disabled {
+        border-color: var(--border-card);
+    }
+}
+
+.fi-input,
+.fi-select-input {
+    color: var(--text-primary);
+
+    &::placeholder {
+        color: var(--text-muted);
+    }
+}
+
+.fi-one-time-code-input-digit {
+    background: var(--bg-input);
+    border: 1px solid var(--border-meaningful);
+    box-shadow: none;
+}
+
+.fi-fo-field-label-content {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.fi-fo-field-label-required-mark,
+.fi-fo-field-wrp-error-message {
+    color: var(--sig-danger);
+}
+
+.fi-checkbox-input,
+.fi-radio-input {
+    width: 18px;
+    height: 18px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-meaningful);
+    box-shadow: none;
+
+    &:checked,
+    &:indeterminate {
+        background-color: var(--ink-action);
+        border-color: var(--ink-action);
+    }
+}
+
+.dark .fi-checkbox-input:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23141311'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E");
+}
+
+.fi-toggle {
+    background: var(--switch-off-bg);
+    border: 1px solid var(--switch-off-border);
+
+    &.fi-toggle-on {
+        background: var(--switch-on-bg);
+        border-color: var(--switch-on-border);
+    }
+}
+
+/* The colours people pick, by App\Enums\Color */
+
+[data-color='gray'],
+[value='gray'] + .fi-btn {
+    --pick: var(--pick-gray);
+}
+
+[data-color='red'],
+[value='red'] + .fi-btn {
+    --pick: var(--pick-red);
+}
+
+[data-color='orange'],
+[value='orange'] + .fi-btn {
+    --pick: var(--pick-orange);
+}
+
+[data-color='yellow'],
+[value='yellow'] + .fi-btn {
+    --pick: var(--pick-yellow);
+}
+
+[data-color='green'],
+[value='green'] + .fi-btn {
+    --pick: var(--pick-green);
+}
+
+[data-color='teal'],
+[value='teal'] + .fi-btn {
+    --pick: var(--pick-teal);
+}
+
+[data-color='blue'],
+[value='blue'] + .fi-btn {
+    --pick: var(--pick-blue);
+}
+
+[data-color='purple'],
+[value='purple'] + .fi-btn {
+    --pick: var(--pick-purple);
+}
+
+[data-color='pink'],
+[value='pink'] + .fi-btn {
+    --pick: var(--pick-pink);
+}
+
+.is-color-picker {
+    gap: 8px !important;
+
+    & .fi-btn {
+        width: 28px;
+        min-height: 28px;
+        padding: 0;
+        background: var(--pick);
+        background-clip: content-box;
+        border: 4px solid transparent;
+        border-radius: 50%;
+
+        &:hover {
+            background: var(--pick);
+        }
+    }
+
+    & input:checked + .fi-btn {
+        box-shadow:
+            inset 0 0 0 2px var(--bg-modal),
+            0 0 0 2px var(--text-primary);
+    }
+
+    & input:focus-visible + .fi-btn {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 4px;
+    }
+}
+
+/* Badges */
+
+.fi-badge {
+    padding: 2px 9px;
+    background: var(--lbl-bg);
+    border: 1px solid var(--lbl-border);
+    border-radius: 999px;
+    box-shadow: none;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--lbl-fg);
+
+    &.fi-color-success {
+        background: var(--sig-done-bg);
+        border-color: var(--sig-done-border);
+        color: var(--sig-done);
+    }
+
+    &.fi-color-warning {
+        background: var(--sig-human-bg);
+        border-color: var(--sig-human-border);
+        color: var(--sig-human);
+    }
+
+    &.fi-color-info {
+        background: var(--sig-agent-bg);
+        border-color: var(--sig-agent-border);
+        color: var(--sig-agent);
+    }
+
+    &.fi-color-danger {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+        color: var(--sig-danger);
+    }
+
+    [data-color] & {
+        background: color-mix(in srgb, var(--pick) 12%, var(--bg-elevated));
+        border-color: var(--pick);
+        border-radius: 5px;
+        color: color-mix(in srgb, var(--pick) 70%, var(--text-primary));
+    }
+}
+
+/* Tabs */
+
+.fi-tabs:not(.fi-contained) {
+    gap: 2px;
+    width: fit-content;
+    margin-inline: 0;
+    padding: 3px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-card);
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.fi-tabs-item {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    font-size: 13px;
+
+    & .fi-tabs-item-label {
+        color: var(--text-secondary);
+    }
+
+    & .fi-badge {
+        min-width: 0;
+        padding: 1px 6px;
+        background: var(--bg-recessed);
+        border: 0;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--text-secondary);
+    }
+
+    &.fi-active {
+        background: var(--bg-elevated);
+        border-color: var(--border-card);
+
+        & .fi-tabs-item-label {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+    }
+}
+
+/* Tables */
+
+.fi-ta-ctn,
+.fi-section:not(.fi-section-not-contained, .fi-aside) {
+    background: var(--bg-quiet);
+    border: 1px solid var(--border-card);
+    box-shadow: none;
+}
+
+.fi-ta-ctn .fi-ta-header-toolbar {
+    gap: 8px;
+    padding: 12px 16px;
+    border-color: var(--border-soft);
+
+    & > * {
+        margin-inline: 0;
+    }
+
+    & > :first-child:not(:has(*)) {
+        display: none;
+    }
+}
+
+.fi-ta-header-ctn:has(.fi-ta-filters-above-content-ctn) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+
+    & > .fi-ta-filters-above-content-ctn {
+        padding: 0;
+        border: 0;
+    }
+
+    & > .fi-ta-header-toolbar {
+        padding: 0;
+        border: 0;
+    }
+
+    & .fi-ta-filters .fi-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    & .fi-select-input {
+        min-width: 180px;
+    }
+}
+
+.fi-ta-search-field {
+    width: 280px;
+}
+
+/* It holds a second way to reset the filters, which would be a hidden tab stop. */
+.fi-ta-filters .fi-ta-filters-header {
+    display: none;
+}
+
+/* The placeholder says what a filter is for, so its label is for screen readers. */
+.fi-ta-filters .fi-fo-field-label-col {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.fi-ta-table {
+    & > thead > tr {
+        background: var(--bg-recessed);
+    }
+
+    & > thead,
+    & > tbody {
+        border-color: var(--border-soft);
+    }
+
+    & > tbody > tr {
+        border-color: var(--border-soft);
+    }
+}
+
+.fi-ta-header-cell {
+    padding: 11px 16px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+}
+
+.fi-ta-row:hover {
+    background: var(--bg-row-hover);
+}
+
+.fi-ta-cell,
+.fi-ta-cell:has(.fi-ta-actions) {
+    padding: 0;
+}
+
+.fi-ta-text,
+.fi-ta-cell .fi-ta-actions {
+    padding: 13px 16px;
+}
+
+.fi-ta-table > tbody,
+.fi-ta-text.fi-wrapped,
+.fi-ta-text .fi-ta-text-item,
+[data-color] :is(.fi-badge, .fi-badge-label) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Long names break, but not into columns of single letters. */
+@media (width >= 640px) {
+    .fi-ta-table > tbody .fi-ta-text {
+        min-width: 7.5rem;
+    }
+}
+
+.fi-ta-table > tbody .fi-ta-cell-label {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.fi-ta-text-item {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.fi-ta-text-description {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.fi-ta-cell .fi-ta-placeholder {
+    color: var(--text-muted);
+}
+
+.is-mono,
+.is-mono .fi-input {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+}
+
+.has-dot,
+.has-initial {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 10px;
+    justify-content: start;
+
+    & > * {
+        grid-column: 2;
+    }
+
+    &::before {
+        grid-row: 1 / span 2;
+        align-self: center;
+        border-radius: 50%;
+    }
+}
+
+.has-dot::before {
+    width: 10px;
+    height: 10px;
+    background: var(--pick);
+    content: '';
+}
+
+.has-initial::before {
+    width: 22px;
+    height: 22px;
+    background: var(--ink-action);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 22px;
+    text-align: center;
+    color: var(--text-on-ink);
+    content: attr(data-initial) / '';
+}
+
+.fi-pagination .fi-pagination-overview {
+    display: inline;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.fi-pagination-items {
+    gap: 4px;
+    background: none;
+    box-shadow: none;
+}
+
+.fi-pagination-item {
+    border: 0;
+}
+
+.fi-pagination-item-btn {
+    min-width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-card);
+    border-radius: 5px;
+}
+
+.fi-pagination-item.fi-active .fi-pagination-item-btn {
+    background: var(--ink-action);
+    border-color: var(--ink-action);
+
+    & .fi-pagination-item-label {
+        color: var(--text-on-ink);
+    }
+}
+
+/* Menus, dialogs and notifications */
+
+.fi-dropdown-panel {
+    background: var(--bg-popover);
+    border: 1px solid var(--border-popover);
+    border-radius: 8px;
+    box-shadow: var(--shadow-popover);
+}
+
+.fi-dropdown-list-item:hover,
+.fi-dropdown-list-item.fi-selected {
+    background: var(--bg-hover);
+}
+
+.fi-modal > .fi-modal-close-overlay {
+    background: var(--bg-scrim);
+}
+
+.fi-modal > .fi-modal-window-ctn > .fi-modal-window {
+    background: var(--bg-modal);
+    border: 1px solid var(--border-modal);
+    box-shadow: var(--shadow-modal);
+
+    & > .fi-modal-header {
+        padding: 16px 20px;
+        background: var(--bg-modal-header);
+        border-bottom: 1px solid var(--border-soft);
+        border-radius: 11px 11px 0 0;
+    }
+
+    & .fi-modal-heading {
+        font-size: 19px;
+        line-height: 1.28;
+    }
+
+    & .fi-modal-description {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    & > .fi-modal-content {
+        padding: 20px;
+    }
+
+    & > .fi-modal-footer {
+        margin-top: 0;
+        padding: 12px 20px;
+        background: var(--bg-modal-header);
+        border-top: 1px solid var(--border-soft);
+        border-radius: 0 0 11px 11px;
+    }
+
+    & .fi-modal-footer-actions {
+        flex-flow: row-reverse wrap;
+        gap: 8px;
+
+        /* An extra action, such as archiving, sits apart from Cancel and Save. */
+        & > .fi-outlined {
+            order: 1;
+            margin-inline-end: auto;
+        }
+    }
+
+    /* A question to confirm. Filament centers it and puts Cancel first. */
+    &.fi-align-center {
+        & > .fi-modal-header {
+            align-items: start;
+            text-align: start;
+        }
+
+        & .fi-modal-icon-ctn {
+            display: none;
+        }
+
+        & .fi-modal-footer-actions {
+            display: flex;
+            flex-direction: row;
+            justify-content: end;
+        }
+    }
+}
+
+.fi-no-notification {
+    background: var(--bg-popover);
+    border: 1px solid var(--border-popover);
+    border-radius: 8px;
+    box-shadow: var(--shadow-popover);
+
+    & .fi-no-notification-icon {
+        color: var(--text-secondary);
+    }
+
+    &.fi-status-success .fi-no-notification-icon {
+        color: var(--sig-done);
+    }
+
+    &.fi-status-danger .fi-no-notification-icon {
+        color: var(--sig-danger);
+    }
+
+    &.fi-status-warning .fi-no-notification-icon {
+        color: var(--sig-human);
+    }
+
+    &.fi-status-success {
+        background: var(--sig-done-bg);
+        border-color: var(--sig-done-border);
+    }
+
+    &.fi-status-danger {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+    }
+
+    &.fi-status-warning {
+        background: var(--sig-human-bg);
+        border-color: var(--sig-human-border);
+    }
+}
+
+/* Sign-in pages */
+
+.fi-simple-main {
+    max-width: 430px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.fi-simple-page {
+    position: relative;
+    padding-top: 48px;
+}
+
+.fi-simple-page-content {
+    padding: 24px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+    box-shadow: var(--shadow-popover);
+}
+
+.fi-simple-header {
+    align-items: start;
+
+    & .fi-logo {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        margin: 0;
+        font-size: 26px;
+        transform: translateX(-50%);
+    }
+}
+
+.fi-simple-header-heading {
+    font-size: 23px;
+    line-height: 1.25;
+    text-align: start;
+}
+
+.fi-simple-header-subheading {
+    margin-top: 4px;
+    text-align: start;
+    color: var(--text-secondary);
+}
+
+/* Phones */
+
+@media (width < 1024px) {
+    .fi-topbar-start {
+        display: flex;
+    }
+
+    .fi-topbar .fi-topbar-open-sidebar-btn {
+        margin-inline-end: 8px !important;
+    }
+}
+
+@media (width < 640px) {
+    .fi-topbar {
+        padding-inline: 10px;
+    }
+
+    .fi-header .fi-btn,
+    .fi-ta-search-field,
+    .fi-ta-header-toolbar > *,
+    .fi-ta-header-ctn > *,
+    .fi-ta-filters .fi-grid > * {
+        width: 100%;
+    }
+
+    /* A stacked row is a list of labels and values. */
+    .fi-ta-table-stacked-on-mobile {
+        & > thead {
+            display: none;
+        }
+
+        & > tbody > tr {
+            padding: 10px 14px;
+        }
+
+        & > tbody > tr > .fi-ta-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 3px 0;
+
+            & > .fi-ta-cell-label {
+                padding: 0;
+                font-size: 11.5px;
+                color: var(--text-secondary);
+            }
+
+            & .fi-ta-text {
+                justify-items: end;
+                padding: 0;
+                text-align: end;
+                overflow-wrap: anywhere;
+            }
+
+            & .fi-ta-actions {
+                justify-content: end;
+                padding: 0;
+            }
+        }
+    }
+
+    .fi-page-header-main-ctn {
+        gap: 16px;
+        padding-block: 16px 32px;
+    }
+
+    .fi-header-heading {
+        font-size: 21px;
+    }
+
+    .fi-btn,
+    .fi-btn.fi-size-sm,
+    .fi-link,
+    .fi-simple-main .fi-section .fi-ac-link-action,
+    .fi-icon-btn,
+    .fi-user-menu-trigger,
+    .fi-dropdown-list-item,
+    .fi-sidebar-item-btn,
+    .fi-tabs-item,
+    .fi-theme-switcher-btn,
+    .fi-pagination-item-btn,
+    .fi-input-wrp .fi-input,
+    .fi-input-wrp .fi-select-input {
+        min-height: 44px;
+    }
+
+    .fi-icon-btn,
+    .fi-link,
+    .fi-one-time-code-input-digit,
+    .fi-user-menu-trigger {
+        min-width: 44px;
+    }
+
+    .is-color-picker .fi-btn {
+        width: 44px;
+        min-height: 44px;
+        border-width: 8px;
+    }
+
+    .fi-topbar-start a,
+    .fi-sidebar-header a,
+    .fi-fo-field-label:has(.fi-checkbox-input, .fi-toggle),
+    .fi-fo-checkbox-list-option {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .fi-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        /* A link inside a sentence stays part of it. */
+        .fi-modal-description & {
+            display: inline;
+            min-width: 0;
+            min-height: 0;
+        }
+    }
+
+    .fi-fo-checkbox-list-options {
+        gap: 0;
+    }
+
+    /* Links beside a label get the height without moving the fields apart. */
+    .fi-fo-field-label-col .fi-link {
+        margin-block: -12px;
+    }
+
+    .fi-simple-main-ctn {
+        padding-inline: 16px;
+    }
+
+    /* Dialogs slide up from the bottom. */
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn {
+        grid-template-rows: 1fr auto;
+        padding: 32px 0 0;
+
+        & > .fi-modal-window {
+            max-width: none;
+            border-radius: 16px 16px 0 0;
+
+            & > .fi-modal-header {
+                border-radius: 15px 15px 0 0;
+            }
+
+            & > .fi-modal-footer {
+                border-radius: 0;
+            }
+
+            & .fi-modal-footer-actions {
+                flex-direction: column;
+
+                & > * {
+                    width: 100%;
+                }
+            }
+
+            &.fi-align-center .fi-modal-footer-actions {
+                flex-direction: column-reverse;
+            }
+        }
+    }
+}
