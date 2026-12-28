@@ -40,7 +40,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
 #[Name('Tarmac')]
-#[Version('0.1.0')]
+#[Version('1.0.0')]
 #[Instructions(<<<'MARKDOWN'
     Tarmac is a task board that people and AI agents share. Work is on cards, which sit in lists and can belong to a project.
 

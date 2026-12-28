@@ -4,7 +4,7 @@
     "type": "project",
     "description": "A self-hosted task board that people and AI agents share.",
     "license": [
-        "proprietary"
+        "MIT"
     ],
     "require": {
         "php": "^8.4",
@@ -45,7 +45,7 @@
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
+            "@php -r \"preg_match('/^APP_KEY=.+/m', file_get_contents('.env')) || passthru(escapeshellarg(PHP_BINARY).' artisan key:generate');\"",
             "@php artisan migrate --force",
             "npm install --ignore-scripts",
             "npm run build"
