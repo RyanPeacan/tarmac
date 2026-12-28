@@ -24,7 +24,7 @@ sudo chmod 755 /usr/local/bin/composer
 
 `php -v` must say 8.4, and `node -v` 22.12 or newer.
 
-To use SQLite, leave out `mysql-server` and `php8.4-mysql`, and install `php8.4-sqlite3` and `sqlite3`.
+To use SQLite, leave out `mysql-server` and `php8.4-mysql`, and install `php8.4-sqlite3` and `sqlite3`. In step 2, only make the user. In step 3, keep `DB_CONNECTION=sqlite`, leave the other `DB_` lines as they are, and run `touch database/database.sqlite` before `composer install`.
 
 ## 2. Make a user and a database
 
@@ -271,7 +271,7 @@ A backup only goes into an empty database, so a mistake can't overwrite a board.
    sudo systemctl stop 'tarmac-worker@*'
    ```
 
-   Then make a second, empty database as in step 2, give the user `tarmac` access to it, and set `DB_DATABASE` to it. That keeps the old one until you know that the restore worked.
+   Then make a second, empty database as in step 2, give the user `tarmac` access to it, and set `DB_DATABASE` to it. That keeps the old one until you know that the restore worked. With SQLite, rename `database/database.sqlite` and `touch` a new one instead.
 
 2. As `tarmac`, in `~/app`:
 

@@ -15,9 +15,6 @@ echo "Deploying $(git rev-parse --short HEAD)"
 # This can only fail before the first deploy, or after one that broke off.
 "$PHP" artisan down --retry=30 || true
 
-# Cached settings of the old version can keep the new one from starting.
-rm -f bootstrap/cache/*.php
-
 "$PHP" "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction --no-progress
 npm ci --no-audit --no-fund
 npm run build

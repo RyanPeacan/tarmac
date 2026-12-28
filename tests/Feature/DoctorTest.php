@@ -6,6 +6,7 @@ use App\Console\Commands\DoctorCommand;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Artisan;
@@ -72,7 +73,11 @@ it('finds a problem and says how to fix it', function (Closure $cause, string $m
         Http::fake(fn () => throw new ConnectionException('cURL error 60: SSL certificate problem'));
     }, 'SSL certificate problem'],
     'redirect loop' => [fn () => siteAnswers(308, ['Location' => 'https://tarmac.example.com/up']), 'TARMAC_TRUSTED_PROXIES'],
-    'maintenance mode' => [fn () => siteAnswers(503), 'php artisan up'],
+    'maintenance mode' => [function () {
+        app()->instance(MaintenanceMode::class, Mockery::mock(MaintenanceMode::class, ['active' => true]));
+        // A worker really waits then.
+        Sleep::fake();
+    }, 'php artisan up'],
     'server error' => [fn () => siteAnswers(500), 'answers with status 500'],
     'another site' => [fn () => siteAnswers(200, []), 'Something other than Tarmac'],
     'debug mode' => [fn () => config(['app.debug' => true]), 'APP_DEBUG=false'],

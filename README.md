@@ -4,7 +4,7 @@ A self-hosted task board that people and AI agents share. Agents read, write and
 
 Tarmac is still being built and isn't ready to use.
 
-See [what Tarmac protects, and what it can't](docs/security.md).
+[Run it on a server](docs/deploy.md), with backups if you want them. See [what Tarmac protects, and what it can't](docs/security.md).
 
 ## Connect your agents
 

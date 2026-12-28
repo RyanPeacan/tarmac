@@ -103,6 +103,11 @@ class DoctorCommand extends Command
             return "APP_URL is {$url}. It has to start with https:// in .env.";
         }
 
+        // The page that is asked for below keeps working then.
+        if (app()->isDownForMaintenance()) {
+            return 'Tarmac is in maintenance mode. Finish the deployment, then run "php artisan up".';
+        }
+
         try {
             $response = Http::withoutRedirecting()->timeout(10)->get(rtrim($url, '/').'/up');
         } catch (ConnectionException $exception) {
@@ -111,7 +116,6 @@ class DoctorCommand extends Command
 
         return match (true) {
             $response->redirect() => "{$url} redirects to {$response->header('Location')}. If a proxy handles HTTPS, set TARMAC_TRUSTED_PROXIES in .env. Otherwise, make APP_URL the address without the redirect.",
-            $response->status() === 503 => 'Tarmac is in maintenance mode. Finish the deployment, then run "php artisan up".',
             ! $response->successful() => "{$url}/up answers with status {$response->status()}. Check the web server's settings and storage/logs.",
             $response->header('X-Robots-Tag') === '' => "Something other than Tarmac answers at {$url}. Check the web server's settings.",
             default => null,
