@@ -38,7 +38,7 @@ class UpdateProfile
             if ($password !== null) {
                 $user->disconnectApps();
                 $user->revokeAdminTokens();
-                Password::broker()->deleteToken($user);
+                Password::deleteToken($user);
                 $this->recordActivity->handle(ActivityEvent::UserPasswordChanged, $user, $user);
             }
         });
