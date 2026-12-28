@@ -27,6 +27,14 @@ final readonly class Caller
         return ! $this->client->is_read_only;
     }
 
+    /**
+     * Only agents claim cards, so a chat app can't: it acts as a person.
+     */
+    public function canClaim(): bool
+    {
+        return $this->canChange() && $this->client instanceof McpClient;
+    }
+
     public function mustNameAgent(): bool
     {
         return count($this->agentNames()) > 1;

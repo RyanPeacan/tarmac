@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Actions\Cards\PurgeTrash;
+use App\Enums\CardState;
 use Database\Factories\CardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $archived_at
  * @property int|null $claimed_by
  * @property Carbon|null $claim_active_at
+ * @property string|null $claim_id
  * @property-read string $key
  * @property-read BoardList $list
  */
@@ -155,9 +157,9 @@ class Card extends Model
      * @param  Builder<$this>  $query
      */
     #[Scope]
-    protected function visibleTo(Builder $query, User|Agent $actor): void
+    protected function visibleTo(Builder $query, User|Agent|McpClient|ConnectedApp $viewer): void
     {
-        $actor->projectAccess()->restrict($query, 'cards.project_id');
+        $viewer->projectAccess()->restrict($query, 'cards.project_id');
     }
 
     /**
@@ -260,6 +262,16 @@ class Card extends Model
             && ! $this->project?->isArchived();
     }
 
+    public function state(): CardState
+    {
+        return match (true) {
+            $this->project?->isArchived() === true => CardState::ProjectArchived,
+            $this->trashed() => CardState::Deleted,
+            $this->archived_at !== null => CardState::Archived,
+            default => CardState::OnBoard,
+        };
+    }
+
     /**
      * How many days are left until PurgeTrash deletes the card for good.
      */
@@ -286,6 +298,14 @@ class Card extends Model
         return $this->claimed_by !== null && $this->claim_active_at?->isAfter(self::claimsExpireBefore());
     }
 
+    /**
+     * When the claim ends if the agent does nothing more on the card.
+     */
+    public function claimEndsAt(): ?Carbon
+    {
+        return $this->isClaimed() ? $this->claim_active_at?->addMinutes(config()->integer('tarmac.claim_minutes')) : null;
+    }
+
     public function isClaimedBy(Agent $agent): bool
     {
         return $this->isClaimed() && $this->claimed_by === $agent->id;
@@ -296,7 +316,7 @@ class Card extends Model
      */
     public function endClaim(): static
     {
-        return $this->forceFill(['claimed_by' => null, 'claim_active_at' => null]);
+        return $this->forceFill(['claimed_by' => null, 'claim_active_at' => null, 'claim_id' => null]);
     }
 
     private static function claimsExpireBefore(): Carbon

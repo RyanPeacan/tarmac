@@ -11,6 +11,7 @@ use App\Exceptions\CardClaimedException;
 use App\Models\Agent;
 use App\Models\Card;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class ClaimCard
 {
@@ -34,7 +35,7 @@ class ClaimCard
                 throw new CardClaimedException($card);
             }
 
-            $card->forceFill(['claimed_by' => $agent->id, 'claim_active_at' => now()])->save();
+            $card->forceFill(['claimed_by' => $agent->id, 'claim_active_at' => now(), 'claim_id' => (string) Str::ulid()])->save();
 
             $this->recordActivity->handle(ActivityEvent::CardClaimed, $card, $agent);
 
