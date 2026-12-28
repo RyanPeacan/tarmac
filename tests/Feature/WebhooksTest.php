@@ -16,6 +16,9 @@ use App\Models\Webhook;
 use App\Webhooks\SignatureHeaders;
 use App\Webhooks\WebhookAddress;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 const ADDRESS = 'https://agents.example.com/hooks/builder';
@@ -95,6 +98,24 @@ it('makes a new secret only when the address changes', function () {
     expect(DB::table('activities')->get()->toJson())->not->toContain('example.com');
 });
 
+it('keeps the secret after the key of the app is replaced', function () {
+    $webhook = Webhook::factory()->create();
+    $secret = $webhook->secret;
+    $oldKey = Crypt::getKey();
+    $crypt = new Encrypter(random_bytes(32), 'AES-256-CBC')->previousKeys([$oldKey]);
+    Model::encryptUsing($crypt);
+
+    try {
+        $renamed = updateWebhook($webhook->fresh(), ['name' => 'New']);
+
+        expect($renamed->fresh()->secret)->toBe($secret)
+            ->and($renamed->wasChanged('address'))->toBeFalse()
+            ->and(Activity::sole()->properties['address_changed'])->toBeFalse();
+    } finally {
+        Model::encryptUsing(null);
+    }
+});
+
 it('changes the lists, agents and projects of a webhook', function () {
     $webhook = Webhook::factory()->create();
     [$list, $agent, $project] = [BoardList::factory()->create(), Agent::factory()->create(), Project::factory()->create()];
@@ -156,6 +177,8 @@ it('refuses an address that is not a plain https one', function (string $address
     'https://0x7f.0.0.0x1/',
     'https://[127.0.0.1/',
     'https://[::1%25lo0]/',
+    'https://[8.8.8.8]/',
+    'https://[abc]/',
     'https://bücher.example.com/',
     'https://agents.example.com/'.str_repeat('a', 2048),
 ]);

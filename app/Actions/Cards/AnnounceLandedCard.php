@@ -15,6 +15,8 @@ use App\Models\Card;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AnnounceLandedCard
@@ -63,9 +65,11 @@ class AnnounceLandedCard
                 'card_id' => $card->id,
                 'project_id' => $card->project_id,
                 'body' => $body,
+                'next_attempt_at' => now(),
             ]);
 
-            SendWebhook::dispatch($delivery)->afterCommit();
+            // The card change is saved by then, so a queue that is down must not fail it. QueueOverdueDeliveries tries again.
+            DB::afterCommit(fn () => rescue(fn () => Bus::dispatch(new SendWebhook($delivery))));
         }
     }
 }

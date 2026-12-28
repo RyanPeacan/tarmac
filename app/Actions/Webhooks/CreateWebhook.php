@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Actions\Webhooks;
 
 use App\Actions\Activity\RecordActivity;
+use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Exceptions\InvalidWebhookAddressException;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Webhooks\WebhookAddress;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use SensitiveParameter;
 
 class CreateWebhook
 {
     public function __construct(
+        private BoardTransaction $board,
         private WebhookAddress $webhookAddress,
         private RecordActivity $recordActivity,
     ) {}
@@ -34,7 +35,7 @@ class CreateWebhook
         Gate::forUser($actor)->authorize('create', Webhook::class);
         $this->webhookAddress->check($address);
 
-        return DB::transaction(function () use ($actor, $name, $address, $listIds, $agentIds, $projectIds): Webhook {
+        return $this->board->run(function () use ($actor, $name, $address, $listIds, $agentIds, $projectIds): Webhook {
             $webhook = new Webhook(['name' => $name, 'address' => $address, 'has_project_limits' => $projectIds !== null]);
             $webhook->replaceSecret()->save();
             $webhook->lists()->sync($listIds);

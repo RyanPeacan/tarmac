@@ -23,9 +23,10 @@ use Illuminate\Support\Carbon;
  * @property int $attempts
  * @property int|null $response_status
  * @property Carbon|null $last_attempt_at
- * @property Carbon|null $next_attempt_at
+ * @property Carbon|null $next_attempt_at Never null while it is pending.
  * @property Carbon $created_at
  * @property-read Webhook $webhook
+ * @property-read Card|null $card
  */
 #[Fillable(['event_id', 'event_type', 'card_id', 'project_id', 'body', 'attempts', 'status', 'response_status', 'error', 'last_attempt_at', 'next_attempt_at'])]
 class WebhookDelivery extends Model
@@ -64,6 +65,45 @@ class WebhookDelivery extends Model
     public function webhook(): BelongsTo
     {
         return $this->belongsTo(Webhook::class);
+    }
+
+    /**
+     * @return BelongsTo<Card, $this>
+     */
+    public function card(): BelongsTo
+    {
+        return $this->belongsTo(Card::class)->withTrashed();
+    }
+
+    /**
+     * Whether the webhook may know about the project the card landed in, and the one it is in now.
+     */
+    public function isAllowed(): bool
+    {
+        $access = $this->webhook->projectAccess();
+
+        return $access->allows($this->project_id) && ($this->card === null || $access->allows($this->card->project_id));
+    }
+
+    /**
+     * Starts an attempt, unless it isn't time yet or another worker has started it.
+     *
+     * @param  int  $seconds  How long the attempt can take. After that, another worker may start one.
+     */
+    public function startAttempt(int $seconds): bool
+    {
+        $started = static::query()
+            ->whereKey($this->id)
+            ->where('status', DeliveryStatus::Pending)
+            ->where('next_attempt_at', '<=', now())
+            ->increment('attempts', 1, [
+                'last_attempt_at' => now(),
+                'next_attempt_at' => now()->addSeconds($seconds),
+                'response_status' => null,
+                'error' => null,
+            ]);
+
+        return $started === 1 && $this->refresh()->exists;
     }
 
     /**

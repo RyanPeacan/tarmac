@@ -6,7 +6,6 @@ namespace App\Jobs;
 
 use App\Enums\DeliveryStatus;
 use App\Exceptions\InvalidWebhookAddressException;
-use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Webhooks\SignatureHeaders;
 use App\Webhooks\WebhookAddress;
@@ -14,8 +13,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Psr\Http\Message\ResponseInterface;
 
 class SendWebhook implements ShouldQueue
 {
@@ -52,28 +51,18 @@ class SendWebhook implements ShouldQueue
 
     public function handle(WebhookAddress $webhookAddress): void
     {
-        if ($this->delivery->status !== DeliveryStatus::Pending) {
+        if (! $this->delivery->startAttempt($this->timeout)) {
             return;
         }
 
-        $webhook = $this->delivery->webhook;
-
-        if (! $webhook->projectAccess()->allows($this->delivery->project_id)) {
+        if (! $this->delivery->isAllowed()) {
             $this->finish(DeliveryStatus::Failed, 'The webhook is no longer allowed to know about this project.');
 
             return;
         }
 
-        $this->delivery->update([
-            'attempts' => $this->delivery->attempts + 1,
-            'last_attempt_at' => now(),
-            'next_attempt_at' => null,
-            'response_status' => null,
-            'error' => null,
-        ]);
-
         try {
-            $response = $this->send($webhook, $webhookAddress);
+            $status = $this->send($webhookAddress);
         } catch (InvalidWebhookAddressException $exception) {
             $exception->canChange
                 ? $this->tryAgainLater($exception->getMessage())
@@ -87,12 +76,12 @@ class SendWebhook implements ShouldQueue
             return;
         }
 
-        $this->delivery->response_status = $response->status();
+        $this->delivery->response_status = $status;
 
         match (true) {
-            $response->successful() => $this->finish(DeliveryStatus::Delivered),
-            $response->serverError(), in_array($response->status(), [408, 429], true) => $this->tryAgainLater(),
-            $response->redirect() => $this->finish(DeliveryStatus::Failed, 'The address redirects to another one. Redirects are not followed.'),
+            $status >= 200 && $status < 300 => $this->finish(DeliveryStatus::Delivered),
+            $status >= 500, $status === 408, $status === 429 => $this->tryAgainLater(),
+            $status >= 300 && $status < 400 => $this->finish(DeliveryStatus::Failed, 'The address redirects to another one. Redirects are not followed.'),
             default => $this->finish(DeliveryStatus::Failed),
         };
     }
@@ -105,13 +94,17 @@ class SendWebhook implements ShouldQueue
     }
 
     /**
+     * @return int The HTTP status of the answer.
+     *
      * @throws ConnectionException
      * @throws InvalidWebhookAddressException
      */
-    private function send(Webhook $webhook, WebhookAddress $webhookAddress): Response
+    private function send(WebhookAddress $webhookAddress): int
     {
+        $webhook = $this->delivery->webhook;
         ['host' => $host, 'port' => $port, 'ips' => $ips] = $webhookAddress->check($webhook->address);
         $ips = array_map(fn (string $ip): string => str_contains($ip, ':') ? "[{$ip}]" : $ip, $ips);
+        $status = null;
 
         try {
             return Http::withHeaders([
@@ -127,17 +120,24 @@ class SendWebhook implements ShouldQueue
                     'proxy' => '',
                     // The answer isn't used, and could be endless.
                     'sink' => '/dev/null',
+                    'on_headers' => function (ResponseInterface $response) use (&$status): void {
+                        $status = $response->getStatusCode();
+                    },
                     'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:".implode(',', $ips)]],
                 ])
-                ->post($webhook->address);
+                ->post($webhook->address)
+                ->status();
         } catch (RequestException $exception) {
-            return $exception->response;
+            return $exception->response->status();
+        } catch (ConnectionException $exception) {
+            // The status had already arrived when the rest of the answer went wrong.
+            return $status ?? throw $exception;
         }
     }
 
     private function tryAgainLater(?string $error = null): void
     {
-        $delay = self::DELAYS[$this->attempts() - 1] ?? null;
+        $delay = self::DELAYS[$this->delivery->attempts - 1] ?? null;
 
         if ($delay === null) {
             $this->finish(DeliveryStatus::Failed, $error);

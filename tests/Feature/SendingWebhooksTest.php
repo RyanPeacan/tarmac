@@ -9,15 +9,18 @@ use App\Actions\Cards\CreateCard;
 use App\Actions\Cards\MoveCard;
 use App\Actions\Cards\RemoveBlocker;
 use App\Actions\Cards\RestoreCard;
+use App\Actions\Cards\UpdateCard;
 use App\Actions\Lists\CreateList;
 use App\Actions\Lists\DeleteList;
 use App\Actions\Lists\UpdateList;
 use App\Actions\Projects\ArchiveProject;
 use App\Actions\Projects\RestoreProject;
 use App\Actions\Webhooks\DeleteWebhook;
+use App\Actions\Webhooks\QueueOverdueDeliveries;
 use App\Enums\CardPlace;
 use App\Enums\Color;
 use App\Enums\DeliveryStatus;
+use App\Jobs\SendWebhook;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -31,6 +34,7 @@ use GuzzleHttp\Psr7\Request as PsrRequest;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -225,6 +229,59 @@ it('drops a waiting delivery when the webhook may no longer know about the proje
     Http::assertSentCount(1);
     expect(WebhookDelivery::sole())->status->toBe(DeliveryStatus::Failed)->error->toContain('no longer allowed');
 })->with(['with a project' => true, 'without a project' => false]);
+
+it('drops a waiting delivery when the card went to a project the webhook may not know about', function () {
+    Http::fake(['*' => Http::response(status: 503)]);
+    [$allowed, $other] = Project::factory()->count(2)->create();
+    webhookFor($this->list, [$allowed]);
+    $card = app(CreateCard::class)->handle($this->user, $this->list, 'New', project: $allowed);
+    workQueue();
+
+    app(UpdateCard::class)->handle($this->user, $card, 1, 'New', null, $other);
+    $this->travel(1)->minutes();
+    workQueue();
+
+    Http::assertSentCount(1);
+    expect(WebhookDelivery::sole()->status)->toBe(DeliveryStatus::Failed);
+});
+
+it('saves the card change when the queue is down, and queues the delivery later', function () {
+    Http::fake();
+    Exceptions::fake();
+    webhookFor($this->list);
+    config(['queue.default' => 'broken', 'queue.connections.broken' => ['driver' => 'database', 'table' => 'missing', 'queue' => 'default']]);
+
+    app(CreateCard::class)->handle($this->user, $this->list, 'New');
+    Exceptions::assertReportedCount(1);
+    config(['queue.default' => 'database']);
+
+    $this->travel(14)->minutes();
+    app(QueueOverdueDeliveries::class)->handle();
+    expect(DB::table('jobs')->count())->toBe(0);
+
+    $this->travel(1)->minutes();
+    app(QueueOverdueDeliveries::class)->handle();
+    app(QueueOverdueDeliveries::class)->handle();
+    expect(DB::table('jobs')->count())->toBe(1);
+
+    workQueue();
+    expect(WebhookDelivery::sole()->status)->toBe(DeliveryStatus::Delivered);
+    $this->artisan('schedule:list')->expectsOutputToContain('queue overdue webhook deliveries');
+});
+
+it('makes one attempt when a delivery has two jobs', function (int $status) {
+    Http::fake(['*' => Http::response(status: $status)]);
+    webhookFor($this->list);
+    app(CreateCard::class)->handle($this->user, $this->list, 'New');
+    SendWebhook::dispatch(WebhookDelivery::sole());
+
+    workQueue();
+    Http::assertSentCount(1);
+
+    $this->travel(1)->minutes();
+    workQueue();
+    Http::assertSentCount($status === 503 ? 2 : 1);
+})->with([200, 503]);
 
 it('tries again on schedule with the same id and body, and a new timestamp and signature', function () {
     $this->freezeSecond();

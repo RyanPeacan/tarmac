@@ -34,7 +34,7 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 
 - `declare(strict_types=1)` in every PHP file.
 - Changes to data live in `app/Actions/<Area>/`. The browser and MCP use the same actions and policies.
-- Anything that changes lists, cards or a project's archiving runs in `BoardTransaction`, which lets one change through at a time.
+- Anything that changes lists, cards, webhooks or a project's archiving runs in `BoardTransaction`, which lets one change through at a time.
 - `User::projectAccess()` decides what someone can see. Queries use the `visibleTo()` scopes, and policies use the same rule.
 - An `Agent` acts through a token, whose access is set with `actingWith()`. Without it, the agent sees nothing.
 - A `ConnectedApp` is a chat app that acts as a person. Passport's tokens only work while it exists, and `User::actingVia()` takes away admin rights.

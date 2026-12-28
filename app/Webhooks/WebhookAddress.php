@@ -36,10 +36,15 @@ class WebhookAddress
 
         $host = strtolower(trim($parts['host'], '[]'));
         $port = ($parts['port'] ?? '') === '' ? 443 : (int) $parts['port'];
-        $isIp = filter_var($host, FILTER_VALIDATE_IP) !== false;
+        $isIpv6 = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+        $isIp = $isIpv6 || filter_var($host, FILTER_VALIDATE_IP) !== false;
+
+        if ($port < 1 || $port > 65535 || $isIpv6 !== str_starts_with($parts['host'], '[')) {
+            throw InvalidWebhookAddressException::malformed();
+        }
 
         // cURL reads names like 2130706433, 127.1 and 0x7f.1 as IP addresses, without looking them up.
-        if ($port < 1 || $port > 65535 || (! $isIp && preg_match('~(^|\.)(\d+|0x[0-9a-f]*)$|:~D', $host) === 1)) {
+        if (! $isIp && preg_match('~(^|\.)(\d+|0x[0-9a-f]*)$~D', $host) === 1) {
             throw InvalidWebhookAddressException::malformed();
         }
 
