@@ -28,7 +28,7 @@ class AddChecklistItem
 
             $item = $card->checklistItems()->create(['text' => $text]);
 
-            $this->recordActivity->handle(ActivityEvent::ChecklistItemAdded, $card, $actor, ['text' => $text]);
+            $this->recordActivity->handle(ActivityEvent::ChecklistItemAdded, $card, $actor, ['item_id' => $item->id]);
 
             return $item;
         });

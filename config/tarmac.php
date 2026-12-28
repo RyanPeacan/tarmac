@@ -14,7 +14,7 @@ return [
     | How long an agent keeps a card it claimed without doing anything on it.
     */
 
-    'claim_minutes' => max(1, (int) env('TARMAC_CLAIM_MINUTES', 120)),
+    'claim_minutes' => max(1, (int) env('TARMAC_CLAIM_MINUTES') ?: 120),
 
     /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated

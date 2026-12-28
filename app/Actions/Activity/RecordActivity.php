@@ -19,7 +19,7 @@ class RecordActivity
      * Also keeps an agent's claim on the card alive.
      *
      * @param  User|Agent|null  $actor  Null when the change was made by a command on the server.
-     * @param  array<string, scalar|null>  $properties  Never a secret: admins and agents can read these.
+     * @param  array<string, scalar|null>  $properties  Never a secret, nor text that could hold one: admins and agents can read these, and they outlive the card.
      */
     public function handle(ActivityEvent $event, User|Project|BoardList|Card|Label $subject, User|Agent|null $actor, array $properties = []): void
     {

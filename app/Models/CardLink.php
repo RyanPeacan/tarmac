@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 /**
  * @property int $card_id
@@ -31,14 +30,21 @@ class CardLink extends Model
     /**
      * @return Attribute<string, string>
      *
-     * @throws InvalidLinkException when set to anything but an http or https address
+     * @throws InvalidLinkException when set to anything but an http or https address, or to one with a sign-in
      */
     protected function url(): Attribute
     {
         return Attribute::make(set: function (string $value): string {
             $url = trim($value);
 
-            return Str::isUrl($url, ['http', 'https']) ? $url : throw new InvalidLinkException;
+            $parts = parse_url($url) ?: [];
+
+            $isPage = in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+                && ($parts['host'] ?? '') !== ''
+                && ! isset($parts['user'])
+                && preg_match('/[\s\p{C}]/u', $url) === 0;
+
+            return $isPage ? $url : throw new InvalidLinkException;
         });
     }
 

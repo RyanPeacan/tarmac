@@ -32,7 +32,10 @@ class AddLink
 
             $link = $card->links()->create(['url' => $url, 'title' => $title]);
 
-            $this->recordActivity->handle(ActivityEvent::LinkAdded, $card, $actor, ['url' => $link->url]);
+            $this->recordActivity->handle(ActivityEvent::LinkAdded, $card, $actor, [
+                'link_id' => $link->id,
+                'host' => parse_url($link->url, PHP_URL_HOST),
+            ]);
 
             return $link;
         });

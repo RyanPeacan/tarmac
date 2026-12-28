@@ -34,7 +34,7 @@ class UpdateChecklistItem
             $item->save();
 
             $this->recordActivity->handle(ActivityEvent::ChecklistItemEdited, $item->card, $actor, [
-                'text' => $text,
+                'item_id' => $item->id,
                 'is_done' => $isDone,
             ]);
 

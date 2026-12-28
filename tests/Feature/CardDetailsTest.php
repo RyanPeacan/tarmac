@@ -93,14 +93,40 @@ it('keeps links, recording each change once', function () {
 
 it('refuses links that are not web addresses', function (string $url) {
     expect(fn () => app(AddLink::class)->handle($this->user, $this->card, $url))->toThrow(InvalidLinkException::class);
-})->with(['javascript:alert(1)', 'javascript://example.com/%0aalert(1)', 'data:text/html,x', 'ftp://example.com', '//example.com', 'example.com', "https://example.com\njavascript:x", '']);
+})->with(['javascript:alert(1)', 'javascript://example.com/%0aalert(1)', 'data:text/html,x', 'ftp://example.com', '//example.com', 'example.com', 'https://', 'https://ada:secret@example.com/x', 'https://secret@example.com', 'https://example.com/a b', "https://example.com\njavascript:x", '']);
+
+it('keeps every web address a browser opens', function (string $url) {
+    expect(app(AddLink::class)->handle($this->user, $this->card, $url)->fresh()->url)->toBe($url);
+})->with([
+    'HTTP://example.com',
+    'http://localhost:8000/x#top',
+    'https://example.com/app/[slug]/page.tsx',
+    'https://example.com/a|b',
+    'https://example.com/ü?q={x}',
+    'https://example.com/@ada?to=ada@example.com',
+]);
+
+it('keeps the text of links, checklists and comments out of the activity', function () {
+    $link = app(AddLink::class)->handle($this->user, $this->card, 'https://example.com/a?token=secret', 'secret');
+    app(RemoveLink::class)->handle($this->user, $link);
+    $item = app(AddChecklistItem::class)->handle($this->user, $this->card, 'secret');
+    app(UpdateChecklistItem::class)->handle($this->user, $item, 'secret 2', true);
+    app(RemoveChecklistItem::class)->handle($this->user, $item);
+    $comment = app(AddComment::class)->handle($this->user, $this->card, 'secret');
+    app(UpdateComment::class)->handle($this->user, $comment, 'secret 2');
+    app(DeleteComment::class)->handle($this->user, $comment);
+
+    expect(Activity::count())->toBe(8)
+        ->and(Activity::pluck('properties')->toJson())->not->toContain('secret')
+        ->and(Activity::first()->properties)->toEqual(['link_id' => $link->id, 'host' => 'example.com']);
+});
 
 it('sets the labels of a card and creates the ones that are new', function () {
     $bug = Label::factory()->create(['name' => 'Bug']);
     $old = Label::factory()->create(['name' => 'Old']);
     $this->card->labels()->attach($old);
 
-    app(SetCardLabels::class)->handle($this->user, $this->card, [' bug ', 'Needs  design', 'needs design', 'Café', 'Cafe']);
+    app(SetCardLabels::class)->handle($this->user, $this->card, [' bug ', '', '  ', 'Needs  design', 'needs design', 'Café', 'Cafe']);
     app(SetCardLabels::class)->handle($this->user, $this->card, ['Bug', 'Needs design', 'Café', 'Cafe']);
 
     expect($this->card->labels()->pluck('name')->all())->toEqualCanonicalizing(['Bug', 'Needs design', 'Café', 'Cafe'])

@@ -27,7 +27,7 @@ class RemoveChecklistItem
 
             $item->delete();
 
-            $this->recordActivity->handle(ActivityEvent::ChecklistItemRemoved, $item->card, $actor, ['text' => $item->text]);
+            $this->recordActivity->handle(ActivityEvent::ChecklistItemRemoved, $item->card, $actor, ['item_id' => $item->id]);
         });
     }
 }

@@ -22,7 +22,7 @@ class SetCardLabels
     ) {}
 
     /**
-     * @param  list<string>  $names  Every label the card should have. One that doesn't exist yet is created.
+     * @param  list<string>  $names  Every label the card should have. One that doesn't exist yet is created, and blank names are ignored.
      */
     public function handle(User|Agent $actor, Card $card, array $names): void
     {
@@ -30,7 +30,21 @@ class SetCardLabels
             $card = Card::withTrashed()->findOrFail($card->id);
             Gate::forUser($actor)->authorize('update', $card);
 
-            $ids = array_map(fn (string $name): int => (Label::named($name) ?? $this->create($actor, $name))->id, $names);
+            $labels = Label::allByName();
+            $ids = [];
+
+            foreach ($names as $name) {
+                $key = Label::normalize($name);
+
+                if ($key === '') {
+                    continue;
+                }
+
+                $label = $labels->get($key) ?? $this->create($actor, $name);
+                $labels->put($key, $label);
+                $ids[] = $label->id;
+            }
+
             $changes = $card->labels()->sync($ids);
 
             if ($changes['attached'] === [] && $changes['detached'] === []) {

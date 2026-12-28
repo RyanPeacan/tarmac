@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -45,8 +46,19 @@ class Label extends Model
      */
     public static function named(string $name): ?self
     {
-        $name = Str::lower(Str::squish($name));
+        return self::allByName()->get(self::normalize($name));
+    }
 
-        return self::query()->get()->first(fn (self $label): bool => Str::lower($label->name) === $name);
+    /**
+     * @return Collection<string, self>
+     */
+    public static function allByName(): Collection
+    {
+        return self::query()->get()->toBase()->keyBy(fn (self $label): string => self::normalize($label->name));
+    }
+
+    public static function normalize(string $name): string
+    {
+        return Str::lower(Str::squish($name));
     }
 }
