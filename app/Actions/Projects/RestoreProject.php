@@ -34,7 +34,7 @@ class RestoreProject
 
             $this->recordActivity->handle(ActivityEvent::ProjectRestored, $project, $actor);
 
-            foreach ($project->cards()->onBoard()->with('list')->ordered()->get() as $card) {
+            foreach ($project->cards()->onBoard()->with(['list', 'project.links'])->ordered()->get() as $card) {
                 $this->announceLanded->handle($card, $card->list, LandingReason::Restored, $actor);
             }
         });

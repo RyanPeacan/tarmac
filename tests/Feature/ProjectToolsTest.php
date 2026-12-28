@@ -32,7 +32,7 @@ it('lists projects by name, with their cards on the board', function () {
     Project::factory()->archived()->create(['name' => 'Old']);
 
     expect(toolAnswer($this->limited, 'list_projects'))->toBe([
-        'projects' => [['id' => $this->harbor->id, 'name' => 'Harbor', 'color' => 'red', 'repo' => 'github.com/example/harbor', 'archived' => false, 'cards' => 2]],
+        'projects' => [['id' => $this->harbor->id, 'name' => 'Harbor', 'color' => 'red', 'repo' => 'github.com/example/harbor', 'links' => [], 'archived' => false, 'cards' => 2]],
         'total' => 1,
         'next_page' => null,
     ])

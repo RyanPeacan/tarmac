@@ -43,7 +43,9 @@ class UpdateProjectTool extends ChangeTool
             'project' => $schema->union(['string', 'integer'])->description('The name or ID of the project.')->required(),
             'name' => $schema->string()->description('The new name, at most 255 characters.'),
             'color' => $schema->string()->enum(Color::class)->description('The new colour on the board.'),
-            'repo' => $schema->string()->description('The address of its git repo, such as github.com/example/app. Give "" for none.'),
+            ...($this->caller->projectAccess()->isLimited() ? [] : [
+                'repo' => $schema->string()->description('The address of its git repo, such as github.com/example/app. Give "" for none.'),
+            ]),
             ...parent::schema($schema),
         ];
     }
@@ -61,6 +63,10 @@ class UpdateProjectTool extends ChangeTool
 
             if ($name === null && $color === null && $repo === null) {
                 throw ValidationException::withMessages(['project' => 'Give at least one thing to change: "name", "color" or "repo".']);
+            }
+
+            if ($repo !== null && $this->caller->projectAccess()->isLimited()) {
+                throw ValidationException::withMessages(['repo' => 'You can only change the repo with access to every project.']);
             }
 
             if ($name !== null && trim($name) === '') {

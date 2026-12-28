@@ -45,6 +45,13 @@ return [
     'card_webhook_limit' => max(1, (int) env('TARMAC_CARD_WEBHOOK_LIMIT') ?: 50),
 
     /*
+    | Names and repos of projects that sync_projects must leave out. An asterisk
+    | stands for any text, as in github.com/example/*.
+    */
+
+    'sync_ignore' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('TARMAC_SYNC_IGNORE'))))),
+
+    /*
     | The disk in config/filesystems.php that keeps attachments: "local", which is
     | storage/app/private on this server, or "s3". It has to be private.
     */

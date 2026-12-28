@@ -27,6 +27,7 @@ final readonly class ProjectAnswers
      */
     public function describeAll(Collection $projects): array
     {
+        $projects->load('links');
         $counts = Card::query()
             ->onBoard()
             ->whereIn('project_id', $projects->modelKeys())
@@ -40,6 +41,7 @@ final readonly class ProjectAnswers
             'name' => $project->name,
             'color' => $project->color->value,
             'repo' => $project->repo,
+            'links' => $project->describeLinks(),
             'archived' => $project->isArchived(),
             'cards' => (int) $counts->get($project->id, 0),
         ])->all());

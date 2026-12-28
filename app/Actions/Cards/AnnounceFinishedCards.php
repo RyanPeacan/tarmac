@@ -35,7 +35,7 @@ class AnnounceFinishedCards
             ->unblocked()
             ->whereIn('cards.id', DB::table('card_blockers')->select('card_id')->whereIntegerInRaw('blocker_id', $ids))
             ->whereKeyNot($ids)
-            ->with('list')
+            ->with(['list', 'project.links'])
             ->ordered()
             ->get();
 

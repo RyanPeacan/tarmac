@@ -68,7 +68,7 @@ class DeleteList
             'claim_active_at' => null,
         ]);
 
-        $cards = Card::query()->whereKey($landing)->ordered()->get();
+        $cards = Card::query()->whereKey($landing)->with('project.links')->ordered()->get();
 
         foreach ($cards as $card) {
             $this->announceLanded->handle($card, $destination, LandingReason::Moved, $actor);

@@ -802,6 +802,12 @@
     overflow-wrap: anywhere;
 }
 
+/* The names of computers and IDs from other apps can be long and have no spaces. */
+.project-links,
+.project-links .fi-sc-text {
+    overflow-wrap: anywhere;
+}
+
 /* Long names break, but not into columns of single letters. */
 @media (width >= 640px) {
     .fi-ta-table > tbody .fi-ta-text {

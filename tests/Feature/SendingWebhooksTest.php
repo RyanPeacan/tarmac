@@ -25,6 +25,7 @@ use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Project;
+use App\Models\ProjectLink;
 use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Webhooks\SignatureHeaders;
@@ -132,6 +133,7 @@ it('sends names, keys and IDs with both signatures', function () {
     $this->freezeSecond();
     $webhook = webhookFor($this->list);
     $project = Project::factory()->create(['name' => 'Häfen/Example', 'repo' => 'github.com/example/app']);
+    ProjectLink::factory()->for($project)->create(['app' => 'runner', 'machine_id' => 'env-1', 'machine' => 'Desktop', 'app_project_id' => 'p-1']);
     $builder = Agent::factory()->create(['name' => 'Builder'])->actingWith(ProjectAccess::everything());
 
     $card = app(CreateCard::class)->handle($builder, $this->list, 'Secret title', 'Secret text', $project);
@@ -152,7 +154,7 @@ it('sends names, keys and IDs with both signatures', function () {
                 'reason' => 'created',
                 'card' => ['key' => $card->key, 'url' => url("/cards/{$card->key}")],
                 'list' => ['id' => $this->list->id, 'name' => 'Review'],
-                'project' => ['id' => $project->id, 'name' => 'Häfen/Example', 'repo' => 'github.com/example/app'],
+                'project' => ['id' => $project->id, 'name' => 'Häfen/Example', 'repo' => 'github.com/example/app', 'links' => [['app' => 'runner', 'machine_id' => 'env-1', 'machine' => 'Desktop', 'project_id' => 'p-1']]],
                 'actor' => ['type' => 'agent', 'name' => 'Builder'],
             ],
         ])

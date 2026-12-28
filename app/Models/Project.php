@@ -72,7 +72,9 @@ class Project extends Model
                 ->replaceMatches('~[?#].*$~s', '')
                 ->replaceMatches($port, '$1/')
                 ->rtrim('/')
-                ->chopEnd('.git');
+                ->chopEnd('.git')
+                ->replaceMatches('~^(?:www|ssh)\.github\.com/~', 'github.com/')
+                ->replaceMatches('~^(?:www|altssh)\.gitlab\.com/~', 'gitlab.com/');
 
             if (! $repo->isMatch('~^[^\s/@:]+(/[^\s/@:]+)+$~D')) {
                 throw new InvalidRepoException;
@@ -88,6 +90,24 @@ class Project extends Model
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class);
+    }
+
+    /**
+     * The same project in other apps.
+     *
+     * @return HasMany<ProjectLink, $this>
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(ProjectLink::class)->orderBy('id');
+    }
+
+    /**
+     * @return list<array{app: string, machine_id: string, machine: string, project_id: string}>
+     */
+    public function describeLinks(): array
+    {
+        return array_values($this->links->map(fn (ProjectLink $link): array => $link->describe())->all());
     }
 
     /**

@@ -54,6 +54,10 @@ enum ActivityEvent: string implements HasLabel
     case ProjectArchived = 'project.archived';
     case ProjectCreated = 'project.created';
     case ProjectEdited = 'project.edited';
+    case ProjectLinkAdded = 'project.link_added';
+    case ProjectLinkEdited = 'project.link_edited';
+    case ProjectLinkMoved = 'project.link_moved';
+    case ProjectLinkRemoved = 'project.link_removed';
     case ProjectRestored = 'project.restored';
     case TokenCreated = 'token.created';
     case TokenEdited = 'token.edited';
@@ -129,6 +133,10 @@ enum ActivityEvent: string implements HasLabel
             self::ProjectArchived => 'Archived project',
             self::ProjectCreated => 'Created project',
             self::ProjectEdited => 'Edited project',
+            self::ProjectLinkAdded => 'Linked project to another app',
+            self::ProjectLinkEdited => 'Changed a project link',
+            self::ProjectLinkMoved => 'Moved a link to project',
+            self::ProjectLinkRemoved => 'Removed a link from project',
             self::ProjectRestored => 'Restored project',
             self::TokenCreated => 'Created token',
             self::TokenEdited => 'Edited token',

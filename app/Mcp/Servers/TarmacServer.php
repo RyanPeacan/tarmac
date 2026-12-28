@@ -26,6 +26,7 @@ use App\Mcp\Tools\RemoveBlockerTool;
 use App\Mcp\Tools\RemoveLinkTool;
 use App\Mcp\Tools\RestoreCardTool;
 use App\Mcp\Tools\StartUploadTool;
+use App\Mcp\Tools\SyncProjectsTool;
 use App\Mcp\Tools\UnwatchCardTool;
 use App\Mcp\Tools\UpdateCardTool;
 use App\Mcp\Tools\UpdateChecklistTool;
@@ -94,5 +95,6 @@ class TarmacServer extends Server
         ListProjects::class,
         CreateProjectTool::class,
         UpdateProjectTool::class,
+        SyncProjectsTool::class,
     ];
 }

@@ -24,7 +24,7 @@ class CardData
         return [
             'card' => ['key' => $card->key, 'url' => ShowCard::getUrl(['cardKey' => $card->key])],
             'list' => $list->only(['id', 'name']),
-            'project' => $card->project?->only(['id', 'name', 'repo']),
+            'project' => $card->project === null ? null : [...$card->project->only(['id', 'name', 'repo']), 'links' => $card->project->describeLinks()],
             'actor' => [
                 'type' => match (true) {
                     $actor === null => 'server',

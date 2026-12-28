@@ -41,9 +41,10 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - MCP tools find out who is calling through `App\Mcp\Caller`. A tool that changes something extends `ChangeTool`, which hides it from read-only tokens and says which agent or person acts.
 - MCP tools find what a caller names through `App\Mcp\Lookup`, and describe cards with `App\Mcp\CardAnswers` and projects with `App\Mcp\ProjectAnswers`. They leave out what the caller can't see.
 - Every tool on `/mcp` has a case in `tests/Feature/ToolRulesTest.php`, which checks the rules they all follow.
-- A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice.
+- A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice. `sync_projects` doesn't need it, because syncing the same list again changes nothing.
 - A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them. A new comment goes through `AnnounceComment` in the same way.
 - `/mcp/admin` is a separate server, off unless `TARMAC_ADMIN_MCP` is on. An `AdminToken` acts as the admin who made it, and only works there. `User::isAdmin()` is false for it, so a policy that should let it in uses `User::canAdministrate()`.
+- `SyncProjects` never renames, archives, restores or deletes a project, and leaves a link alone once a person has moved it. A project's repo decides which links it gets, so nobody with project limits can change it. The app it syncs from is only a code in `ProjectLink`.
 - Admin tools extend `AdminTool` and use `AdminCaller`, `AdminLookup` and `AdminAnswers`. None of them can change an admin, a role, a token, project limits or whether a webhook includes card text. `AdminServer` records every call, without its arguments. Tests are in `tests/Feature/AdminServerTest.php`.
 - Card text is never stored with a delivery. `WebhookDelivery::bodyToSend()` adds it for webhooks that include it.
 - Every delivery is made by `RecordDeliveries`, which pauses a card that causes too many. `CountOutcome` pauses a webhook that keeps failing.

@@ -94,6 +94,10 @@ class Activity extends Model
             ActivityEvent::ProjectEdited => $value('previous_name') === $this->subject_name
                 ? Str::ucfirst(str_replace('_', ' ', $value('changed')))
                 : "Was {$value('previous_name')}",
+            ActivityEvent::ProjectLinkAdded,
+            ActivityEvent::ProjectLinkRemoved => $value('link'),
+            ActivityEvent::ProjectLinkEdited,
+            ActivityEvent::ProjectLinkMoved => "{$value('link')}, was {$value('from')}",
             ActivityEvent::ListsReordered => $value('order'),
             ActivityEvent::UserInvited => "{$value('email')}, {$value('role')}",
             ActivityEvent::InviteCancelled => $value('email'),
