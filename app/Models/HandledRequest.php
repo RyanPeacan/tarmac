@@ -14,9 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $card_id
  * @property string $key
  * @property string $arguments
+ * @property string|null $claim_id
  * @property-read Card $card
  */
-#[Fillable(['key', 'arguments', 'card_id'])]
+#[Fillable(['key', 'arguments', 'card_id', 'claim_id'])]
 class HandledRequest extends Model
 {
     public const UPDATED_AT = null;

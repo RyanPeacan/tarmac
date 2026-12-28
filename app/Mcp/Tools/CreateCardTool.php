@@ -65,7 +65,7 @@ class CreateCardTool extends ChangeTool
                     $actor,
                     $this->lookup->list($request->get('list')),
                     $request->get('title'),
-                    $request->get('description') ?: null,
+                    $request->get('description') === '' ? null : $request->get('description'),
                     $this->lookup->projectForCard($request->get('project')),
                 );
                 $setLabels->handle($actor, $card, $this->lookup->labelNames($request->get('labels') ?? []));

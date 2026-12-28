@@ -11,7 +11,6 @@ use App\Models\Card;
 use App\Models\User;
 use Closure;
 use DomainException;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Support\Arr;
@@ -66,13 +65,13 @@ abstract class ChangeTool extends Tool
     }
 
     /**
-     * @throws AuthorizationException when a chat app, which acts as a person, wants to claim a card
+     * @throws DomainException when a chat app, which acts as a person, wants to claim a card
      */
     protected function agent(Agent|User $actor): Agent
     {
         return $actor instanceof Agent
             ? $actor
-            : throw new AuthorizationException("Only agents can claim cards, and you act as {$actor->name}.");
+            : throw new DomainException("Only agents can claim cards, and you act as {$actor->name}.");
     }
 
     protected function requestIdSchema(JsonSchema $schema): Type
@@ -91,8 +90,9 @@ abstract class ChangeTool extends Tool
         $client = $this->caller->client;
 
         return $handleOnce->handle(
+            $actor,
             $request->get('request_id'),
-            [$client::class, $client->id, $actor::class, $actor->id, $this->name()],
+            [$client::class, $client->id, $this->name()],
             Arr::except(Arr::whereNotNull($request->all()), ['agent', 'request_id']),
             $change,
         );

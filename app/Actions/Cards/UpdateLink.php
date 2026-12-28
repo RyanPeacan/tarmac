@@ -35,8 +35,9 @@ class UpdateLink
                 return $link;
             }
 
+            $changed = implode(', ', array_keys($link->getDirty()));
             $link->save();
-            $this->recordActivity->handle(ActivityEvent::LinkEdited, $link->card, $actor, ['link_id' => $link->id]);
+            $this->recordActivity->handle(ActivityEvent::LinkEdited, $link->card, $actor, ['link_id' => $link->id, 'changed' => $changed]);
 
             return $link;
         });

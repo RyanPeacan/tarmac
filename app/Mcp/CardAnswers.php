@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection as BaseCollection;
+use Illuminate\Support\Str;
 
 /**
  * Describes cards to the caller of a tool, who may not see every card they are tied to.
@@ -116,13 +117,11 @@ final readonly class CardAnswers
      */
     private function checklist(Card $card): array
     {
-        $added = $this->partAuthors($card, 'item_id', ActivityEvent::ChecklistItemAdded);
-        $changed = $this->partAuthors($card, 'item_id', ActivityEvent::ChecklistItemEdited);
+        $authors = $this->partAuthors($card, 'item_id', 'text', [ActivityEvent::ChecklistItemAdded, ActivityEvent::ChecklistItemEdited]);
 
         return array_values($card->checklistItems()->orderBy('id')->get()->map(fn (ChecklistItem $item): array => [
             ...$item->only(['id', 'text', 'is_done']),
-            'added_by' => $added->get($item->id),
-            'changed_by' => $changed->get($item->id),
+            'text_by' => $authors->get($item->id),
         ])->all());
     }
 
@@ -131,13 +130,14 @@ final readonly class CardAnswers
      */
     private function links(Card $card): array
     {
-        $added = $this->partAuthors($card, 'link_id', ActivityEvent::LinkAdded);
-        $changed = $this->partAuthors($card, 'link_id', ActivityEvent::LinkEdited);
+        $events = [ActivityEvent::LinkAdded, ActivityEvent::LinkEdited];
+        $urlAuthors = $this->partAuthors($card, 'link_id', 'url', $events);
+        $titleAuthors = $this->partAuthors($card, 'link_id', 'title', $events);
 
         return array_values($card->links()->orderBy('id')->get()->map(fn (CardLink $link): array => [
             ...$link->only(['id', 'url', 'title']),
-            'added_by' => $added->get($link->id),
-            'changed_by' => $changed->get($link->id),
+            'url_by' => $urlAuthors->get($link->id),
+            'title_by' => $link->title === null ? null : $titleAuthors->get($link->id),
         ])->all());
     }
 
@@ -165,14 +165,14 @@ final readonly class CardAnswers
         $activities = $card->activities()->getQuery()->where('event', '!=', ActivityEvent::CommentAdded);
 
         return $this->page($activities, $page, function (Collection $activities): array {
-            $keys = $activities->map(fn (Activity $activity): ?string => $activity->blockerKey())->filter()->unique();
-            $visible = $keys->filter(fn (string $key): bool => Card::withTrashed()->visibleTo($this->caller->client)->whereCardKey($key)->exists());
+            $id = fn (Activity $activity): int => (int) Str::afterLast((string) $activity->blockerKey(), '-');
+            $visible = Card::withTrashed()->visibleTo($this->caller->client)->whereKey($activities->map($id)->unique()->all())->pluck('id');
 
             return array_values($activities->map(fn (Activity $activity): array => [
                 'at' => $activity->created_at->toIso8601ZuluString(),
                 'by' => $this->author($activity->actor_type, $activity->actor_name, $activity->via),
                 'event' => $activity->event->getLabel(),
-                'detail' => $activity->blockerKey() === null || $visible->contains($activity->blockerKey()) ? $activity->detail() : 'A card you can\'t see',
+                'detail' => $activity->blockerKey() === null || $visible->contains($id($activity)) ? $activity->detail() : 'A card you can\'t see',
             ])->all());
         });
     }
@@ -216,17 +216,20 @@ final readonly class CardAnswers
     }
 
     /**
-     * Who last did this to each checklist item or link.
+     * Who last wrote this field of each checklist item or link. Edits from before "changed"
+     * was recorded count as well.
      *
+     * @param  list<ActivityEvent>  $events
      * @return BaseCollection<int, Author>
      */
-    private function partAuthors(Card $card, string $property, ActivityEvent $event): BaseCollection
+    private function partAuthors(Card $card, string $property, string $field, array $events): BaseCollection
     {
         return $card->activities()
-            ->where('event', $event)
+            ->whereIn('event', $events)
             ->orderBy('id')
             ->get()
             ->toBase()
+            ->filter(fn (Activity $activity): bool => in_array($field, explode(', ', (string) ($activity->properties['changed'] ?? $field)), true))
             ->mapWithKeys(fn (Activity $activity): array => [
                 (int) ($activity->properties[$property] ?? 0) => $this->author($activity->actor_type, $activity->actor_name, $activity->via),
             ]);

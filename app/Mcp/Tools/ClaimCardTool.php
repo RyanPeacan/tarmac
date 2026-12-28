@@ -6,7 +6,6 @@ namespace App\Mcp\Tools;
 
 use App\Actions\Cards\ClaimCard;
 use App\Actions\Requests\HandleOnce;
-use App\Exceptions\ClaimEndedException;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
@@ -44,11 +43,7 @@ class ClaimCardTool extends CardChangeTool
     {
         return $this->changeCard($request, function (Agent|User $actor, Card $card) use ($request, $claimCard, $handleOnce): void {
             $agent = $this->agent($actor);
-            $claimed = $this->once($handleOnce, $request, $agent, fn (): Card => $claimCard->handle($agent, $card));
-
-            if ($claimed?->isClaimedBy($agent) !== true) {
-                throw new ClaimEndedException($card);
-            }
+            $this->once($handleOnce, $request, $agent, fn (): Card => $claimCard->handle($agent, $card));
         });
     }
 }

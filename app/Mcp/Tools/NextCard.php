@@ -6,7 +6,6 @@ namespace App\Mcp\Tools;
 
 use App\Actions\Cards\ClaimCard;
 use App\Actions\Requests\HandleOnce;
-use App\Exceptions\ClaimEndedException;
 use App\Mcp\Caller;
 use App\Mcp\CardAnswers;
 use App\Mcp\Lookup;
@@ -86,13 +85,7 @@ class NextCard extends ChangeTool
                 return $card === null ? null : $claimCard->handle($agent, $card);
             });
 
-            if ($card === null) {
-                return ['card' => null];
-            }
-
-            $card = $this->lookup->card($card->key);
-
-            return $card->isClaimedBy($agent) ? ['card' => $this->answers->summary($card)] : throw new ClaimEndedException($card);
+            return ['card' => $card === null ? null : $this->answers->summary($this->lookup->card($card->key))];
         });
     }
 

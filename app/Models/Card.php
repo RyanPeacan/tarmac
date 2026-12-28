@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $archived_at
  * @property int|null $claimed_by
  * @property Carbon|null $claim_active_at
+ * @property string|null $claim_id
  * @property-read string $key
  * @property-read BoardList $list
  */
@@ -315,7 +316,7 @@ class Card extends Model
      */
     public function endClaim(): static
     {
-        return $this->forceFill(['claimed_by' => null, 'claim_active_at' => null]);
+        return $this->forceFill(['claimed_by' => null, 'claim_active_at' => null, 'claim_id' => null]);
     }
 
     private static function claimsExpireBefore(): Carbon

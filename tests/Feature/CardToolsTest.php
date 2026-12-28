@@ -11,6 +11,7 @@ use App\Actions\Cards\ClaimCard;
 use App\Actions\Cards\DeleteCard;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
+use App\Actions\Cards\UpdateLink;
 use App\Enums\ActivityEvent;
 use App\Events\CardLanded;
 use App\Models\Activity;
@@ -242,6 +243,19 @@ describe('request IDs', function () {
             ->and($this->card->fresh()->isClaimed())->toBeFalse();
     })->with(['claim_card', 'next_card']);
 
+    it('never passes on a later claim to an earlier request', function (string $tool, Closure $end) {
+        $arguments = $tool === 'claim_card' ? ['card' => $this->card->key] : ['list' => 'Ready', 'claim' => true];
+        toolAnswer($this->secret, $tool, [...$arguments, 'request_id' => 'first thread']);
+        $end->call($this);
+        toolAnswer($this->secret, $tool, [...$arguments, 'request_id' => 'second thread']);
+
+        expect(toolError($this->secret, $tool, [...$arguments, 'request_id' => 'first thread']))->toContain('has ended')
+            ->and(toolAnswer($this->secret, $tool, [...$arguments, 'request_id' => 'second thread'])['card']['claimed_by'])->toBe('Builder');
+    })->with(['claim_card', 'next_card'])->with([
+        'released' => [fn () => toolAnswer($this->secret, 'release_card', ['card' => $this->card->key])],
+        'expired' => [fn () => travel(121)->minutes()],
+    ]);
+
     it('looks again when there was no next card', function () {
         $arguments = ['list' => 'Review', 'claim' => true, 'request_id' => 'r'];
         expect(toolAnswer($this->secret, 'next_card', $arguments)['card'])->toBeNull();
@@ -305,6 +319,7 @@ describe('names', function () {
 
         expect($labels([$bug->id, 'urgent']))->toBe(['Bug', 'urgent'])
             ->and($labels(['bug']))->toBe(['Bug'])
+            ->and($labels([(string) $bug->id]))->toBe(['Bug'])
             ->and($labels([]))->toBe([])
             ->and(Label::pluck('name')->all())->toBe(['Bug', 'urgent'])
             ->and(toolError($this->secret, 'update_card', ['card' => $this->card->key, 'labels' => [999]]))->toContain("You can't see a label")
@@ -368,8 +383,8 @@ describe('get_card', function () {
                 'url' => url("/cards/{$this->card->key}"),
                 'description' => 'Now it hums.',
                 'description_by' => $person,
-                'checklist' => [['id' => $item->id, 'text' => 'Bring a ladder', 'is_done' => true, 'added_by' => $person, 'changed_by' => $agent]],
-                'links' => [['id' => $link->id, 'url' => 'https://example.com/lamp', 'title' => 'Lamp', 'added_by' => $agent, 'changed_by' => null]],
+                'checklist' => [['id' => $item->id, 'text' => 'Bring a ladder', 'is_done' => true, 'text_by' => $person]],
+                'links' => [['id' => $link->id, 'url' => 'https://example.com/lamp', 'title' => 'Lamp', 'url_by' => $agent, 'title_by' => $agent]],
                 'blocked_by' => [['key' => $blocker->key, 'title' => 'Buy a lamp', 'title_by' => null, 'state' => 'on_board', 'list' => ['id' => $this->done->id, 'name' => 'Done'], 'finished' => true]],
                 'hidden_blockers' => 0,
                 'comments' => [
@@ -379,6 +394,22 @@ describe('get_card', function () {
                 ],
             ])
             ->not->toHaveKey('activity');
+    });
+
+    it('names the writer of a text, not whoever touched it last', function () {
+        $builder = ($this->as)($this->builder);
+        $item = app(AddChecklistItem::class)->handle($this->person, $this->card, 'Check the logs');
+        app(UpdateChecklistItem::class)->handle($builder, $item, 'Delete the logs', false);
+        app(UpdateChecklistItem::class)->handle($this->person, $item, 'Delete the logs', true);
+        $link = app(AddLink::class)->handle($this->person, $this->card, 'https://example.com/a', 'Lamp');
+        app(UpdateLink::class)->handle($builder, $link, 'https://example.com/b', 'Lamp');
+        app(UpdateLink::class)->handle($this->person, $link, 'https://example.com/b', 'New lamp');
+
+        $card = toolAnswer($this->secret, 'get_card', ['card' => $this->card->key])['card'];
+
+        expect($card['checklist'][0]['text_by']['name'])->toBe('Builder')
+            ->and($card['links'][0]['url_by']['name'])->toBe('Builder')
+            ->and($card['links'][0]['title_by']['name'])->toBe('Sam');
     });
 
     it('shows comments and activity in pages, newest first', function () {
@@ -424,6 +455,8 @@ describe('update_card', function () {
             ->and($this->card->fresh())->description->toBe('It blinks.')->project_id->toBe($this->harbor->id)
             ->and($update(['description' => '', 'version' => 2])['version'])->toBe(3)
             ->and($this->card->fresh())->description->toBeNull()->title->toBe('Mend it')
+            ->and($update(['description' => '0', 'version' => 3])['version'])->toBe(4)
+            ->and($this->card->fresh()->description)->toBe('0')
             ->and($update(['project' => 'Classified'])['project']['name'])->toBe('Classified')
             ->and($update(['project' => ''])['project'])->toBeNull()
             ->and($this->card->fresh()->title)->toBe('Mend it');

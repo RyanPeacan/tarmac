@@ -31,11 +31,13 @@ class UpdateChecklistItem
                 return $item;
             }
 
+            $changed = implode(', ', array_keys($item->getDirty()));
             $item->save();
 
             $this->recordActivity->handle(ActivityEvent::ChecklistItemEdited, $item->card, $actor, [
                 'item_id' => $item->id,
                 'is_done' => $isDone,
+                'changed' => $changed,
             ]);
 
             return $item;

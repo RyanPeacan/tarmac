@@ -75,7 +75,11 @@ class UpdateCardTool extends CardChangeTool
                         $card,
                         $changesText ? (int) $request->get('version') : $card->version,
                         $title ?? $card->title,
-                        $isGiven('description') ? ($request->get('description') ?: null) : $card->description,
+                        match ($request->get('description')) {
+                            null => $card->description,
+                            '' => null,
+                            default => $request->get('description'),
+                        },
                         $isGiven('project') ? $this->lookup->projectForCard($request->get('project')) : $card->project,
                     );
                 }

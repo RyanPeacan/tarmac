@@ -81,7 +81,7 @@ final readonly class Lookup
     }
 
     /**
-     * Turns IDs into names. Other names stay as they are, because they may be new labels.
+     * Turns IDs into names. A name that no label has yet stays as it is, because it may be a new one.
      *
      * @param  array<mixed>  $namesOrIds
      * @return list<string>
@@ -90,9 +90,13 @@ final readonly class Lookup
      */
     public function labelNames(array $namesOrIds): array
     {
+        $isIdInQuotes = fn (string $label): bool => ctype_digit($label)
+            && Label::named($label) === null
+            && Label::query()->whereKey((int) $label)->exists();
+
         return array_values(array_map(fn (mixed $label): string => match (true) {
             is_int($label) => $this->label($label)->name,
-            is_string($label) && Str::length($label) <= 255 => $label,
+            is_string($label) && Str::length($label) <= 255 => $isIdInQuotes($label) ? $this->label($label)->name : $label,
             default => $this->refuse('labels', 'Give each label as a name of at most 255 characters, or as an ID.'),
         }, $namesOrIds));
     }
