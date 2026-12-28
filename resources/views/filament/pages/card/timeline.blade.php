@@ -32,7 +32,7 @@
                                     <span class="card-badge is-agent">Agent</span>
                                 @endif
                                 <span class="card-mono">
-                                    <time datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->diffForHumans(short: true) }}</time>{{ $entry->updated_at->isAfter($entry->created_at) ? ' · edited' : '' }}
+                                    <time datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->diffForHumans(short: true) }}</time>{{ $entry->updated_at->isAfter($entry->created_at) ? ' · edited' : '' }}{{ $entry->via === null ? '' : " · via {$entry->via}" }}
                                 </span>
                             </div>
                             @if ($editedCommentId === $entry->id)
@@ -59,7 +59,7 @@
                         <li class="card-event" wire:key="activity-{{ $entry->id }}">
                             <x-board-icon name="activity" />
                             <span><strong>{{ $entry->actor_name ?? 'Server' }}</strong> {{ Str::lcfirst($entry->event->getLabel()) }}{{ $detail === null ? '' : " · {$detail}" }}</span>
-                            <time class="card-mono" datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->diffForHumans(short: true) }}</time>
+                            <time class="card-mono" datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->diffForHumans(short: true) }}{{ $entry->via === null ? '' : " · via {$entry->via}" }}</time>
                         </li>
                     @endif
                 @endforeach

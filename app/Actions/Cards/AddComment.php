@@ -29,6 +29,7 @@ class AddComment
             $comment = new Comment(['body' => $body]);
             $comment->card()->associate($card);
             $comment->author()->associate($actor);
+            $comment->via = $actor instanceof Agent ? $actor->via() : null;
             $comment->save();
 
             $this->recordActivity->handle(ActivityEvent::CommentAdded, $card, $actor, ['comment_id' => $comment->id]);

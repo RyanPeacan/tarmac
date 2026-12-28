@@ -10,6 +10,7 @@ use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Label;
+use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
 
@@ -21,7 +22,7 @@ class RecordActivity
      * @param  User|Agent|null  $actor  Null when the change was made by a command on the server.
      * @param  array<string, scalar|null>  $properties  Never a secret, nor text that could hold one: admins and agents can read these, and they outlive the card.
      */
-    public function handle(ActivityEvent $event, User|Project|BoardList|Card|Label $subject, User|Agent|null $actor, array $properties = []): void
+    public function handle(ActivityEvent $event, User|Project|BoardList|Card|Label|Agent|McpClient $subject, User|Agent|null $actor, array $properties = []): void
     {
         Activity::create([
             'event' => $event,
@@ -32,6 +33,7 @@ class RecordActivity
             'subject_id' => $subject->getKey(),
             'subject_name' => $subject instanceof Card ? $subject->key : $subject->name,
             'properties' => $properties ?: null,
+            'via' => $actor instanceof Agent ? $actor->via() : null,
         ]);
 
         if ($subject instanceof Card && $actor instanceof Agent && $subject->isClaimedBy($actor)) {

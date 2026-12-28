@@ -497,6 +497,10 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23141311'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E");
 }
 
+.dark .fi-radio-input:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23141311'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3C/svg%3E");
+}
+
 .fi-toggle {
     background: var(--switch-off-bg);
     border: 1px solid var(--switch-off-border);
@@ -785,6 +789,7 @@
 .fi-ta-table > tbody,
 .fi-ta-text.fi-wrapped,
 .fi-ta-text .fi-ta-text-item,
+.fi-ta-text.fi-wrapped :is(.fi-badge, .fi-badge-label),
 [data-color] :is(.fi-badge, .fi-badge-label) {
     white-space: normal;
     overflow-wrap: anywhere;
@@ -794,6 +799,14 @@
 @media (width >= 640px) {
     .fi-ta-table > tbody .fi-ta-text {
         min-width: 7.5rem;
+    }
+}
+
+@media (640px <= width < 768px) {
+    .fi-ta-header-cell,
+    .fi-ta-text,
+    .fi-ta-cell .fi-ta-actions {
+        padding-inline: 12px;
     }
 }
 
@@ -821,6 +834,20 @@
 .is-mono .fi-input {
     font-family: var(--font-mono);
     font-size: 12.5px;
+}
+
+.has-mono-description .fi-ta-text-description {
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.has-mono-description:not(.fi-wrapped) .fi-ta-text-description {
+    white-space: nowrap;
+}
+
+/* Room for any IPv4 address on one line. */
+.has-mono-description.fi-wrapped .fi-ta-text-description {
+    min-width: 15ch;
 }
 
 .has-dot,
