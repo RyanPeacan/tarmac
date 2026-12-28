@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Attributes\Title;
  */
 #[Name('next_card')]
 #[Title('Get the next card')]
-#[Description('Finds the top card in a list that is neither blocked nor claimed. "card" is null when there is none. Read the rest of it with get_card.')]
+#[Description('Finds the top card in a list that is neither blocked nor claimed. A card is blocked until every card it waits for is finished or gone. "card" is null when there is none. Read the rest of it with get_card.')]
 class NextCard extends ChangeTool
 {
     public function __construct(Caller $caller, private Lookup $lookup, private CardAnswers $answers)
