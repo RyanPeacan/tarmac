@@ -54,6 +54,7 @@ class ActivityResource extends Resource
                         $record->via === null => 'Agent',
                         default => "Agent, via {$record->via}",
                     })
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('event')
                     ->label('Action')
