@@ -11,6 +11,7 @@ use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use SensitiveParameter;
@@ -20,6 +21,20 @@ class Login extends BaseLogin
     private const int MAX_WRONG_PASSWORDS = 10;
 
     private const int WRONG_PASSWORDS_DECAY_SECONDS = 15 * 60;
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return filled($this->userUndertakingMultiFactorAuthentication)
+            ? 'Enter your verification code'
+            : 'Sign in to Tarmac';
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return filled($this->userUndertakingMultiFactorAuthentication)
+            ? 'Open your authenticator app and enter the six-digit code.'
+            : 'Enter your email address and password to continue.';
+    }
 
     #[Exposed]
     public function authenticate(): ?LoginResponse

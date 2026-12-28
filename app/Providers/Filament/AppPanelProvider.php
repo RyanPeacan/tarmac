@@ -12,12 +12,14 @@ use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Http\Middleware\Authenticate;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Http\Middleware\EnsureMultiFactorAuthenticationIsEnabled;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Enums\Width;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -34,6 +36,13 @@ class AppPanelProvider extends PanelProvider
             ->default()
             ->id('app')
             ->path('')
+            ->viteTheme('resources/css/app.css')
+            ->font('DM Sans', provider: LocalFontProvider::class)
+            ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
+            ->serifFont('Source Serif 4', provider: LocalFontProvider::class)
+            ->topNavigation()
+            ->breadcrumbs(false)
+            ->maxContentWidth(Width::SixExtraLarge)
             ->login(Login::class)
             ->passwordReset(RequestPasswordReset::class)
             ->profile(EditProfile::class, isSimple: false)
