@@ -44,8 +44,12 @@ function landCard(?Project $project = null): Card
     return app(CreateCard::class)->handle(test()->admin, test()->list, 'New', project: $project);
 }
 
+/**
+ * The receivers answer in the meantime.
+ */
 function waitAndSendAgain(int $minutes): void
 {
+    WebhookDelivery::where('status', DeliveryStatus::Pending)->update(['status' => DeliveryStatus::Delivered]);
     test()->travel($minutes)->minutes();
     app(SendCardsAgain::class)->handle();
 }
@@ -74,6 +78,32 @@ it('sends a card again every few minutes, with a new id and what it is like now'
         ->actor->toEqual((object) ['type' => 'server', 'name' => null]);
 
     $this->artisan('schedule:list')->expectsOutputToContain('send cards again');
+});
+
+it('sends a card again on time when the scheduler starts a little earlier', function () {
+    webhookFor($this->list);
+    $this->travelTo(now()->startOfMinute()->addSeconds(5));
+    landCard();
+
+    WebhookDelivery::query()->update(['status' => DeliveryStatus::Delivered]);
+    $this->travelTo(now()->startOfMinute()->addMinutes(15));
+    app(SendCardsAgain::class)->handle();
+
+    expect(landingReasons())->toBe(['created', 'sent_again']);
+});
+
+it('does not pile up deliveries for a webhook that is still retrying', function () {
+    [$down, $working] = [webhookFor($this->list), webhookFor($this->list)];
+    $card = landCard();
+    $working->deliveries()->update(['status' => DeliveryStatus::Delivered]);
+
+    $this->travel(15)->minutes();
+    app(SendCardsAgain::class)->handle();
+    expect($down->deliveries()->count())->toBe(1)->and($working->deliveries()->count())->toBe(2);
+
+    app(MoveCard::class)->handle($this->admin, $card, $this->quiet);
+    app(MoveCard::class)->handle($this->admin, $card, $this->list);
+    expect($down->deliveries()->count())->toBe(2);
 });
 
 it('stops sending a card again', function (Closure $change) {

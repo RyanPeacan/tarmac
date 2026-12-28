@@ -17,7 +17,7 @@ class ProjectLimitFields
     /**
      * @return list<Component>
      */
-    public static function make(string $label): array
+    public static function make(string $label, string $limitDescription): array
     {
         return [
             Radio::make('project_scope')
@@ -25,7 +25,7 @@ class ProjectLimitFields
                 ->options(['all' => 'All projects', 'selected' => 'Selected projects'])
                 ->descriptions([
                     'all' => 'Includes future projects, and cards without a project.',
-                    'selected' => 'Hides every other project, and cards without a project.',
+                    'selected' => $limitDescription,
                 ])
                 ->default('all')
                 ->required()

@@ -153,7 +153,7 @@ class BoardListResource extends Resource
                 ->integer()
                 ->minValue(1)
                 ->maxValue(10_080)
-                ->helperText('Leave it empty to send once. A card pauses after '.config()->integer('tarmac.card_webhook_limit').' deliveries in 24 hours.')
+                ->helperText('Leave it empty to send once. Webhooks pause for a card after '.config()->integer('tarmac.card_webhook_limit').' deliveries in 24 hours.')
                 ->visible(fn (Get $get): bool => (bool) $get('sends_landing_webhooks')),
         ];
     }

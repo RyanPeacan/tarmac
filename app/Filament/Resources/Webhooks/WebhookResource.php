@@ -181,7 +181,7 @@ class WebhookResource extends Resource
                 ->helperText('The agents this webhook wakes.')
                 ->visible(fn (): bool => Agent::query()->exists())
                 ->columns(2),
-            ...ProjectLimitFields::make('Projects it is told about'),
+            ...ProjectLimitFields::make('Projects it is told about', 'Cards from other projects, and cards without one, are not sent.'),
             ConfirmPasswordInput::make()
                 ->visible(fn (Get $get, ?Webhook $record): bool => $record?->address !== $get('address')),
         ];
@@ -260,12 +260,13 @@ class WebhookResource extends Resource
             ->visible(fn (Webhook $record): bool => ! $record->isPaused())
             ->requiresConfirmation()
             ->modalHeading(fn (Webhook $record): string => "Pause {$record->name}?")
-            ->modalDescription('Cards that land meanwhile are not sent to it, not even later. Tarmac also stops trying the deliveries that failed so far.')
+            ->modalDescription('Cards that land meanwhile are not sent to it, not even later. The deliveries still waiting are not sent either.')
             ->modalSubmitActionLabel('Pause webhook')
-            ->action(function (Webhook $record, PauseWebhook $pauseWebhook): void {
+            ->action(function (Webhook $record, PauseWebhook $pauseWebhook, ListWebhooks|ListDeliveries $livewire): void {
                 $pauseWebhook->handle(self::actor(), $record);
                 $record->refresh();
                 self::notifyDone("{$record->name} paused");
+                self::refreshNavigation($livewire);
             });
     }
 
@@ -274,10 +275,11 @@ class WebhookResource extends Resource
         return Action::make('resume')
             ->authorize('update')
             ->visible(fn (Webhook $record): bool => $record->isPaused())
-            ->action(function (Webhook $record, ResumeWebhook $resumeWebhook): void {
+            ->action(function (Webhook $record, ResumeWebhook $resumeWebhook, ListWebhooks|ListDeliveries $livewire): void {
                 $resumeWebhook->handle(self::actor(), $record);
                 $record->refresh();
                 self::notifyDone("{$record->name} resumed");
+                self::refreshNavigation($livewire);
             });
     }
 
@@ -292,10 +294,17 @@ class WebhookResource extends Resource
             ->modalHeading(fn (Webhook $record): string => "Delete {$record->name}?")
             ->modalDescription('Its deliveries are deleted too, and the ones still waiting are never sent.')
             ->modalSubmitActionLabel('Delete webhook')
-            ->action(function (Webhook $record, DeleteWebhook $deleteWebhook): void {
+            ->action(function (Webhook $record, DeleteWebhook $deleteWebhook, ListWebhooks $livewire): void {
                 $deleteWebhook->handle(self::actor(), $record);
                 self::notifyDone("{$record->name} deleted");
+                self::refreshNavigation($livewire);
             });
+    }
+
+    private static function refreshNavigation(ListWebhooks|ListDeliveries $livewire): void
+    {
+        $livewire->dispatch('refresh-topbar');
+        $livewire->dispatch('refresh-sidebar');
     }
 
     /**
@@ -310,8 +319,10 @@ class WebhookResource extends Resource
             $webhook->isPaused() => ['Paused', 'gray'],
             $webhook->failures > 0 => ['Failing', 'warning'],
             $last === null => ['Not used yet', 'gray'],
-            $last->status === DeliveryStatus::Pending && $last->attempts > 0 => ['Retrying', 'warning'],
-            default => ['Working', 'success'],
+            $last->status === DeliveryStatus::Failed => ['Failing', 'warning'],
+            $last->status === DeliveryStatus::Delivered => ['Working', 'success'],
+            $last->attempts > 0 => ['Retrying', 'warning'],
+            default => ['Waiting', 'gray'],
         };
     }
 }

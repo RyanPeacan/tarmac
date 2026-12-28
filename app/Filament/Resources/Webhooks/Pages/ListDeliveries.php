@@ -65,6 +65,7 @@ class ListDeliveries extends ManageRelatedRecords
                     ->state(fn (WebhookDelivery $record): string => match (true) {
                         $record->response_status !== null => (string) $record->outcome(),
                         $record->attempts === 0 && $record->status === DeliveryStatus::Pending => 'Waiting',
+                        $record->status === DeliveryStatus::Failed => 'Not delivered',
                         default => 'No answer',
                     })
                     ->badge()
@@ -120,6 +121,11 @@ class ListDeliveries extends ManageRelatedRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('back')
+                ->label('Back to webhooks')
+                ->link()
+                ->color('gray')
+                ->url(WebhookResource::getUrl()),
             WebhookResource::testAction()->color('gray'),
             WebhookResource::pauseAction()->color('gray'),
             WebhookResource::resumeAction(),

@@ -10,6 +10,6 @@ class TextWithLink extends HtmlString
 {
     public function __construct(string $text, string $label, string $url)
     {
-        parent::__construct(e($text).' <a href="'.e($url).'" class="fi-link">'.e($label).'</a>');
+        parent::__construct(e($text).' <a href="'.e($url).'" class="fi-link" target="_blank">'.e($label).'</a>');
     }
 }

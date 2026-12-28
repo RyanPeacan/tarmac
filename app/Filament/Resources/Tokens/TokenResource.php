@@ -140,7 +140,7 @@ class TokenResource extends Resource
                     : 'With more than one, the agent says which it is each time it changes something.')
                 ->columns(2)
                 ->required(),
-            ...ProjectLimitFields::make('Projects it can see'),
+            ...ProjectLimitFields::make('Projects it can see', 'Hides every other project, and cards without a project.'),
             Select::make('access')
                 ->label('Access level')
                 ->options(['full' => 'Full access', 'read' => 'Read-only'])

@@ -160,6 +160,8 @@ it('shows how a webhook is doing', function (array $webhook, ?array $delivery, s
     'retrying' => [[], ['status' => DeliveryStatus::Pending, 'attempts' => 2], 'Retrying'],
     'failing' => [['failures' => 2], ['status' => DeliveryStatus::Failed, 'attempts' => 1], 'Failing'],
     'paused' => [['paused_at' => now()], null, 'Paused'],
+    'a test that failed' => [[], ['event_type' => 'webhook.test', 'status' => DeliveryStatus::Failed, 'attempts' => 1], 'Failing'],
+    'not tried yet' => [[], ['status' => DeliveryStatus::Pending, 'attempts' => 0], 'Waiting'],
 ]);
 
 it('says why Tarmac paused a webhook, and counts those in the navigation', function () {
@@ -173,13 +175,22 @@ it('says why Tarmac paused a webhook, and counts those in the navigation', funct
     get("/webhooks/{$failing->id}/deliveries")->assertSee('It kept failing.');
 });
 
+it('still lists a webhook whose address can no longer be read', function () {
+    $webhook = webhookFor($this->list);
+    DB::table('webhooks')->update(['address' => 'from another key']);
+
+    livewire(ListWebhooks::class)->assertSee('Unreadable')->callAction(TestAction::make('delete')->table($webhook));
+
+    expect(Webhook::count())->toBe(0);
+});
+
 it('pauses, resumes and deletes a webhook', function () {
     $webhook = webhookFor($this->list);
 
     livewire(ListWebhooks::class)->callAction(TestAction::make('pause')->table($webhook))->assertActionHidden(TestAction::make('pause')->table($webhook));
     expect($webhook->fresh()->isPaused())->toBeTrue();
 
-    livewire(ListDeliveries::class, ['record' => $webhook->id])->callAction('resume')->assertActionHidden('resume')->assertActionVisible('pause');
+    livewire(ListDeliveries::class, ['record' => $webhook->id])->callAction('resume')->assertDispatched('refresh-topbar')->assertActionHidden('resume')->assertActionVisible('pause');
     expect($webhook->fresh()->isPaused())->toBeFalse();
 
     livewire(ListWebhooks::class)->callAction(TestAction::make('delete')->table($webhook));

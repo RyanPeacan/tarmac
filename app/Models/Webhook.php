@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Access\ProjectAccess;
 use Database\Factories\WebhookFactory;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -107,7 +108,11 @@ class Webhook extends Model
      */
     public function host(): string
     {
-        return (string) parse_url($this->address, PHP_URL_HOST);
+        try {
+            return (string) parse_url($this->address, PHP_URL_HOST);
+        } catch (DecryptException) {
+            return 'Unreadable, because APP_KEY changed';
+        }
     }
 
     public function isPaused(): bool
