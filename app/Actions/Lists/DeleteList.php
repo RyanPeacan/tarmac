@@ -7,10 +7,10 @@ namespace App\Actions\Lists;
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Actions\Cards\AnnounceFinishedCards;
+use App\Actions\Cards\AnnounceLandedCard;
 use App\Actions\Cards\CardPositions;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
-use App\Events\CardLanded;
 use App\Exceptions\ListNotEmptyException;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -23,6 +23,7 @@ class DeleteList
         private BoardTransaction $board,
         private CardPositions $positions,
         private RecordActivity $recordActivity,
+        private AnnounceLandedCard $announceLanded,
         private AnnounceFinishedCards $announceFinished,
     ) {}
 
@@ -70,7 +71,7 @@ class DeleteList
         $cards = Card::query()->whereKey($landing)->ordered()->get();
 
         foreach ($cards as $card) {
-            CardLanded::dispatch($card, $destination, LandingReason::Moved, $actor);
+            $this->announceLanded->handle($card, $destination, LandingReason::Moved, $actor);
         }
 
         if ($destination->is_finished && ! $list->is_finished) {

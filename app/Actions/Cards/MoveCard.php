@@ -9,7 +9,6 @@ use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\CardPlace;
 use App\Enums\LandingReason;
-use App\Events\CardLanded;
 use App\Exceptions\InvalidPlaceException;
 use App\Models\Agent;
 use App\Models\BoardList;
@@ -24,6 +23,7 @@ class MoveCard
         private BoardTransaction $board,
         private CardPositions $positions,
         private RecordActivity $recordActivity,
+        private AnnounceLandedCard $announceLanded,
         private AnnounceFinishedCards $announceFinished,
     ) {}
 
@@ -70,7 +70,7 @@ class MoveCard
                 'from' => $from->name,
                 'to' => $list->name,
             ]);
-            CardLanded::dispatch($card, $list, LandingReason::Moved, $actor);
+            $this->announceLanded->handle($card, $list, LandingReason::Moved, $actor);
 
             if ($wasUnfinished && $list->is_finished) {
                 $this->announceFinished->handle(new Collection([$card]), $actor);

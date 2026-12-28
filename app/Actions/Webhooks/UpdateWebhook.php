@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Webhooks;
+
+use App\Actions\Activity\RecordActivity;
+use App\Actions\Board\BoardTransaction;
+use App\Enums\ActivityEvent;
+use App\Exceptions\InvalidWebhookAddressException;
+use App\Models\User;
+use App\Models\Webhook;
+use App\Webhooks\WebhookAddress;
+use Illuminate\Support\Facades\Gate;
+use SensitiveParameter;
+
+class UpdateWebhook
+{
+    public function __construct(
+        private BoardTransaction $board,
+        private WebhookAddress $webhookAddress,
+        private RecordActivity $recordActivity,
+    ) {}
+
+    /**
+     * @param  list<int>  $listIds
+     * @param  list<int>  $agentIds
+     * @param  list<int>|null  $projectIds  Null means every project, and cards without one.
+     * @return Webhook With a new secret when wasChanged('address'). Show that to the admin once.
+     *
+     * @throws InvalidWebhookAddressException
+     */
+    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds): Webhook
+    {
+        Gate::forUser($actor)->authorize('update', $webhook);
+
+        if ($address !== $webhook->address) {
+            $this->webhookAddress->check($address);
+        }
+
+        return $this->board->run(function () use ($actor, $webhook, $name, $address, $listIds, $agentIds, $projectIds): Webhook {
+            $webhook = Webhook::query()->findOrFail($webhook->id);
+            $previousName = $webhook->name;
+            $webhook->fill(['name' => $name, 'has_project_limits' => $projectIds !== null]);
+
+            // After APP_KEY is replaced, setting even the same address counts as a change.
+            if ($webhook->address !== $address) {
+                $webhook->fill(['address' => $address])->replaceSecret();
+            }
+
+            $webhook->save();
+            $changes = [
+                ...array_filter($webhook->lists()->sync($listIds)),
+                ...array_filter($webhook->agents()->sync($agentIds)),
+                ...array_filter($webhook->limitedProjects()->sync($projectIds ?? [])),
+            ];
+
+            if ($webhook->wasChanged() || $changes !== []) {
+                $this->recordActivity->handle(ActivityEvent::WebhookEdited, $webhook, $actor, [
+                    ...$webhook->describeForActivity(),
+                    'previous_name' => $previousName,
+                    'address_changed' => $webhook->wasChanged('address'),
+                ]);
+            }
+
+            return $webhook;
+        });
+    }
+}

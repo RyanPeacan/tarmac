@@ -11,6 +11,7 @@ use App\Models\ConnectedApp;
 use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
+use App\Webhooks\HostResolver;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -201,4 +202,20 @@ function renameCard(string $secret, array $arguments = []): string
     $answer = callMcp($secret, 'tools/call', ['name' => 'rename_card', 'arguments' => (object) $arguments], path: '/changing');
 
     return $answer->json('result.content.0.text') ?? $answer->json('error.message');
+}
+
+/**
+ * Makes every name point to these IP addresses, instead of asking a real DNS server.
+ */
+function resolveNamesTo(string ...$ips): void
+{
+    app()->instance(HostResolver::class, new class(array_values($ips)) extends HostResolver
+    {
+        public function __construct(private array $ips) {}
+
+        public function addresses(string $host): array
+        {
+            return $this->ips;
+        }
+    });
 }

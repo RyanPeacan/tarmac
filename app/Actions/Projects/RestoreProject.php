@@ -6,9 +6,9 @@ namespace App\Actions\Projects;
 
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
+use App\Actions\Cards\AnnounceLandedCard;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
-use App\Events\CardLanded;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +18,7 @@ class RestoreProject
     public function __construct(
         private BoardTransaction $board,
         private RecordActivity $recordActivity,
+        private AnnounceLandedCard $announceLanded,
     ) {}
 
     /**
@@ -34,7 +35,7 @@ class RestoreProject
             $this->recordActivity->handle(ActivityEvent::ProjectRestored, $project, $actor);
 
             foreach ($project->cards()->onBoard()->with('list')->ordered()->get() as $card) {
-                CardLanded::dispatch($card, $card->list, LandingReason::Restored, $actor);
+                $this->announceLanded->handle($card, $card->list, LandingReason::Restored, $actor);
             }
         });
     }

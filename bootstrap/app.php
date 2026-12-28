@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Actions\Webhooks\QueueOverdueDeliveries;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\HandledRequest;
+use App\Models\WebhookDelivery;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn () => HandledRequest::query()->where('created_at', '<=', now()->subDay())->delete())
             ->name('forget handled requests')
             ->daily();
+        $schedule->call(fn (QueueOverdueDeliveries $queueOverdue) => $queueOverdue->handle())
+            ->name('queue overdue webhook deliveries')
+            ->everyFiveMinutes();
+        $schedule->command('model:prune', ['--model' => [WebhookDelivery::class]])->daily();
         // Laravel removes an expired row only when something asks for it again.
         $schedule->call(fn () => DB::connection(config('cache.stores.database.connection'))
             ->table(config('cache.stores.database.table'))

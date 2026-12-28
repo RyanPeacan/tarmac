@@ -66,6 +66,14 @@ class Activity extends Model
                 $this->properties['projects'] ?? 'All projects',
                 $value('access'),
             ])),
+            ActivityEvent::WebhookCreated,
+            ActivityEvent::WebhookEdited => implode(' · ', array_filter([
+                in_array($value('previous_name'), ['', $this->subject_name], true) ? null : "Was {$value('previous_name')}",
+                $value('address_changed') === '1' ? 'New address and secret' : null,
+                $value('lists') ?: 'No lists',
+                $value('agents'),
+                $this->properties['projects'] ?? 'All projects',
+            ])),
             ActivityEvent::CardEdited => Str::ucfirst($value('changed')),
             ActivityEvent::CardLabelsChanged => implode('; ', array_filter([
                 $value('added') === '' ? null : "Added {$value('added')}",

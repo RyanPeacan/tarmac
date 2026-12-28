@@ -21,13 +21,21 @@ class UpdateList
         private AnnounceFinishedCards $announceFinished,
     ) {}
 
-    public function handle(User $actor, BoardList $list, string $name, Color $color, bool $isFinished): BoardList
+    /**
+     * @param  bool|null  $sendsLandingWebhooks  Null leaves it as it is.
+     */
+    public function handle(User $actor, BoardList $list, string $name, Color $color, bool $isFinished, ?bool $sendsLandingWebhooks = null): BoardList
     {
-        return $this->board->run(function () use ($actor, $list, $name, $color, $isFinished): BoardList {
+        return $this->board->run(function () use ($actor, $list, $name, $color, $isFinished, $sendsLandingWebhooks): BoardList {
             $list = BoardList::query()->findOrFail($list->id);
             Gate::forUser($actor)->authorize('update', $list);
 
-            $list->fill(['name' => $name, 'color' => $color, 'is_finished' => $isFinished]);
+            $list->fill([
+                'name' => $name,
+                'color' => $color,
+                'is_finished' => $isFinished,
+                'sends_landing_webhooks' => $sendsLandingWebhooks ?? $list->sends_landing_webhooks,
+            ]);
 
             if ($list->isClean()) {
                 return $list;

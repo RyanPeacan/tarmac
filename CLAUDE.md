@@ -34,7 +34,7 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 
 - `declare(strict_types=1)` in every PHP file.
 - Changes to data live in `app/Actions/<Area>/`. The browser and MCP use the same actions and policies.
-- Anything that changes lists, cards or a project's archiving runs in `BoardTransaction`, which lets one change through at a time.
+- Anything that changes lists, cards, webhooks or a project's archiving runs in `BoardTransaction`, which lets one change through at a time.
 - `User::projectAccess()` decides what someone can see. Queries use the `visibleTo()` scopes, and policies use the same rule.
 - An `Agent` acts through a token, whose access is set with `actingWith()`. Without it, the agent sees nothing.
 - A `ConnectedApp` is a chat app that acts as a person. Passport's tokens only work while it exists, and `User::actingVia()` takes away admin rights.
@@ -42,6 +42,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - MCP tools find what a caller names through `App\Mcp\Lookup`, and describe cards with `App\Mcp\CardAnswers` and projects with `App\Mcp\ProjectAnswers`. They leave out what the caller can't see.
 - Every tool on `/mcp` has a case in `tests/Feature/ToolRulesTest.php`, which checks the rules they all follow.
 - A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice.
+- A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them.
+- Never store, log or show a webhook's address or secret outside its own settings. Before connecting, check the address with `App\Webhooks\WebhookAddress` and connect to the IP addresses it returns.
 - Show text from people and agents with `App\Support\Markdown`, never as raw HTML.
 - Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.
 - Settings live in `config/tarmac.php` with sensible defaults, and `.env.example` explains each one.

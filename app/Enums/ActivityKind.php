@@ -15,6 +15,7 @@ enum ActivityKind: string implements HasLabel
     case Projects = 'projects';
     case Labels = 'labels';
     case Agents = 'agents';
+    case Webhooks = 'webhooks';
     case Users = 'users';
 
     public function getLabel(): string

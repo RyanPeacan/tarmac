@@ -19,15 +19,16 @@ class CreateList
         private RecordActivity $recordActivity,
     ) {}
 
-    public function handle(User $actor, string $name, Color $color, bool $isFinished = false): BoardList
+    public function handle(User $actor, string $name, Color $color, bool $isFinished = false, bool $sendsLandingWebhooks = false): BoardList
     {
-        return $this->board->run(function () use ($actor, $name, $color, $isFinished): BoardList {
+        return $this->board->run(function () use ($actor, $name, $color, $isFinished, $sendsLandingWebhooks): BoardList {
             Gate::forUser($actor)->authorize('create', BoardList::class);
 
             $list = BoardList::create([
                 'name' => $name,
                 'color' => $color,
                 'is_finished' => $isFinished,
+                'sends_landing_webhooks' => $sendsLandingWebhooks,
                 'position' => (int) BoardList::query()->max('position') + 1,
             ]);
 

@@ -13,6 +13,7 @@ use App\Models\Label;
 use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\Webhook;
 
 class RecordActivity
 {
@@ -22,7 +23,7 @@ class RecordActivity
      * @param  User|Agent|null  $actor  Null when the change was made by a command on the server.
      * @param  array<string, scalar|null>  $properties  Never a secret, nor text that could hold one: admins and agents can read these, and they outlive the card.
      */
-    public function handle(ActivityEvent $event, User|Project|BoardList|Card|Label|Agent|McpClient $subject, User|Agent|null $actor, array $properties = []): void
+    public function handle(ActivityEvent $event, User|Project|BoardList|Card|Label|Agent|McpClient|Webhook $subject, User|Agent|null $actor, array $properties = []): void
     {
         Activity::create([
             'event' => $event,

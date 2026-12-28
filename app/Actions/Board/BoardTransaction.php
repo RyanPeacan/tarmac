@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class BoardTransaction
 {
     /**
-     * Runs a change to lists, cards or the archiving of projects while no other
+     * Runs a change to lists, cards, webhooks or the archiving of projects while no other
      * one can. Read the records again inside it: they may have changed while waiting.
      *
      * Don't read from the database earlier in an outer transaction. MySQL would
