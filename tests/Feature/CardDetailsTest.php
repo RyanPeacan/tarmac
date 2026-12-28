@@ -260,6 +260,23 @@ it('limits how much one card can hold', function (string $relation, array $row, 
     ['links', ['url' => 'https://example.com'], fn (User $user, Card $card) => app(AddLink::class)->handle($user, $card, 'https://example.com/more'), 'A card can have 200 links at most.'],
 ]);
 
+it('limits how many cards one card can wait for, and how many can wait for it', function () {
+    $others = Card::factory()->count(Card::MOST_PARTS)->for($this->card->list, 'list')->create();
+    $full = Card::factory()->for($this->card->list, 'list')->create();
+    $full->blockers()->attach($others);
+    $add = app(AddBlocker::class);
+
+    expect(fn () => $add->handle($this->user, $full, $this->card))->toThrow(LimitReachedException::class, 'A card can have 200 blockers at most.');
+    $add->handle($this->user, $full, $others->first());
+    expect($full->blockers()->count())->toBe(Card::MOST_PARTS);
+
+    $full->blockers()->detach();
+    $full->blocks()->attach($others);
+
+    expect(fn () => $add->handle($this->user, $this->card, $full))->toThrow(LimitReachedException::class, "{$full->key} already blocks 200 cards")
+        ->and($this->card->blockers()->count())->toBe(0);
+});
+
 it('limits how many labels there are, but still uses those', function () {
     Label::query()->insert(array_map(fn (int $number): array => ['name' => "Label {$number}", 'color' => 'gray'], range(1, Label::MOST)));
     $labels = app(SetCardLabels::class);

@@ -18,7 +18,7 @@ class InvalidFileException extends DomainException implements ShouldntReport
 
     public static function noRoom(): self
     {
-        return new self('There is no room for this file, because all attachments together have reached the limit. An admin can empty the trash or raise TARMAC_ATTACHMENT_TOTAL_MB.');
+        return new self('There is no room for this file, because all attachments together have reached the limit. Delete attachments you no longer need, or ask an admin to make room.');
     }
 
     public static function empty(): self

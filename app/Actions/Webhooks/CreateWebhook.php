@@ -45,6 +45,7 @@ class CreateWebhook
         }
 
         return $this->board->run(function () use ($actor, $name, $address, $listIds, $agentIds, $projectIds, $includesText): Webhook {
+            $actor->lockWhileSignedIn();
             $webhook = new Webhook(['name' => $name, 'address' => $address, 'has_project_limits' => $projectIds !== null, 'includes_text' => $includesText]);
             $webhook->replaceSecret()->save();
             $webhook->lists()->sync($listIds);

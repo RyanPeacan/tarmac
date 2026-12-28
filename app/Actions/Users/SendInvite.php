@@ -7,6 +7,7 @@ namespace App\Actions\Users;
 use App\Models\User;
 use App\Notifications\InviteNotification;
 use Illuminate\Support\Str;
+use SensitiveParameter;
 use Throwable;
 
 class SendInvite
@@ -21,11 +22,9 @@ class SendInvite
     }
 
     /**
-     * Makes a new link, which replaces any earlier one, and emails it.
-     *
-     * @return string|null The link when it couldn't be emailed. Show it to the admin once.
+     * Replaces any earlier link.
      */
-    public function handle(User $user, User $invitedBy): ?string
+    public function newLink(User $user): string
     {
         $token = self::TOKEN_PREFIX.Str::random(40);
 
@@ -34,8 +33,15 @@ class SendInvite
             'invite_expires_at' => now()->addHours(self::VALID_FOR_HOURS),
         ])->save();
 
-        $link = route('filament.app.invite', ['token' => $token]);
+        return route('filament.app.invite', ['token' => $token]);
+    }
 
+    /**
+     * @param  string  $link  From newLink().
+     * @return string|null The link when it couldn't be emailed. Show it to the admin once.
+     */
+    public function handle(User $user, User $invitedBy, #[SensitiveParameter] string $link): ?string
+    {
         if (! config()->boolean('tarmac.sends_email')) {
             return $link;
         }

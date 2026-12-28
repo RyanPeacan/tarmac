@@ -11,6 +11,7 @@ use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Forms\Components\Checkbox;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -79,7 +80,10 @@ class Login extends BaseLogin
 
         if ($response) {
             RateLimiter::clear($key);
-            RateLimiter::clear($codeKey);
+
+            if ($codeKey !== '') {
+                RateLimiter::clear($codeKey);
+            }
         }
 
         return $response;
@@ -87,6 +91,7 @@ class Login extends BaseLogin
 
     private function refuseForNow(string $key): null
     {
+        $this->resetErrorBag();
         $this->getRateLimitedNotification(new TooManyRequestsException(
             static::class,
             'authenticate',
@@ -95,6 +100,12 @@ class Login extends BaseLogin
         ))?->send();
 
         return null;
+    }
+
+    protected function getRateLimitedNotification(TooManyRequestsException $exception): ?Notification
+    {
+        return parent::getRateLimitedNotification($exception)
+            ?->body('Try again in '.Str::plural('minute', max(1, (int) $exception->minutesUntilAvailable), prependCount: true).'.');
     }
 
     protected function getRememberFormComponent(): Component

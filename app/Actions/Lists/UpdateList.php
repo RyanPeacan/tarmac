@@ -64,7 +64,9 @@ class UpdateList
             ]);
 
             if ($list->wasChanged('is_finished') && $list->is_finished) {
-                $this->announceFinished->handle($list->cards()->onBoard()->ordered()->get(), $actor);
+                $cards = $list->cards()->onBoard()->ordered()->get();
+                $this->announceFinished->authorize($cards, $actor);
+                $this->announceFinished->handle($cards, $actor);
             }
 
             return $list;

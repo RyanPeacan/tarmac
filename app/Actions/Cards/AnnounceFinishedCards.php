@@ -9,8 +9,10 @@ use App\Events\CardFinished;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class AnnounceFinishedCards
 {
@@ -28,9 +30,37 @@ class AnnounceFinishedCards
             CardFinished::dispatch($card, $actor);
         }
 
+        foreach ($this->freedBy($cards) as $card) {
+            $this->announceLanded->handle($card, $card->list, LandingReason::Unblocked, $actor);
+        }
+    }
+
+    /**
+     * Refuses when announcing these would send more than the actor may decide with a change to a
+     * list. Call it before handle().
+     *
+     * @param  Collection<int, Card>  $cards
+     *
+     * @throws AuthorizationException
+     */
+    public function authorize(Collection $cards, User $actor): void
+    {
+        foreach ($this->freedBy($cards) as $card) {
+            if ($card->list->sends_landing_webhooks) {
+                Gate::forUser($actor)->authorize('sendMore', $card->list);
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<int, Card>  $cards
+     * @return Collection<int, Card>
+     */
+    private function freedBy(Collection $cards): Collection
+    {
         $ids = $cards->modelKeys();
 
-        $freed = Card::query()
+        return Card::query()
             ->onBoard()
             ->unblocked()
             ->whereIn('cards.id', DB::table('card_blockers')->select('card_id')->whereIntegerInRaw('blocker_id', $ids))
@@ -38,9 +68,5 @@ class AnnounceFinishedCards
             ->with(['list', 'project.links'])
             ->ordered()
             ->get();
-
-        foreach ($freed as $card) {
-            $this->announceLanded->handle($card, $card->list, LandingReason::Unblocked, $actor);
-        }
     }
 }

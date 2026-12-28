@@ -22,7 +22,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -162,8 +161,10 @@ it('makes no token for an admin whose session ended meanwhile', function (Closur
     $other = User::factory()->admin()->create();
     [$othersToken] = makeAdminToken($other);
 
-    expect(fn () => app(CreateAdminToken::class)->handle($signedIn, 'Ops', [], AdminTokenLifetime::Day))->toThrow(HttpException::class)
-        ->and(fn () => app(ReplaceAdminToken::class)->handle($signedIn, $othersToken, AdminTokenLifetime::Day))->toThrow(HttpException::class)
+    expect(fn () => app(CreateAdminToken::class)->handle($signedIn, 'Ops', [], AdminTokenLifetime::Day))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(ReplaceAdminToken::class)->handle($signedIn, $othersToken, AdminTokenLifetime::Day))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(UpdateAdminToken::class)->handle($signedIn, $othersToken, 'Mine', []))->toThrow(AuthorizationException::class)
+        ->and($othersToken->fresh()->name)->toBe($othersToken->name)
         ->and($othersToken->fresh()->user_id)->toBe($other->id)
         ->and(AdminToken::query()->whereBelongsTo($this->admin)->whereHas('token')->exists())->toBeFalse();
 })->with([

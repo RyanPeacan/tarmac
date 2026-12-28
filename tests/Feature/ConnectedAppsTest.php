@@ -19,6 +19,7 @@ use App\Models\Label;
 use App\Models\Project;
 use App\Models\User;
 use Carbon\CarbonInterval;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Log;
 use Laravel\Mcp\Facades\Mcp;
@@ -26,7 +27,6 @@ use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Fixtures\ChangingServer;
 
 use function Pest\Laravel\actingAs;
@@ -219,7 +219,7 @@ describe('approval', function () {
         $signedIn = $this->user->fresh();
         $change(User::factory()->admin()->create(), $this->user->fresh());
 
-        expect(fn () => app(ConnectApp::class)->handle($signedIn, $this->clientId, CLAUDE, false))->toThrow(HttpException::class)
+        expect(fn () => app(ConnectApp::class)->handle($signedIn, $this->clientId, CLAUDE, false))->toThrow(AuthorizationException::class)
             ->and(ConnectedApp::count())->toBe(0);
     })->with([
         'deactivated' => fn (User $admin, User $user) => app(DeactivateUser::class)->handle($admin, $user),

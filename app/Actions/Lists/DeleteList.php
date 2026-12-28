@@ -76,6 +76,7 @@ class DeleteList
         }
 
         if ($destination->is_finished && ! $list->is_finished) {
+            $this->announceFinished->authorize($cards, $actor);
             $this->announceFinished->handle($cards, $actor);
         }
     }

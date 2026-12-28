@@ -17,7 +17,7 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 | A stranger | Guessing passwords, codes, tokens and invite links | No public registration, required two-factor login, limits on every guess, and secrets too long to guess |
 | Someone with a stolen password | Guessing the two-factor code | Ten wrong codes in 15 minutes lock the code step, and it shows in the activity |
 | Someone at an open browser | Making a token, or taking over the account | Sensitive changes ask for the password again |
-| A member, or a token with project limits | Reaching other projects, or making the board unusable | One rule decides what anyone sees. Hidden and missing things get the same answer. Labels, card contents and attachments have a maximum |
+| A member, or a token with project limits | Reaching other projects, or making the board unusable | One rule decides what anyone sees. Hidden and missing things get the same answer. Labels, attachments and everything a card shows at once have a maximum |
 | An agent that was tricked by a card | Doing what its token allows, in a bad way | Read-only tokens, project limits, and a history of every change with the token it came through |
 | A chat app | Using an admin's rights | An app acts as its person but never as an admin, and can't reach `/mcp/admin` |
 | An agent with an admin token | Making itself more powerful, or reading cards through a webhook | It can't touch admins, roles, tokens or project limits, and can't make a webhook with card text send more |
@@ -34,13 +34,14 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 - **What others do with card text.** A webhook that includes it, and a chat app, pass it on to another service.
 - **What is in a file.** Tarmac checks the type of an attachment, not whether it is harmful. It has no virus scanner.
 - **A busy board.** One finished blocker can send a webhook for every card that waited for it, and the limit on deliveries is per card. A receiver that answers slowly holds up the queue for up to 10 seconds each time.
+- **A flood of cards.** Cards, comments and projects have no maximum, so a token that may change things can add many. Revoke it, and the activity shows what came through it.
 - **Secrets in cards.** Everyone who can see a card can read them, and so can their agents.
 
 ## When something leaks
 
 | What | Do this |
 |---|---|
-| Your password | Change it in your profile. This also ends your other sessions, disconnects your chat apps and revokes your admin tokens |
+| Your password | Change it in your profile, or with **Forgot password?** on the sign-in page. Either way it also ends your other sessions, disconnects your chat apps and revokes your admin tokens |
 | Your phone or recovery codes | Ask an admin to choose **Reset two-factor login** on the Users page. On the server: `php artisan tarmac:recover <email>` |
 | An agent or admin token | Choose **Replace** or **Revoke** on the Tokens page. The old one stops at once |
 | A webhook's secret | Change the webhook's address, or delete it and make a new one. Both give it a new secret |
@@ -57,8 +58,9 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 | Accounts only come from an admin's invite, and the first admin from a command on the server | `InvitesTest`: "has no other way to make an account". `PagesTest`: "has no public registration". `CommandsTest`: "creates the first admin" |
 | Two-factor login is required, also on the page that approves a chat app | `AccessTest`. `SignInTest`: "keeps people without two-factor login on its setup page". `ConnectedAppsTest`: "is closed to people without two-factor login" |
 | Sign-in, codes, password resets, invites, app registration and wrong tokens are limited | `SignInTest`: "throttles wrong passwords by account, from any address", "stops accepting codes after ten wrong ones, from any address and in any order", "limits password reset requests". `InvitesTest`: "limits how often invite links can be tried". `ConnectedAppsTest`: "is rate limited". `McpEndpointTest`: "slows down repeated wrong tokens without locking out valid ones" |
-| Making a token, changing a role, changing a webhook's address and resetting two-factor login ask for the password again | `UsersTest`: "asks for the password again before sensitive changes". `TokensTest` and `AdminTokensTest`: "asks for the password before creating, changing or replacing a token". `WebhookScreenTest`: "asks for the password and makes a new secret only when the address changes" |
-| A new password ends everything that acts as the person | `SignInTest`: "ends everything else that acts as the person when the password changes". `AdminTokensTest`: "makes no token for an admin whose session ended meanwhile" |
+| Making a token, changing a role, changing a webhook's address and resetting two-factor login ask for the password again. So does choosing a new one, and ten wrong ones in 15 minutes stop all of them | `UsersTest`: "asks for the password again before sensitive changes". `SignInTest`: "stops checking the current password on the profile page after ten wrong ones". `TokensTest` and `AdminTokensTest`: "asks for the password before creating, changing or replacing a token". `WebhookScreenTest`: "asks for the password and makes a new secret only when the address changes" |
+| A new password ends everything that acts as the person | `SignInTest`: "ends everything else that acts as the person when the password changes" |
+| A session that ended can't leave anything behind that still gives access | `AdminTokensTest`: "makes no token for an admin whose session ended meanwhile". `UsersTest`: "gives nobody access for an admin whose session ended meanwhile". `ConnectedAppsTest`: "stops when the session ends while it waits" |
 
 ### Access
 
@@ -85,14 +87,14 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 | Markdown is shown without HTML, only web and email links work, and images from other sites don't load | `MarkdownTest`. `ThemeTest`: "loads nothing from other sites" |
 | MCP answers say who wrote each text, and agents are told that it is information | `CardToolsTest`: "shows everything on the card and who wrote it", "names the writer of a text, not whoever touched it last". `McpEndpointTest`: "lets a valid token in and introduces the server" |
 | Attachments are private, checked by content, and can't run in a browser | `AttachmentsTest`: "goes by the content, not the name", "shows images, and only downloads the rest as something a browser won't run", "says "not found" for a card the person can't see" |
-| What one token can add has a maximum | `CardDetailsTest`: "limits how much one card can hold", "limits how many labels there are, but still uses those". `AttachmentsTest`: "refuses files that don't fit in the total, which counts cards in the trash" |
+| Whatever a card or the board shows whole has a maximum, and so do attachments together | `CardDetailsTest`: "limits how much one card can hold", "limits how many cards one card can wait for, and how many can wait for it", "limits how many labels there are, but still uses those". `AttachmentsTest`: "refuses files that don't fit in the total, which counts cards in the trash" |
 
 ### Webhooks
 
 | Rule | Checked by |
 |---|---|
 | They only go to public `https` addresses, checked when saving and when connecting, without redirects | `WebhooksTest`: "refuses an address that is not a plain https one", "refuses private and local addresses, unless the setting allows them". `SendingWebhooksTest`: "refuses a name that changed to a private address, and tries again when it is gone", "connects to the address it checked, without a proxy or redirects" |
-| Only an admin on the website decides what card text a webhook sends | `WebhookScreenTest`: "includes card text only when an admin turns it on". `AdminServerTest`: "sends a webhook with card text nowhere else", "makes no webhook with card text send more through its lists" |
+| Only an admin on the website decides what card text a webhook sends | `WebhookScreenTest`: "includes card text only when an admin turns it on". `AdminServerTest`: "sends a webhook with card text nowhere else", "makes no webhook with card text send more through its lists", "wakes no waiting card through a webhook with card text by finishing a list" |
 
 ### Running it
 

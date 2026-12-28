@@ -19,9 +19,9 @@ class ConfirmPasswordInput
 
     private const int DECAY_SECONDS = 15 * 60;
 
-    public static function make(): TextInput
+    public static function make(string $name = 'your_password'): TextInput
     {
-        return TextInput::make('your_password')
+        return TextInput::make($name)
             ->label('Your password')
             ->helperText("Confirms it's you.")
             ->password()
@@ -39,7 +39,7 @@ class ConfirmPasswordInput
 
         // Counted before the slow check, so requests sent together can't all get past the limit.
         if (RateLimiter::hit($key, self::DECAY_SECONDS) > self::MAX_WRONG_PASSWORDS) {
-            $fail('Too many wrong passwords. Try again in '.Str::plural('minute', (int) ceil(RateLimiter::availableIn($key) / 60), prependCount: true).'.');
+            $fail('Too many wrong passwords. Try again in '.Str::plural('minute', max(1, (int) ceil(RateLimiter::availableIn($key) / 60)), prependCount: true).'.');
 
             return;
         }

@@ -42,7 +42,7 @@ class Card extends Model
     /** @use HasFactory<CardFactory> */
     use HasFactory, SoftDeletes;
 
-    /** Of each kind: checklist items, links and attachments. The card page and get_card show them all at once. */
+    /** Of each kind: checklist items, links, attachments, blockers and cards it blocks. The card page and get_card show them all at once. */
     public const int MOST_PARTS = 200;
 
     protected $attributes = [

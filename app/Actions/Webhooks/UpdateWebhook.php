@@ -42,6 +42,7 @@ class UpdateWebhook
         }
 
         return $this->board->run(function () use ($actor, $webhook, $name, $address, $listIds, $agentIds, $projectIds, $includesText): Webhook {
+            $actor->lockWhileSignedIn();
             $webhook = Webhook::query()->findOrFail($webhook->id);
             $previousName = $webhook->name;
 

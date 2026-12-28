@@ -22,4 +22,9 @@ class LimitReachedException extends DomainException
     {
         return new self('A card can have '.Card::MOST_PARTS." {$parts} at most. Remove some first.");
     }
+
+    public static function blocks(Card $blocker): self
+    {
+        return new self("{$blocker->key} already blocks ".Card::MOST_PARTS.' cards, which is the most a card can block.');
+    }
 }

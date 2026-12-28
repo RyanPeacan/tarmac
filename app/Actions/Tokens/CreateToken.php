@@ -24,6 +24,7 @@ class CreateToken
     public function handle(User $actor, string $name, array $agentIds, ?array $projectIds, bool $isReadOnly, TokenLifetime $lifetime): string
     {
         return DB::transaction(function () use ($actor, $name, $agentIds, $projectIds, $isReadOnly, $lifetime): string {
+            $actor->lockWhileSignedIn();
             Gate::forUser($actor)->authorize('create', McpClient::class);
 
             $client = McpClient::create([

@@ -260,6 +260,10 @@ final readonly class CardAnswers
      */
     private function textAuthors(Collection $cards, string $field): BaseCollection
     {
+        if ($cards->isEmpty()) {
+            return new BaseCollection;
+        }
+
         $latest = Activity::query()
             ->selectRaw('max(id) as latest')
             ->where('subject_type', (new Card)->getMorphClass())
@@ -286,6 +290,10 @@ final readonly class CardAnswers
      */
     private function partAuthors(Card $card, BaseCollection $ids, string $property, string $field, array $events): BaseCollection
     {
+        if ($ids->isEmpty()) {
+            return new BaseCollection;
+        }
+
         $latest = $card->activities()
             ->selectRaw('max(id) as latest')
             ->whereIn('event', $events)

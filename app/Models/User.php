@@ -14,6 +14,7 @@ use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -175,16 +176,18 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /**
-     * Reads this person again and locks them until the transaction ends. Use it before issuing
-     * something that outlives the session, because the session may have ended since it was checked.
+     * Reads this person again and locks them until the transaction ends. Use it before giving
+     * access that outlives the session, because the session may have ended since it was checked.
+     *
+     * @throws AuthorizationException
      */
     public function lockWhileSignedIn(): void
     {
         $current = self::query()->lockForUpdate()->findOrFail($this->id);
 
-        abort_unless($current->isActive()
+        throw_unless($current->isActive()
             && $current->session_version === $this->session_version
-            && $current->password === $this->password, 403);
+            && $current->password === $this->password, AuthorizationException::class);
 
         $this->setRawAttributes($current->getAttributes(), true);
     }
