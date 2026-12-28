@@ -18,7 +18,7 @@ class ReactivateUser
     public function handle(User $actor, User $user): void
     {
         DB::transaction(function () use ($actor, $user): void {
-            $actor->lockWhileSignedIn();
+            $actor->lockWhileSignedIn($user);
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             Gate::forUser($actor)->authorize('reactivate', $user);
 

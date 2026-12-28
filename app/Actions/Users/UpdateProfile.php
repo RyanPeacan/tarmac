@@ -18,6 +18,7 @@ class UpdateProfile
     public function handle(User $user, string $name, #[SensitiveParameter] ?string $password): void
     {
         DB::transaction(function () use ($user, $name, $password): void {
+            $user->lockWhileSignedIn();
             $previousName = $user->name;
             $user->name = $name;
 

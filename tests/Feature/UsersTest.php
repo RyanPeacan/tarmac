@@ -10,6 +10,7 @@ use App\Actions\Users\ChangeUserRole;
 use App\Actions\Users\DeactivateUser;
 use App\Actions\Users\InviteUser;
 use App\Actions\Users\ReactivateUser;
+use App\Actions\Users\RecoverUser;
 use App\Actions\Users\ResendInvite;
 use App\Actions\Users\ResetTwoFactor;
 use App\Actions\Users\SetProjectLimits;
@@ -114,6 +115,33 @@ it('gives nobody access for an admin whose session ended meanwhile', function (C
     'deactivated' => fn (User $user) => app(DeactivateUser::class)->handle(User::factory()->admin()->create(), $user),
     'no longer an admin' => fn (User $user) => app(ChangeUserRole::class)->handle(User::factory()->admin()->create(), $user, Role::Member),
     'password changed' => fn (User $user) => app(UpdateProfile::class)->handle($user, $user->name, 'a-new-long-password'),
+]);
+
+it('keeps no password, two-factor secret or recovery codes from a session that ended meanwhile', function (Closure $end) {
+    $user = User::factory()->admin()->create();
+    $signedIn = $user->fresh();
+    $end($user);
+    $after = $user->fresh();
+    $changes = [
+        fn () => app(UpdateProfile::class)->handle($signedIn, 'Eve', 'attacker-password'),
+        fn () => $signedIn->saveAppAuthenticationSecret('BBBBBBBBBBBBBBBB'),
+        fn () => $signedIn->saveAppAuthenticationRecoveryCodes(['one', 'two']),
+    ];
+
+    foreach ($changes as $change) {
+        expect($change)->toThrow(AuthorizationException::class);
+    }
+
+    expect($user->fresh()->getAttributes())->toBe($after->getAttributes());
+})->with([
+    'recovered' => fn (User $user) => app(RecoverUser::class)->handle($user, 'a-new-long-password'),
+    'two-factor reset' => fn (User $user) => app(ResetTwoFactor::class)->handle(User::factory()->admin()->create(), $user),
+    'password changed' => fn (User $user) => app(UpdateProfile::class)->handle($user, $user->name, 'a-new-long-password'),
+    'deactivated and back' => function (User $user): void {
+        $other = User::factory()->admin()->create();
+        app(DeactivateUser::class)->handle($other, $user);
+        app(ReactivateUser::class)->handle($other, $user);
+    },
 ]);
 
 it('never loses the last active admin', function () {

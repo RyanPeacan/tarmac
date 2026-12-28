@@ -23,7 +23,7 @@ class ResendInvite
     public function handle(User $actor, User $user): ?string
     {
         [$user, $link] = DB::transaction(function () use ($actor, $user): array {
-            $actor->lockWhileSignedIn();
+            $actor->lockWhileSignedIn($user);
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             Gate::forUser($actor)->authorize('resendInvite', $user);
 

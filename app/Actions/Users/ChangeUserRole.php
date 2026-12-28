@@ -29,7 +29,7 @@ class ChangeUserRole
                 $this->ensureAnotherActiveAdmin->handle($user);
             }
 
-            $actor->lockWhileSignedIn();
+            $actor->lockWhileSignedIn($user);
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             Gate::forUser($actor)->authorize('changeRole', $user);
 
