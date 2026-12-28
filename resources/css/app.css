@@ -772,6 +772,10 @@
     padding: 0;
 }
 
+.fi-ta-cell:has(> .fi-ta-reorder-handle) {
+    padding-inline-start: 12px;
+}
+
 .fi-ta-text,
 .fi-ta-cell .fi-ta-actions {
     padding: 13px 16px;
