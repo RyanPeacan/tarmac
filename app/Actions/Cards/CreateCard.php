@@ -9,6 +9,7 @@ use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
 use App\Events\CardLanded;
+use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Project;
@@ -23,7 +24,7 @@ class CreateCard
         private RecordActivity $recordActivity,
     ) {}
 
-    public function handle(User $actor, BoardList $list, string $title, ?string $description = null, ?Project $project = null): Card
+    public function handle(User|Agent $actor, BoardList $list, string $title, ?string $description = null, ?Project $project = null): Card
     {
         return $this->board->run(function () use ($actor, $list, $title, $description, $project): Card {
             $project = $project?->fresh();

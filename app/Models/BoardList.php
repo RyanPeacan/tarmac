@@ -47,6 +47,14 @@ class BoardList extends Model
     }
 
     /**
+     * The top card that is free to start on.
+     */
+    public function nextCard(User|Agent $actor): ?Card
+    {
+        return $this->cards()->onBoard()->visibleTo($actor)->unclaimed()->unblocked()->ordered()->first();
+    }
+
+    /**
      * @param  Builder<$this>  $query
      */
     #[Scope]

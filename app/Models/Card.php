@@ -12,8 +12,11 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $list_id
@@ -21,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int $position
  * @property int $version
  * @property Carbon|null $archived_at
+ * @property int|null $claimed_by
+ * @property Carbon|null $claim_active_at
  * @property-read string $key
  * @property-read BoardList $list
  */
@@ -45,6 +50,8 @@ class Card extends Model
             'position' => 'integer',
             'version' => 'integer',
             'archived_at' => 'datetime',
+            'claimed_by' => 'integer',
+            'claim_active_at' => 'datetime',
         ];
     }
 
@@ -73,12 +80,64 @@ class Card extends Model
     }
 
     /**
+     * The agent that last claimed the card. Use isClaimed() to check that the claim still counts.
+     *
+     * @return BelongsTo<Agent, $this>
+     */
+    public function claimant(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class, 'claimed_by');
+    }
+
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * @return HasMany<ChecklistItem, $this>
+     */
+    public function checklistItems(): HasMany
+    {
+        return $this->hasMany(ChecklistItem::class);
+    }
+
+    /**
+     * @return HasMany<CardLink, $this>
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(CardLink::class);
+    }
+
+    /**
+     * @return BelongsToMany<Label, $this>
+     */
+    public function labels(): BelongsToMany
+    {
+        return $this->belongsToMany(Label::class);
+    }
+
+    /**
+     * Every card this one waits for or has waited for, including ones the reader may not see.
+     *
+     * @return BelongsToMany<Card, $this>
+     */
+    public function blockers(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'card_blockers', 'card_id', 'blocker_id');
+    }
+
+    /**
      * @param  Builder<$this>  $query
      */
     #[Scope]
-    protected function visibleTo(Builder $query, User $user): void
+    protected function visibleTo(Builder $query, User|Agent $actor): void
     {
-        $user->projectAccess()->restrict($query, 'cards.project_id');
+        $actor->projectAccess()->restrict($query, 'cards.project_id');
     }
 
     /**
@@ -92,6 +151,43 @@ class Card extends Model
         $query->whereNull('cards.deleted_at')
             ->whereNull('cards.archived_at')
             ->whereDoesntHave('project', fn (Builder $project) => $project->whereNotNull('archived_at'));
+    }
+
+    /**
+     * The same rule as isUnfinished().
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function unfinished(Builder $query): void
+    {
+        $query->onBoard()->whereRelation('list', 'is_finished', false);
+    }
+
+    /**
+     * The same rule as isBlocked().
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function unblocked(Builder $query): void
+    {
+        $query->whereNotIn('cards.id', DB::table('card_blockers')
+            ->select('card_id')
+            ->whereIn('blocker_id', self::query()->unfinished()->select('cards.id')));
+    }
+
+    /**
+     * The same rule as isClaimed().
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function unclaimed(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereNull('cards.claimed_by')
+            ->orWhere('cards.claim_active_at', '<=', self::claimsExpireBefore()));
     }
 
     /**
@@ -128,5 +224,33 @@ class Card extends Model
     public function isUnfinished(): bool
     {
         return $this->isOnBoard() && ! $this->list->is_finished;
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->blockers()->unfinished()->exists();
+    }
+
+    public function isClaimed(): bool
+    {
+        return $this->claimed_by !== null && $this->claim_active_at?->isAfter(self::claimsExpireBefore());
+    }
+
+    public function isClaimedBy(Agent $agent): bool
+    {
+        return $this->isClaimed() && $this->claimed_by === $agent->id;
+    }
+
+    /**
+     * Takes effect once the card is saved.
+     */
+    public function endClaim(): static
+    {
+        return $this->forceFill(['claimed_by' => null, 'claim_active_at' => null]);
+    }
+
+    private static function claimsExpireBefore(): Carbon
+    {
+        return now()->subMinutes(config()->integer('tarmac.claim_minutes'));
     }
 }

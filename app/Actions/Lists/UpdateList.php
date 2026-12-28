@@ -6,9 +6,9 @@ namespace App\Actions\Lists;
 
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
+use App\Actions\Cards\AnnounceFinishedCards;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
-use App\Events\CardFinished;
 use App\Models\BoardList;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +18,7 @@ class UpdateList
     public function __construct(
         private BoardTransaction $board,
         private RecordActivity $recordActivity,
+        private AnnounceFinishedCards $announceFinished,
     ) {}
 
     public function handle(User $actor, BoardList $list, string $name, Color $color, bool $isFinished): BoardList
@@ -42,9 +43,7 @@ class UpdateList
             ]);
 
             if ($list->wasChanged('is_finished') && $list->is_finished) {
-                foreach ($list->cards()->onBoard()->ordered()->get() as $card) {
-                    CardFinished::dispatch($card, $actor);
-                }
+                $this->announceFinished->handle($list->cards()->onBoard()->ordered()->get(), $actor);
             }
 
             return $list;

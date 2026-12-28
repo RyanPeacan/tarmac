@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events;
 
+use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
@@ -19,6 +20,6 @@ class CardFinished implements ShouldDispatchAfterCommit
 
     public function __construct(
         public readonly Card $card,
-        public readonly User $actor,
+        public readonly User|Agent $actor,
     ) {}
 }
