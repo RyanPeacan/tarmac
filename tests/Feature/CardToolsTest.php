@@ -484,6 +484,15 @@ describe('update_card', function () {
     });
 });
 
+it('takes a blank argument as not given', function () {
+    expect(toolAnswer($this->secret, 'list_cards', ['page' => '', 'per_page' => '', 'claimed_by' => '']))->cards->toHaveCount(1)->next_page->toBeNull()
+        ->and(toolAnswer($this->secret, 'get_card', ['card' => $this->card->key, 'comments_page' => '', 'activity_page' => ''])['card'])->comments->next_page->toBeNull()->not->toHaveKey('activity')
+        ->and(toolAnswer($this->secret, 'create_card', ['title' => 'New', 'list' => 'Ready', 'labels' => ''])['card']['labels'])->toBe([])
+        ->and(toolError($this->secret, 'update_card', ['card' => $this->card->key, 'labels' => '']))->toContain('Give at least one thing to change')
+        ->and(toolError($this->secret, 'update_card', ['card' => $this->card->key, 'title' => 'New', 'version' => '']))->toContain('give the "version"')
+        ->and(toolAnswer($this->secret, 'move_card', ['card' => $this->card->key, 'list' => 'Review', 'place' => '', 'before' => '', 'after' => ''])['card']['list']['name'])->toBe('Review');
+});
+
 describe('move_card', function () {
     it('puts a card where it is told', function () {
         [$first, $second] = Card::factory()->count(2)->for($this->review, 'list')->sequence(['title' => 'First'], ['title' => 'Second'])->create();

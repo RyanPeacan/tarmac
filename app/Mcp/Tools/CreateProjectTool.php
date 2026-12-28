@@ -55,6 +55,7 @@ class CreateProjectTool extends ChangeTool
     public function handle(Request $request, HandleOnce $handleOnce, CreateProject $createProject): Response|ResponseFactory
     {
         return $this->attempt($request, function (Agent|User $actor) use ($request, $handleOnce, $createProject): array {
+            $this->ignoreBlanks($request, 'color');
             $request->validate([
                 'name' => ['required', 'string', 'max:255'],
                 'color' => ['nullable', Rule::enum(Color::class)],

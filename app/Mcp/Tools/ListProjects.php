@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\InvalidRepoException;
+use App\Mcp\Concerns\IgnoresBlanks;
 use App\Mcp\Lookup;
 use App\Mcp\ProjectAnswers;
 use App\Models\Project;
@@ -27,6 +28,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class ListProjects extends Tool
 {
+    use IgnoresBlanks;
+
     private const int PROJECTS_PER_PAGE = 50;
 
     public function schema(JsonSchema $schema): array
@@ -41,6 +44,7 @@ class ListProjects extends Tool
 
     public function handle(Request $request, Lookup $lookup, ProjectAnswers $answers): Response|ResponseFactory
     {
+        $this->ignoreBlanks($request, 'page');
         $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'repo' => ['nullable', 'string', 'max:255'],

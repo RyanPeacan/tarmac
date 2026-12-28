@@ -6,6 +6,7 @@ namespace App\Mcp\Tools;
 
 use App\Actions\Requests\HandleOnce;
 use App\Mcp\Caller;
+use App\Mcp\Concerns\IgnoresBlanks;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\CardLink;
@@ -28,6 +29,8 @@ use Laravel\Mcp\Server\Tool;
  */
 abstract class ChangeTool extends Tool
 {
+    use IgnoresBlanks;
+
     public function __construct(protected Caller $caller) {}
 
     public function shouldRegister(): bool

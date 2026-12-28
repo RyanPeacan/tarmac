@@ -31,6 +31,7 @@ class UpdateComment
                 return $comment;
             }
 
+            $comment->via = $actor->via();
             $comment->save();
 
             $this->recordActivity->handle(ActivityEvent::CommentEdited, $comment->card, $actor, ['comment_id' => $comment->id]);

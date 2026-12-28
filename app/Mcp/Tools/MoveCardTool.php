@@ -42,6 +42,7 @@ class MoveCardTool extends CardChangeTool
     public function handle(Request $request, MoveCard $moveCard): Response|ResponseFactory
     {
         return $this->changeCard($request, function (Agent|User $actor, Card $card) use ($request, $moveCard): void {
+            $this->ignoreBlanks($request, 'list', 'place', 'before', 'after');
             $request->validate(['place' => ['nullable', Rule::in([CardPlace::Top->value, CardPlace::Bottom->value])]]);
             $given = array_values(array_filter(['place', 'before', 'after'], fn (string $argument): bool => $request->get($argument) !== null));
 

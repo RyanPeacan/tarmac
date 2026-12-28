@@ -51,6 +51,7 @@ class UpdateProjectTool extends ChangeTool
     public function handle(Request $request, UpdateProject $updateProject): Response|ResponseFactory
     {
         return $this->attempt($request, function (Agent|User $actor) use ($request, $updateProject): array {
+            $this->ignoreBlanks($request, 'color');
             $request->validate([
                 'name' => ['nullable', 'string', 'max:255'],
                 'color' => ['nullable', Rule::enum(Color::class)],

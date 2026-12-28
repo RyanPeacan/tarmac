@@ -47,6 +47,7 @@ class UpdateChecklistTool extends CardChangeTool
     public function handle(Request $request, HandleOnce $handleOnce, AddChecklistItem $addItem, UpdateChecklistItem $updateItem, RemoveChecklistItem $removeItem): Response|ResponseFactory
     {
         return $this->changeCard($request, function (Agent|User $actor, Card $card) use ($request, $handleOnce, $addItem, $updateItem, $removeItem): void {
+            $this->ignoreBlanks($request, 'add', 'edit', 'remove');
             $request->validate([
                 'add' => ['nullable', 'array', 'max:100'],
                 'add.*' => ['required', 'string', 'max:1000'],
@@ -71,7 +72,7 @@ class UpdateChecklistTool extends CardChangeTool
                         throw ValidationException::withMessages(['edit' => 'An item needs text. To take it away, use "remove".']);
                     }
 
-                    $updateItem->handle($actor, $item, $text, (bool) ($changes['is_done'] ?? $item->is_done));
+                    $updateItem->handle($actor, $item, $text, filled($changes['is_done'] ?? null) ? (bool) $changes['is_done'] : $item->is_done);
                 }
 
                 foreach ($remove as $id) {

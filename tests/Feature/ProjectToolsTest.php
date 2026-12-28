@@ -96,6 +96,12 @@ it('changes only what it is given', function () {
         ->and(toolError($this->secret, 'update_project', ['project' => 'Port', 'repo' => 'https://sam:secret@']))->toContain('Give the address of the repo')->not->toContain('secret');
 });
 
+it('takes a blank argument as not given', function () {
+    expect(toolAnswer($this->secret, 'create_project', ['name' => 'New', 'color' => '', 'repo' => ''])['project'])->color->toBe('blue')->repo->toBeNull()
+        ->and(toolAnswer($this->secret, 'update_project', ['project' => 'Harbor', 'name' => 'Port', 'color' => ' '])['project']['color'])->toBe('red')
+        ->and(toolAnswer($this->secret, 'list_projects', ['page' => '', 'search' => '', 'repo' => '', 'archived' => '']))->total->toBe(3)->next_page->toBeNull();
+});
+
 it('keeps remembered requests through the migration, both ways', function () {
     $migration = require database_path('migrations/2026_12_28_000004_remember_more_than_cards.php');
     $card = Card::factory()->create();

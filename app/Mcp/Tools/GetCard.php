@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Mcp\CardAnswers;
+use App\Mcp\Concerns\IgnoresBlanks;
 use App\Mcp\Lookup;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -24,6 +25,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class GetCard extends Tool
 {
+    use IgnoresBlanks;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -35,6 +38,7 @@ class GetCard extends Tool
 
     public function handle(Request $request, Lookup $lookup, CardAnswers $answers): ResponseFactory
     {
+        $this->ignoreBlanks($request, 'comments_page', 'activity_page');
         $request->validate([
             'comments_page' => ['nullable', 'integer', 'between:1,1000000'],
             'activity_page' => ['nullable', 'integer', 'between:1,1000000'],

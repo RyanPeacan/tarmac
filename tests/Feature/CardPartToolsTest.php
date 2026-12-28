@@ -9,6 +9,7 @@ use App\Actions\Cards\AddComment;
 use App\Actions\Cards\AddLink;
 use App\Actions\Cards\ClaimCard;
 use App\Actions\Cards\DeleteCard;
+use App\Actions\Cards\UpdateComment;
 use App\Enums\ActivityEvent;
 use App\Models\Activity;
 use App\Models\Agent;
@@ -92,9 +93,20 @@ describe('comments', function () {
         $persons = app(AddComment::class)->handle($this->person, $this->card, 'From the website');
         $agents = app(AddComment::class)->handle($this->builder->actingWith(ProjectAccess::everything()), $this->card, 'From an agent');
 
-        expect(toolAnswer($app, 'update_comment', ($this->on)(['comment' => $persons->id, 'text' => 'Edited']))['comment']['text'])->toBe('Edited')
+        expect(toolAnswer($app, 'update_comment', ($this->on)(['comment' => $persons->id, 'text' => 'Edited']))['comment'])->text->toBe('Edited')->by->toBe(['type' => 'person', 'name' => 'Sam', 'via' => 'Claude'])
             ->and(toolError($app, 'delete_comment', ($this->on)(['comment' => $agents->id])))->toContain('your own comments')
             ->and(toolAnswer($app, 'add_comment', ($this->on)(['text' => 'Hi']))['comment']['by'])->toBe(['type' => 'person', 'name' => 'Sam', 'via' => 'Claude']);
+    });
+
+    it('show through what the current text was written', function () {
+        ['access' => $app] = connectApp($this->person);
+        $comment = toolAnswer($app, 'add_comment', ($this->on)(['text' => 'From the app']))['comment'];
+        $via = fn (): ?string => toolAnswer($this->secret, 'get_card', ($this->on)())['card']['comments']['newest_first'][0]['by']['via'];
+
+        app(UpdateComment::class)->handle($this->person, Comment::find($comment['id']), 'From the app');
+        expect($via())->toBe('Claude');
+        app(UpdateComment::class)->handle($this->person, Comment::find($comment['id']), 'From the website');
+        expect($via())->toBeNull();
     });
 
     it('are refused on a card that is off the board', function () {
@@ -141,6 +153,14 @@ describe('update_checklist', function () {
         expect(($this->texts)())->toBe(['One' => true, '2' => false, 'Four' => false])
             ->and(array_column($answer['checklist'], 'text'))->toBe(['One', '2', 'Four'])
             ->and($answer['checklist'][0]['text_by']['name'])->toBe('Builder');
+    });
+
+    it('takes a blank argument as not given', function () {
+        toolAnswer($this->secret, 'update_checklist', ($this->on)(['edit' => [['id' => $this->items[0]['id'], 'is_done' => true]], 'add' => '', 'remove' => '']));
+        toolAnswer($this->secret, 'update_checklist', ($this->on)(['edit' => [['id' => $this->items[0]['id'], 'text' => 'Uno', 'is_done' => '']]]));
+
+        expect(($this->texts)())->toBe(['Uno' => true, 'Two' => false, 'Three' => false])
+            ->and(toolError($this->secret, 'update_checklist', ($this->on)(['add' => '', 'edit' => ' ', 'remove' => ''])))->toContain('Give at least one thing to change');
     });
 
     it('changes everything or nothing', function (array $arguments, string $complaint) {
