@@ -416,7 +416,7 @@ class ShowCard extends Page
     {
         return Action::make('addWatcher')
             ->modalHeading('Add a watcher')
-            ->modalDescription('The agent is woken when someone else comments on this card.')
+            ->modalDescription('The agent is woken when someone else comments on this card, if an admin has set up a webhook for it.')
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('Add watcher')
             ->schema([
@@ -425,11 +425,14 @@ class ShowCard extends Page
                     ->native()
                     ->required(),
             ])
-            ->action(fn (array $data, Action $action, WatchCard $watchCard) => $this->attemptIn($action, 'The watcher was not added', fn () => $watchCard->handle(
-                ArchivedCardResource::actor(),
-                $this->card(),
-                Agent::query()->findOrFail((int) $data['agent']),
-            )));
+            ->action(function (array $data, Action $action, WatchCard $watchCard): void {
+                $this->attemptIn($action, 'The watcher was not added', fn () => $watchCard->handle(
+                    ArchivedCardResource::actor(),
+                    $this->card(),
+                    Agent::query()->findOrFail((int) $data['agent']),
+                ));
+                $this->focus('card-add-watcher', 'card-watchers');
+            });
     }
 
     public function removeWatcher(UnwatchCard $unwatchCard, int $agentId): void

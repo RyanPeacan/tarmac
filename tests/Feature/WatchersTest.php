@@ -6,6 +6,7 @@ use App\Access\ProjectAccess;
 use App\Actions\Cards\AddComment;
 use App\Actions\Cards\ArchiveCard;
 use App\Actions\Cards\ClaimCard;
+use App\Actions\Cards\DeleteCard;
 use App\Actions\Cards\RestoreCard;
 use App\Actions\Cards\SendCardsAgain;
 use App\Actions\Cards\UnwatchCard;
@@ -335,6 +336,14 @@ describe('card text', function () {
         $this->card->comments()->delete();
 
         expect(($this->sent)()['data']['comment']['text'])->toBeNull();
+    });
+
+    it('stays out of deliveries for a card in the trash', function () {
+        ($this->include)(true);
+        commentBy($this->builder);
+        app(DeleteCard::class)->handle($this->user, $this->card);
+
+        expect(($this->sent)()['data'])->card->not->toHaveKey('title')->comment->not->toHaveKey('text');
     });
 
     it('sends only the title when a card lands', function () {

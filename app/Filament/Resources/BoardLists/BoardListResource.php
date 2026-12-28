@@ -155,7 +155,7 @@ class BoardListResource extends Resource
                 ->label('Send a webhook when someone comments on a card here')
                 ->helperText('Agents that watch a card are woken either way.')
                 ->live(),
-            Callout::make('Nothing is sent yet')
+            Callout::make('Nothing is sent for this list yet')
                 ->description(fn (): HtmlString => new TextWithLink('No working webhook covers this list.', 'Open Webhooks', WebhookResource::getUrl()))
                 ->warning()
                 ->visible(fn (Get $get, ?BoardList $record): bool => ($get('sends_landing_webhooks') || $get('sends_comment_webhooks')) && ! $record?->webhooks()->active()->exists()),

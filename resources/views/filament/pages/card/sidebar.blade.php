@@ -132,7 +132,7 @@
     </section>
 
     <section>
-        <h2 class="card-label">Watchers</h2>
+        <h2 id="card-watchers" class="card-label" tabindex="-1">Watchers</h2>
         <div class="card-labels">
             @foreach ($watchers as $watcher)
                 <span class="board-label" data-color="{{ $watcher->color->value }}" wire:key="watcher-{{ $watcher->id }}">

@@ -89,7 +89,7 @@ class WebhookResource extends Resource
                 TextColumn::make('name')
                     ->label('Webhook')
                     ->weight(FontWeight::SemiBold)
-                    ->description(fn (Webhook $record): string => $record->host())
+                    ->description(fn (Webhook $record): string => $record->host().($record->includes_text ? ' · with card text' : ''))
                     ->extraAttributes(['class' => 'has-mono-description'])
                     ->width('24%')
                     ->wrap()
@@ -179,7 +179,7 @@ class WebhookResource extends Resource
                 ->columns(2),
             CheckboxList::make('agents')
                 ->options(fn (): array => Agent::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->helperText('The agents this webhook wakes. It gets the comments on every card they watch.')
+                ->helperText('The agents this webhook wakes. It gets the comments on every card they watch in the projects below.')
                 ->visible(fn (): bool => Agent::query()->exists())
                 ->columns(2),
             ...ProjectLimitFields::make('Projects it is told about', 'Cards from other projects, and cards without one, are not sent.'),

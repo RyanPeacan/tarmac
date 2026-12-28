@@ -108,7 +108,7 @@ class WebhookDelivery extends Model
      */
     public function bodyToSend(): string
     {
-        if (! $this->webhook->includes_text || $this->card === null) {
+        if (! $this->webhook->includes_text || $this->card === null || $this->card->trashed()) {
             return $this->body;
         }
 

@@ -100,9 +100,7 @@ class ListDeliveries extends ManageRelatedRecords
                     ->link()
                     ->color('gray')
                     ->modalHeading('What was sent')
-                    ->modalDescription(fn (WebhookDelivery $record): string => $record->webhook->includes_text && $record->card !== null
-                        ? 'The text of the card is added when it is sent, and not kept here.'
-                        : 'Agents read the card itself over MCP.')
+                    ->modalDescription('Agents read the card itself over MCP. Card text is never kept here, even when the webhook includes it.')
                     ->modalWidth(Width::TwoExtraLarge)
                     ->modalContent(fn (WebhookDelivery $record): HtmlString => new HtmlString('<pre class="code-block" tabindex="0">'.e(self::readable($record->body)).'</pre>'))
                     ->modalSubmitAction(false)

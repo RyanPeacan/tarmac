@@ -286,6 +286,7 @@ it('includes card text only when an admin turns it on', function () {
 
     $edit = TestAction::make('edit')->table($webhook);
     livewire(ListWebhooks::class)->callAction($edit, ['includes_text' => true])->assertHasNoFormErrors();
+    livewire(ListWebhooks::class)->assertSee('with card text');
     expect($webhook->fresh()->includes_text)->toBeTrue()
         ->and(Activity::latest('id')->first()->detail())->toContain('With card text');
 
