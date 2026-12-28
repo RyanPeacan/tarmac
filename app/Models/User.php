@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Access\ProjectAccess;
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Enums\Role;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -26,6 +28,7 @@ use Illuminate\Support\Str;
  * @property Role $role
  * @property UserStatus $status
  * @property int $session_version
+ * @property bool $has_project_limits
  * @property Carbon|null $invite_expires_at
  * @property array<string>|null $app_authentication_recovery_codes
  */
@@ -37,6 +40,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use HasFactory, Notifiable;
 
     protected $attributes = [
+        'has_project_limits' => false,
         'session_version' => 1,
     ];
 
@@ -50,6 +54,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'password' => 'hashed',
             'role' => Role::class,
             'status' => UserStatus::class,
+            'has_project_limits' => 'boolean',
             'invite_expires_at' => 'datetime',
             'app_authentication_secret' => 'encrypted',
             'app_authentication_recovery_codes' => 'encrypted:array',
@@ -73,6 +78,29 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function isAdmin(): bool
     {
         return $this->isActive() && $this->role === Role::Admin;
+    }
+
+    /**
+     * The projects this person is limited to. Use projectAccess() to check what they can see.
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function limitedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class);
+    }
+
+    public function projectAccess(): ProjectAccess
+    {
+        if (! $this->isActive()) {
+            return ProjectAccess::only([]);
+        }
+
+        if ($this->isAdmin() || ! $this->has_project_limits) {
+            return ProjectAccess::everything();
+        }
+
+        return ProjectAccess::only($this->limitedProjects()->pluck('projects.id')->all());
     }
 
     public function loginRateLimitKey(): string
