@@ -21,4 +21,9 @@ trait RunsActions
         // Filament prints titles as HTML, and people choose the names in them.
         Notification::make()->title(e($title))->success()->send();
     }
+
+    public static function notifyProblem(string $title, string $body): void
+    {
+        Notification::make()->title(e($title))->body(e($body))->danger()->send();
+    }
 }

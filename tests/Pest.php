@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Actions\Users\SetProjectLimits;
 use App\Models\BoardList;
+use App\Models\Project;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concurrency\MoveRandomCards;
@@ -23,4 +26,12 @@ function cardOrder(BoardList $list): array
 function tiedPositions(): int
 {
     return MoveRandomCards::ties();
+}
+
+function limitedTo(Project ...$projects): User
+{
+    $user = User::factory()->create();
+    app(SetProjectLimits::class)->handle(User::factory()->admin()->create(), $user, array_column($projects, 'id'));
+
+    return $user->fresh();
 }
