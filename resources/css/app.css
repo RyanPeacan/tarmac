@@ -57,6 +57,8 @@
     --gray-900: #1f1d1a;
     --gray-950: #1f1d1a;
 
+    --primary-50: #faf8f3;
+    --primary-100: #ebe6da;
     --primary-400: #38332d;
     --primary-500: #23201c;
     --primary-600: #23201c;
@@ -664,7 +666,6 @@
     border-bottom: 1px solid var(--border-soft);
 
     & > .fi-ta-filters-above-content-ctn {
-        flex: 0 1 auto;
         padding: 0;
         border: 0;
     }
@@ -980,7 +981,9 @@
 
     .fi-header .fi-btn,
     .fi-ta-search-field,
-    .fi-ta-header-toolbar > * {
+    .fi-ta-header-toolbar > *,
+    .fi-ta-header-ctn > *,
+    .fi-ta-filters .fi-grid > * {
         width: 100%;
     }
 
