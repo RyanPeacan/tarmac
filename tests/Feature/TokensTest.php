@@ -126,11 +126,11 @@ it('asks for the password before creating, changing or replacing a token', funct
     expect(McpClient::sole())->name->toBe('Builder CI')->token->id->toBe($client->token->id);
 });
 
-it('never fills in a token from a link', function () {
+it('never opens the token dialog from a link', function () {
     $context = ['action' => 'secret', 'actionArguments' => ['secret' => 'tarmac_agent_planted'], 'tableSearch' => ''];
 
-    Livewire::withQueryParams($context)->test(ListTokens::class)->call('mountAction', 'secret', ['secret' => 'tarmac_agent_planted'])
-        ->assertSchemaStateSet(['secret' => null]);
+    $page = Livewire::withQueryParams($context)->test(ListTokens::class)->call('mountAction', 'secret', ['secret' => 'tarmac_agent_planted']);
+    expect($page->get('mountedActions'))->toBe([]);
 });
 
 it('says why there is nothing to choose or show', function () {

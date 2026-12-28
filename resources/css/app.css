@@ -789,7 +789,8 @@
 .fi-ta-table > tbody,
 .fi-ta-text.fi-wrapped,
 .fi-ta-text .fi-ta-text-item,
-.fi-ta-text :is(.fi-badge, .fi-badge-label) {
+.fi-ta-text.fi-wrapped :is(.fi-badge, .fi-badge-label),
+[data-color] :is(.fi-badge, .fi-badge-label) {
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -798,6 +799,13 @@
 @media (width >= 640px) {
     .fi-ta-table > tbody .fi-ta-text {
         min-width: 7.5rem;
+    }
+}
+
+@media (640px <= width < 768px) {
+    .fi-ta-text,
+    .fi-ta-cell .fi-ta-actions {
+        padding-inline: 12px;
     }
 }
 
@@ -830,6 +838,9 @@
 .has-mono-description .fi-ta-text-description {
     font-family: var(--font-mono);
     font-size: 12px;
+}
+
+.has-mono-description:not(.fi-wrapped) .fi-ta-text-description {
     white-space: nowrap;
 }
 

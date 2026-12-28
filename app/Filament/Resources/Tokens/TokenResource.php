@@ -85,6 +85,7 @@ class TokenResource extends Resource
                 TextColumn::make('last_used')
                     ->state(fn (McpClient $record): string => Str::ucfirst($record->token?->last_used_at?->diffForHumans() ?? 'Never'))
                     ->description(fn (McpClient $record): ?string => $record->token?->last_used_ip)
+                    ->wrap()
                     ->extraAttributes(['class' => 'has-mono-description']),
                 TextColumn::make('expiry')
                     ->state(self::expiry(...))

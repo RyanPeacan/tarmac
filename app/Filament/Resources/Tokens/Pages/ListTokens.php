@@ -93,6 +93,11 @@ class ListTokens extends ListRecords
             ->modalWidth(Width::TwoExtraLarge)
             ->closeModalByClickingAway(false)
             ->closeModalByEscaping(false)
+            ->beforeFormFilled(function (Action $action): void {
+                if ($this->newSecret === null) {
+                    $action->cancel();
+                }
+            })
             ->fillForm(fn (): array => [
                 'secret' => $this->newSecret,
                 'address' => url('/mcp'),
