@@ -46,7 +46,7 @@ it('keeps members away from the screen and its actions', function () {
 
 it('is only there while the server is on', function () {
     get('/tokens')->assertOk()->assertSee('/tokens/admin');
-    get('/tokens/admin')->assertOk()->assertSee('No admin tokens yet');
+    get('/tokens/admin')->assertOk()->assertSee('Admin tokens')->assertSee('No admin tokens yet');
 
     config(['tarmac.admin_mcp' => false]);
     get('/tokens')->assertOk()->assertDontSee('/tokens/admin');

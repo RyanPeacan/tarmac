@@ -21,6 +21,8 @@ class ListAdminTokens extends ListRecords
 
     protected static string $resource = AdminTokenResource::class;
 
+    protected static ?string $title = 'Admin tokens';
+
     protected ?string $subheading = 'What trusted agents use to manage members, lists and webhooks. Every call is in the activity.';
 
     protected function getHeaderActions(): array
