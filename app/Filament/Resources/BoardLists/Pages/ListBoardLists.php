@@ -40,7 +40,7 @@ class ListBoardLists extends ListRecords
                 ->modalSubmitActionLabel('Create list')
                 ->schema(BoardListResource::fields())
                 ->action(function (array $data, CreateList $createList): void {
-                    $createList->handle(BoardListResource::actor(), $data['name'], $data['color'], $data['is_finished']);
+                    $createList->handle(BoardListResource::actor(), ...BoardListResource::arguments($data));
                     BoardListResource::notifyDone('List created');
                 }),
         ];

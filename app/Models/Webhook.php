@@ -6,17 +6,26 @@ namespace App\Models;
 
 use App\Access\ProjectAccess;
 use Database\Factories\WebhookFactory;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * @property string $address
  * @property string $secret
  * @property bool $has_project_limits
+ * @property int $failures How many deliveries in a row failed for good.
+ * @property Carbon|null $paused_at
+ * @property string|null $pause_reason Null when an admin paused it.
+ * @property-read WebhookDelivery|null $latestDelivery
  */
 #[Fillable(['name', 'address', 'has_project_limits'])]
 #[Hidden(['address', 'secret'])]
@@ -34,6 +43,8 @@ class Webhook extends Model
             'address' => 'encrypted',
             'secret' => 'encrypted',
             'has_project_limits' => 'boolean',
+            'failures' => 'integer',
+            'paused_at' => 'datetime',
         ];
     }
 
@@ -73,6 +84,40 @@ class Webhook extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(WebhookDelivery::class);
+    }
+
+    /**
+     * @return HasOne<WebhookDelivery, $this>
+     */
+    public function latestDelivery(): HasOne
+    {
+        return $this->deliveries()->one()->latestOfMany();
+    }
+
+    /**
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->whereNull('paused_at');
+    }
+
+    /**
+     * The part of the address that is safe to show. The rest often holds a secret.
+     */
+    public function host(): string
+    {
+        try {
+            return (string) parse_url($this->address, PHP_URL_HOST);
+        } catch (DecryptException) {
+            return 'Unreadable. Delete it and make a new one.';
+        }
+    }
+
+    public function isPaused(): bool
+    {
+        return $this->paused_at !== null;
     }
 
     public function projectAccess(): ProjectAccess

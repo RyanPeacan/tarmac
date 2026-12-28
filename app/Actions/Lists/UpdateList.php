@@ -22,11 +22,12 @@ class UpdateList
     ) {}
 
     /**
-     * @param  bool|null  $sendsLandingWebhooks  Null leaves it as it is.
+     * @param  bool|null  $sendsLandingWebhooks  Null leaves it and $resendMinutes as they are.
+     * @param  int|null  $resendMinutes  Null means never.
      */
-    public function handle(User $actor, BoardList $list, string $name, Color $color, bool $isFinished, ?bool $sendsLandingWebhooks = null): BoardList
+    public function handle(User $actor, BoardList $list, string $name, Color $color, bool $isFinished, ?bool $sendsLandingWebhooks = null, ?int $resendMinutes = null): BoardList
     {
-        return $this->board->run(function () use ($actor, $list, $name, $color, $isFinished, $sendsLandingWebhooks): BoardList {
+        return $this->board->run(function () use ($actor, $list, $name, $color, $isFinished, $sendsLandingWebhooks, $resendMinutes): BoardList {
             $list = BoardList::query()->findOrFail($list->id);
             Gate::forUser($actor)->authorize('update', $list);
 
@@ -34,8 +35,11 @@ class UpdateList
                 'name' => $name,
                 'color' => $color,
                 'is_finished' => $isFinished,
-                'sends_landing_webhooks' => $sendsLandingWebhooks ?? $list->sends_landing_webhooks,
             ]);
+
+            if ($sendsLandingWebhooks !== null) {
+                $list->fill(['sends_landing_webhooks' => $sendsLandingWebhooks, 'resend_minutes' => $resendMinutes]);
+            }
 
             if ($list->isClean()) {
                 return $list;

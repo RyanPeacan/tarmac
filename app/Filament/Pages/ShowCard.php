@@ -19,6 +19,7 @@ use App\Actions\Cards\RemoveBlocker;
 use App\Actions\Cards\RemoveChecklistItem;
 use App\Actions\Cards\RemoveLink;
 use App\Actions\Cards\RestoreCard;
+use App\Actions\Cards\ResumeCardWebhooks;
 use App\Actions\Cards\SetCardLabels;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
@@ -241,6 +242,12 @@ class ShowCard extends Page
     {
         $this->attempt('The card was not released', fn () => $releaseCard->handle(ArchivedCardResource::actor(), $this->card()));
         $this->focus('card-list');
+    }
+
+    public function resumeWebhooks(ResumeCardWebhooks $resumeWebhooks): void
+    {
+        $this->attempt('The webhooks were not resumed', fn () => $resumeWebhooks->handle(ArchivedCardResource::actor(), $this->card()));
+        $this->focus('card-edit');
     }
 
     public function archive(ArchiveCard $archiveCard): void
@@ -603,6 +610,7 @@ class ShowCard extends Page
             'actor' => ArchivedCardResource::actor(),
             'canComment' => Gate::allows('comment', $card),
             'canRestore' => Gate::allows('restore', $card),
+            'canResumeWebhooks' => Gate::allows('resumeWebhooks', $card),
             'canDelete' => Gate::allows('delete', $card),
             'offBoard' => $card->isOnBoard() ? null : $this->lastEvent($card, $card->trashed() ? ActivityEvent::CardDeleted : ActivityEvent::CardArchived),
             'claimedAt' => $card->isClaimed() ? $this->lastEvent($card, ActivityEvent::CardClaimed)?->created_at : null,

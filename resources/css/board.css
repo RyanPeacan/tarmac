@@ -434,7 +434,7 @@
         }
     }
 
-    &:is(.is-claimed, .is-blocked) {
+    &:is(.is-claimed, .is-blocked, .is-paused) {
         padding-inline-start: 13px;
         background: var(--bg-elevated);
         border-color: var(--border-card);
@@ -446,7 +446,7 @@
         }
     }
 
-    &.is-blocked {
+    &:is(.is-blocked, .is-paused) {
         border-inline-start-color: var(--sig-danger);
     }
 
@@ -535,7 +535,8 @@
     overflow-wrap: anywhere;
 }
 
-.board-card-blocked {
+.board-card-blocked,
+.board-card-paused {
     display: flex;
     gap: 8px;
     padding: 8px 10px;

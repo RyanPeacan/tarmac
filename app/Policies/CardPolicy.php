@@ -83,6 +83,11 @@ class CardPolicy
         return $this->unlessHeldByAnother($actor, $card, $this->view($actor, $card) && ! $card->trashed());
     }
 
+    public function resumeWebhooks(User $actor, Card $card): bool
+    {
+        return $actor->isAdmin();
+    }
+
     public function forceDelete(User $actor, Card $card): bool
     {
         return $actor->isAdmin() && $card->trashed();

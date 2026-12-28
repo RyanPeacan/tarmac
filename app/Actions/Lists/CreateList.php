@@ -19,9 +19,12 @@ class CreateList
         private RecordActivity $recordActivity,
     ) {}
 
-    public function handle(User $actor, string $name, Color $color, bool $isFinished = false, bool $sendsLandingWebhooks = false): BoardList
+    /**
+     * @param  int|null  $resendMinutes  Null means never.
+     */
+    public function handle(User $actor, string $name, Color $color, bool $isFinished = false, bool $sendsLandingWebhooks = false, ?int $resendMinutes = null): BoardList
     {
-        return $this->board->run(function () use ($actor, $name, $color, $isFinished, $sendsLandingWebhooks): BoardList {
+        return $this->board->run(function () use ($actor, $name, $color, $isFinished, $sendsLandingWebhooks, $resendMinutes): BoardList {
             Gate::forUser($actor)->authorize('create', BoardList::class);
 
             $list = BoardList::create([
@@ -29,6 +32,7 @@ class CreateList
                 'color' => $color,
                 'is_finished' => $isFinished,
                 'sends_landing_webhooks' => $sendsLandingWebhooks,
+                'resend_minutes' => $resendMinutes,
                 'position' => (int) BoardList::query()->max('position') + 1,
             ]);
 

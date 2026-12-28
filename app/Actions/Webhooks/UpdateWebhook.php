@@ -45,7 +45,7 @@ class UpdateWebhook
 
             // After APP_KEY is replaced, setting even the same address counts as a change.
             if ($webhook->address !== $address) {
-                $webhook->fill(['address' => $address])->replaceSecret();
+                $webhook->fill(['address' => $address])->forceFill(['failures' => 0])->replaceSecret();
             }
 
             $webhook->save();

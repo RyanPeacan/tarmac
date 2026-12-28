@@ -74,6 +74,7 @@ class Activity extends Model
                 $value('agents'),
                 $this->properties['projects'] ?? 'All projects',
             ])),
+            ActivityEvent::WebhookPaused => $value('reason'),
             ActivityEvent::CardEdited => Str::ucfirst($value('changed')),
             ActivityEvent::CardLabelsChanged => implode('; ', array_filter([
                 $value('added') === '' ? null : "Added {$value('added')}",
@@ -84,7 +85,7 @@ class Activity extends Model
             ActivityEvent::LabelEdited,
             ActivityEvent::ListEdited,
             ActivityEvent::ProjectEdited => $value('previous_name') === $this->subject_name
-                ? Str::ucfirst($value('changed'))
+                ? Str::ucfirst(str_replace('_', ' ', $value('changed')))
                 : "Was {$value('previous_name')}",
             ActivityEvent::ListsReordered => $value('order'),
             ActivityEvent::UserInvited => "{$value('email')}, {$value('role')}",

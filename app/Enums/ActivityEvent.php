@@ -27,6 +27,8 @@ enum ActivityEvent: string implements HasLabel
     case CardReleased = 'card.released';
     case CardReordered = 'card.reordered';
     case CardRestored = 'card.restored';
+    case CardWebhooksPaused = 'card.webhooks_paused';
+    case CardWebhooksResumed = 'card.webhooks_resumed';
     case ChecklistItemAdded = 'card.checklist_item_added';
     case ChecklistItemEdited = 'card.checklist_item_edited';
     case ChecklistItemRemoved = 'card.checklist_item_removed';
@@ -71,6 +73,8 @@ enum ActivityEvent: string implements HasLabel
     case WebhookCreated = 'webhook.created';
     case WebhookDeleted = 'webhook.deleted';
     case WebhookEdited = 'webhook.edited';
+    case WebhookPaused = 'webhook.paused';
+    case WebhookResumed = 'webhook.resumed';
 
     public function getLabel(): string
     {
@@ -93,6 +97,8 @@ enum ActivityEvent: string implements HasLabel
             self::CardReleased => 'Released card',
             self::CardReordered => 'Changed card order',
             self::CardRestored => 'Restored card',
+            self::CardWebhooksPaused => 'Paused webhooks for card',
+            self::CardWebhooksResumed => 'Resumed webhooks for card',
             self::ChecklistItemAdded => 'Added a checklist item',
             self::ChecklistItemEdited => 'Changed a checklist item',
             self::ChecklistItemRemoved => 'Removed a checklist item',
@@ -137,6 +143,8 @@ enum ActivityEvent: string implements HasLabel
             self::WebhookCreated => 'Created webhook',
             self::WebhookDeleted => 'Deleted webhook',
             self::WebhookEdited => 'Edited webhook',
+            self::WebhookPaused => 'Paused webhook',
+            self::WebhookResumed => 'Resumed webhook',
         };
     }
 

@@ -13,7 +13,7 @@
     wire:sort:item="{{ $card->id }}"
     data-card="{{ $card->id }}"
     data-key="{{ $card->key }}"
-    @class(['board-card', 'is-claimed' => $isClaimed, 'is-blocked' => $blockerNames->isNotEmpty(), 'is-finished' => $list->is_finished])
+    @class(['board-card', 'is-claimed' => $isClaimed, 'is-blocked' => $blockerNames->isNotEmpty(), 'is-paused' => $card->webhooks_paused_at !== null, 'is-finished' => $list->is_finished])
 >
     @if ($isClaimed)
         <p class="board-card-agent">
@@ -42,6 +42,13 @@
         <p class="board-card-blocked">
             <x-board-icon name="blocked" />
             <span>Blocked by <strong>{{ $blockerNames->join(', ', ' and ') }}</strong></span>
+        </p>
+    @endif
+
+    @if ($card->webhooks_paused_at !== null)
+        <p class="board-card-paused">
+            <x-board-icon name="bell-off" />
+            <span>Webhooks are paused after too many deliveries</span>
         </p>
     @endif
 
