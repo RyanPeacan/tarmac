@@ -785,8 +785,15 @@
 }
 
 /* Long names break, but not into columns of single letters. */
-.fi-ta-table > tbody .fi-ta-text {
-    min-width: 7.5rem;
+@media (width >= 640px) {
+    .fi-ta-table > tbody .fi-ta-text {
+        min-width: 7.5rem;
+    }
+}
+
+.fi-ta-table > tbody .fi-ta-cell-label {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .fi-ta-text-item {

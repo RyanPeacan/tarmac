@@ -53,6 +53,13 @@ it('explains a wrong repo in the form', function () {
     expect(Project::count())->toBe(0);
 });
 
+it('says how long ago a project was archived, not a date in another time zone', function () {
+    Project::factory()->create(['archived_at' => now()->subHours(3)]);
+    actingAs(User::factory()->create());
+
+    livewire(ListProjects::class)->assertSee('Archived 3 hours ago');
+});
+
 it('archives and restores a project', function () {
     actingAs(User::factory()->create());
     $project = Project::factory()->create(['name' => '<b>Harbor</b>']);

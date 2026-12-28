@@ -52,7 +52,7 @@ class ProjectResource extends Resource
                     ->weight(FontWeight::SemiBold)
                     ->description(fn (Project $record): ?string => $record->archived_at === null
                         ? null
-                        : 'Archived '.$record->archived_at->toFormattedDateString())
+                        : 'Archived '.$record->archived_at->diffForHumans())
                     ->extraAttributes(fn (Project $record): array => ['class' => 'has-dot', 'data-color' => $record->color->value])
                     ->searchable()
                     ->sortable(),
