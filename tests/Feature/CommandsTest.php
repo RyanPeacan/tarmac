@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\ActivityEvent;
 use App\Models\Activity;
+use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\Label;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
@@ -129,10 +131,25 @@ it('adds demo data on a local site only', function () {
     expect(BoardList::count())->toBe(0);
 
     app()->detectEnvironment(fn (): string => 'local');
+    Agent::factory()->create(['name' => 'builder']);
+    Label::factory()->create(['name' => 'Bug']);
     $this->seed(DatabaseSeeder::class);
 
-    expect(BoardList::count())->toBe(5)->and(Card::count())->toBe(8);
+    expect(BoardList::count())->toBe(5)
+        ->and(Card::count())->toBe(11)
+        ->and(Card::query()->claimed()->count())->toBe(2)
+        ->and(Card::query()->unblocked()->count())->toBe(10)
+        ->and(Agent::query()->orderBy('name')->pluck('name')->all())->toEqualCanonicalizing(['builder', 'Reviewer'])
+        ->and(Label::query()->orderBy('id')->pluck('name')->all())->toBe(['Bug', 'research', 'feature', 'docs']);
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
+});
+
+it('adds no demo data without the starting lists', function () {
+    app()->detectEnvironment(fn (): string => 'local');
+    BoardList::factory()->create(['name' => 'Ideas']);
+
+    expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class, 'the lists that Tarmac starts with')
+        ->and(Card::count())->toBe(0);
 });
 
 it('cleans up the trash every day', function () {

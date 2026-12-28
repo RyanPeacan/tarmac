@@ -62,6 +62,7 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - Settings live in `config/tarmac.php` with sensible defaults, and `.env.example` explains each one.
 - Say "card", never "task", in code and tool names.
 - T3 Code and OpenBot are optional. Their details belong in `docs/integrations/`, not in the core code.
+- `CHANGELOG.md` has the version of a release, and `#[Version]` on both MCP servers says the same. `tests/Feature/ReleaseTest.php` checks that, and the relative links in the root's and `docs/`'s Markdown files.
 - Tracked files hold no personal, client or server details. Examples use `example.com`.
 - The approved design is in `docs/design/`. The theme is `resources/css/app.css`, with every colour in `tokens.css` for light and dark. Run `npm run build` after changing it.
 - Pages that show the board or a card refresh themselves every 10 seconds, with `resources/js/refresh.js`. A refresh must never replace text someone is typing.

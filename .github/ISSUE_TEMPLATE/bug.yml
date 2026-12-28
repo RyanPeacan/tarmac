@@ -1,0 +1,34 @@
+name: Bug
+description: Something doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Leave out tokens, webhook addresses, email addresses and private card text. Issues are public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open a card
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The output of "git describe --tags --always" in Tarmac's folder.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup
+      description: The database (MySQL or SQLite), the browser or agent, and the checks that "php artisan tarmac:doctor" calls a PROBLEM if it's on a server. Remove domains, IP addresses, usernames and anything from .env first.

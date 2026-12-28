@@ -52,7 +52,7 @@ GRANT ALL ON tarmac.* TO 'tarmac'@'127.0.0.1';
 
 ```bash
 sudo -iu tarmac
-git clone <address of this repo> app
+git clone https://github.com/RyanPeacan/tarmac.git app
 cd app
 cp .env.example .env
 chmod 600 .env

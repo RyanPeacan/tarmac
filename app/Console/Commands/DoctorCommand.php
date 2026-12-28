@@ -204,10 +204,25 @@ class DoctorCommand extends Command
                 $transport->stop();
             }
         } catch (Throwable $exception) {
-            return "Can't connect to the email service. Check the MAIL_* settings in .env. {$exception->getMessage()}";
+            return rtrim("Can't connect to the email service. Check the MAIL_* settings in .env. {$this->withoutMailLogin($exception->getMessage())}");
         }
 
         return null;
+    }
+
+    /**
+     * Some email services use a secret token as the username, and people share what this command says.
+     */
+    private function withoutMailLogin(string $message): string
+    {
+        $mailer = config('mail.mailers.'.config()->string('mail.default'));
+
+        // A mistyped MAIL_URL can put the login anywhere in the message.
+        if (filled($mailer['url'] ?? null)) {
+            return '';
+        }
+
+        return str_replace(array_filter([$mailer['password'] ?? null, $mailer['username'] ?? null]), '[hidden]', $message);
     }
 
     private function storage(FileStore $files): ?string
