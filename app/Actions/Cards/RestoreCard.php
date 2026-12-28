@@ -8,7 +8,6 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
-use App\Events\CardLanded;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
@@ -20,6 +19,7 @@ class RestoreCard
         private BoardTransaction $board,
         private CardPositions $positions,
         private RecordActivity $recordActivity,
+        private AnnounceLandedCard $announceLanded,
     ) {}
 
     /**
@@ -38,7 +38,7 @@ class RestoreCard
             ])->save();
 
             $this->recordActivity->handle(ActivityEvent::CardRestored, $card, $actor, ['list' => $card->list->name]);
-            CardLanded::dispatch($card, $card->list, LandingReason::Restored, $actor);
+            $this->announceLanded->handle($card, $card->list, LandingReason::Restored, $actor);
 
             return $card;
         });

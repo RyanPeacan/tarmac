@@ -68,6 +68,9 @@ enum ActivityEvent: string implements HasLabel
     case TwoFactorReset = 'user.two_factor_reset';
     case RecoveryCodesReplaced = 'user.recovery_codes_replaced';
     case RecoveryCodeUsed = 'user.recovery_code_used';
+    case WebhookCreated = 'webhook.created';
+    case WebhookDeleted = 'webhook.deleted';
+    case WebhookEdited = 'webhook.edited';
 
     public function getLabel(): string
     {
@@ -131,6 +134,9 @@ enum ActivityEvent: string implements HasLabel
             self::TwoFactorReset => 'Reset two-factor login',
             self::RecoveryCodesReplaced => 'Replaced recovery codes',
             self::RecoveryCodeUsed => 'Used a recovery code',
+            self::WebhookCreated => 'Created webhook',
+            self::WebhookDeleted => 'Deleted webhook',
+            self::WebhookEdited => 'Edited webhook',
         };
     }
 
@@ -145,6 +151,7 @@ enum ActivityEvent: string implements HasLabel
                 'label' => ActivityKind::Labels,
                 'list' => ActivityKind::Lists,
                 'project' => ActivityKind::Projects,
+                'webhook' => ActivityKind::Webhooks,
                 default => ActivityKind::Users,
             },
         };

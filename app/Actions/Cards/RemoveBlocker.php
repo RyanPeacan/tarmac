@@ -8,7 +8,6 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Enums\LandingReason;
-use App\Events\CardLanded;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
@@ -19,6 +18,7 @@ class RemoveBlocker
     public function __construct(
         private BoardTransaction $board,
         private RecordActivity $recordActivity,
+        private AnnounceLandedCard $announceLanded,
     ) {}
 
     public function handle(User|Agent $actor, Card $card, Card $blocker): void
@@ -38,7 +38,7 @@ class RemoveBlocker
             $this->recordActivity->handle(ActivityEvent::BlockerRemoved, $card, $actor, ['blocker' => $blocker->key]);
 
             if ($wasBlocked && ! $card->isBlocked()) {
-                CardLanded::dispatch($card, $card->list, LandingReason::Unblocked, $actor);
+                $this->announceLanded->handle($card, $card->list, LandingReason::Unblocked, $actor);
             }
         });
     }

@@ -6,7 +6,6 @@ namespace App\Actions\Cards;
 
 use App\Enums\LandingReason;
 use App\Events\CardFinished;
-use App\Events\CardLanded;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
@@ -15,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 class AnnounceFinishedCards
 {
+    public function __construct(private AnnounceLandedCard $announceLanded) {}
+
     /**
      * Also lands the cards that were only waiting for these. Call it inside a
      * BoardTransaction, once, after every change is saved.
@@ -39,7 +40,7 @@ class AnnounceFinishedCards
             ->get();
 
         foreach ($freed as $card) {
-            CardLanded::dispatch($card, $card->list, LandingReason::Unblocked, $actor);
+            $this->announceLanded->handle($card, $card->list, LandingReason::Unblocked, $actor);
         }
     }
 }

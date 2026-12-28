@@ -20,6 +20,7 @@ use App\Models\Label;
 use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\Webhook;
 use App\Notifications\ResetPasswordNotification;
 use Carbon\CarbonInterval;
 use Filament\Auth\Notifications\ResetPassword;
@@ -70,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
             'project' => Project::class,
             'token' => McpClient::class,
             'user' => User::class,
+            'webhook' => Webhook::class,
         ]);
 
         Password::defaults(fn (): Password => Password::min(12));

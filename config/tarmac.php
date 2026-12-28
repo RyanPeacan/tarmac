@@ -23,6 +23,13 @@ return [
     'mcp_calls_per_minute' => max(1, (int) env('TARMAC_MCP_CALLS_PER_MINUTE') ?: 120),
 
     /*
+    | Whether webhooks can go to private and local network addresses. Anyone who can
+    | set up a webhook could then make this server call others on its network.
+    */
+
+    'allow_private_webhooks' => filter_var(env('TARMAC_ALLOW_PRIVATE_WEBHOOKS'), FILTER_VALIDATE_BOOL),
+
+    /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated
     | by commas. Their X-Forwarded-* headers are believed; nobody else's are.
     */

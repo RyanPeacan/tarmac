@@ -18,9 +18,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Color $color
  * @property int $position
  * @property bool $is_finished
+ * @property bool $sends_landing_webhooks
  */
 #[Table('lists')]
-#[Fillable(['name', 'color', 'is_finished', 'position'])]
+#[Fillable(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'position'])]
 class BoardList extends Model
 {
     /** @use HasFactory<BoardListFactory> */
@@ -35,6 +36,7 @@ class BoardList extends Model
             'color' => Color::class,
             'position' => 'integer',
             'is_finished' => 'boolean',
+            'sends_landing_webhooks' => 'boolean',
         ];
     }
 
