@@ -19,11 +19,13 @@ use App\Models\ProjectLink;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -140,7 +142,7 @@ class ProjectResource extends Resource
 
         $choices = $projects->mapWithKeys(fn (Project $project): array => [$project->id => $names[$project->name] === 1
             ? $project->name
-            : "{$project->name} (".($project->repo ?? self::describeMachines($project) ?? "ID {$project->id}").')'])->all();
+            : "{$project->name} (".implode(', ', array_filter([$project->repo ?? self::describeMachines($project), "ID {$project->id}"])).')'])->all();
 
         return $choices + [self::REMOVE_LINK => 'Remove this link'];
     }
@@ -152,13 +154,14 @@ class ProjectResource extends Resource
 
         return Section::make('The same project in other apps')
             ->description('Move a link to another project, or remove it. A sync leaves a moved link where it is, and adds a removed one again if the app still has the project.')
-            ->visible($links->isNotEmpty())
+            ->visible(fn (Get $get): bool => filled($get('links')))
             ->extraAttributes(['class' => 'project-links'])
             ->schema(array_values($links->map(fn (ProjectLink $link): Select => Select::make("links.{$link->id}")
                 ->label($link->label())
                 ->helperText("ID {$link->app_project_id}")
                 ->options($choices)
                 ->selectablePlaceholder(false)
+                ->visible(fn (Get $get): bool => $get("links.{$link->id}") !== null) // A link that came after the form was opened has no value.
                 ->native())->all()));
     }
 
@@ -175,22 +178,24 @@ class ProjectResource extends Resource
             ->modalSubmitActionLabel('Save changes')
             ->fillForm(fn (Project $record): array => [
                 ...$record->only(['name', 'color', 'repo']),
+                'repo_before' => $record->repo,
                 'links' => $record->links->mapWithKeys(fn (ProjectLink $link): array => [$link->id => $record->id])->all(),
             ])
-            ->schema(fn (Project $record): array => [...self::fields(), self::linkFields($record)])
+            ->schema(fn (Project $record): array => [...self::fields(), Hidden::make('repo_before'), self::linkFields($record)])
             ->extraModalFooterActions([self::archiveAction()])
             ->action(function (Project $record, array $data, BoardTransaction $board, UpdateProject $updateProject, MoveProjectLink $moveLink, RemoveProjectLink $removeLink): void {
                 $board->run(function () use ($record, $data, $updateProject, $moveLink, $removeLink): void {
-                    // A disabled field sends nothing.
-                    $data += ['repo' => $record->repo];
-                    $updateProject->handle(self::actor(), $record, $data['name'], $data['color'], $data['repo']);
+                    // A sync can fill in the repo while the form is open. A disabled field sends nothing.
+                    $isRepoChanged = array_key_exists('repo', $data) && (string) $data['repo'] !== (string) $data['repo_before'];
+                    $repo = $isRepoChanged ? $data['repo'] : Project::query()->findOrFail($record->id)->repo;
+                    $updateProject->handle(self::actor(), $record, $data['name'], $data['color'], $repo);
 
                     foreach ($record->links()->findMany(array_keys($data['links'] ?? [])) as $link) {
                         $choice = $data['links'][$link->id];
 
                         if ($choice === self::REMOVE_LINK) {
                             $removeLink->handle(self::actor(), $link);
-                        } elseif ($choice !== null && (int) $choice !== $record->id) { // Null: the link came after the form was opened.
+                        } elseif ((int) $choice !== $record->id) {
                             $moveLink->handle(self::actor(), $link, Project::query()->findOrFail((int) $choice));
                         }
                     }

@@ -19,6 +19,7 @@ use App\Models\ProjectLink;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Livewire\livewire;
@@ -341,14 +342,43 @@ describe('links on the project screen', function () {
             ->and($this->harbor->links()->pluck('machine')->all())->toBe(['Desktop', 'Laptop', 'Studio']);
     });
 
+    it('shows no field for a link that came after the form was opened', function () {
+        actingAs($user = User::factory()->create());
+        $page = livewire(ListProjects::class)->mountAction($this->edit)->setActionData(['name' => '']);
+        app(SyncProjects::class)->handle($user, [appProject('Harbor', 'github.com/example/harbor', 'Studio')]);
+
+        $page->callMountedAction()
+            ->assertHasFormErrors(['name'])
+            ->assertMountedActionModalSee('Laptop · runner')
+            ->assertMountedActionModalDontSee('Studio · runner');
+    });
+
+    it('keeps a repo that a sync filled in while the form was open', function (bool $isLimited) {
+        $user = $isLimited ? limitedTo($this->notes) : User::factory()->create();
+        ProjectLink::factory()->for($this->notes)->create(['machine_id' => 'env-Desktop', 'app_project_id' => 'n']);
+        actingAs($user);
+        $page = livewire(ListProjects::class)->mountAction(TestAction::make('edit')->table($this->notes))->setActionData(['name' => 'Notebook']);
+        app(SyncProjects::class)->handle(User::factory()->create(), [appProject('Notes', 'github.com/example/notes', id: 'n')]);
+
+        $page->callMountedAction()->assertHasNoFormErrors();
+
+        expect($this->notes->fresh())->name->toBe('Notebook')->repo->toBe('github.com/example/notes');
+    })->with(['everyone' => false, 'someone with limits' => true]);
+
     it('tells projects with the same name apart', function () {
-        Project::factory()->create(['name' => 'Notes', 'repo' => 'github.com/example/notes']);
-        ($this->sync)(appProject('Notes', machine: 'Laptop'));
+        $withRepo = Project::factory()->create(['name' => 'Notes', 'repo' => 'github.com/example/notes']);
+        ($this->sync)(appProject('Notes', machine: 'Laptop', id: 'a'), appProject('Notes', machine: 'Laptop', id: 'b'));
+        [$first, $second] = Project::latest('id')->limit(2)->get()->reverse()->values()->all();
         actingAs(User::factory()->create());
 
         livewire(ListProjects::class)
             ->mountAction($this->edit)
-            ->assertMountedActionModalSee(['Notes (github.com/example/notes)', 'Notes (Linked to Laptop)', "Notes (ID {$this->notes->id})"])
+            ->assertMountedActionModalSee([
+                "Notes (ID {$this->notes->id})",
+                "Notes (github.com/example/notes, ID {$withRepo->id})",
+                "Notes (Linked to Laptop, ID {$first->id})",
+                "Notes (Linked to Laptop, ID {$second->id})",
+            ])
             ->assertMountedActionModalDontSee('Harbor (');
     });
 
@@ -384,3 +414,16 @@ describe('links on the project screen', function () {
         expect($this->notes->fresh()->name)->toBe('Notebook');
     });
 });
+
+it('rewrites repos that were saved with another name of the same host', function () {
+    $migration = require database_path('migrations/2026_12_28_000010_create_project_links_table.php');
+    $ids = array_map(fn (string $repo): int => DB::table('projects')->insertGetId(['name' => 'Old', 'color' => 'red', 'repo' => $repo]), [
+        'www.github.com/example/a', 'ssh.github.com/example/b', 'altssh.gitlab.com/example/c', 'git.example.com/example/d',
+    ]);
+
+    $migration->down();
+    $migration->up();
+
+    expect(DB::table('projects')->whereIn('id', $ids)->orderBy('id')->pluck('repo')->all())
+        ->toBe(['github.com/example/a', 'github.com/example/b', 'gitlab.com/example/c', 'git.example.com/example/d']);
+})->skip(fn (): bool => DB::getDriverName() === 'mysql', 'Changing a table ends the transaction that tidies up after a test on MySQL.');
