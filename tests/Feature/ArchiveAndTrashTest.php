@@ -29,6 +29,8 @@ it('lists archived cards, which anyone can find and restore', function () {
         ->assertCanNotSeeTableRecords([$other])
         ->searchTable($other->key)
         ->assertCanSeeTableRecords([$other])
+        ->searchTable('zzz')
+        ->assertSee('No cards match your search')
         ->searchTable()
         ->callAction(TestAction::make('restore')->table($card))
         ->assertNotified("{$card->key} restored to {$card->list->name}")

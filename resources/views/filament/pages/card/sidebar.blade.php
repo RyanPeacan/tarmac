@@ -34,9 +34,10 @@
         </section>
     @endif
 
+    {{-- The delay lets a keyboard step through the options without saving each one. --}}
     <section>
         <label class="card-label" for="card-list">List</label>
-        <select id="card-list" class="board-select" wire:model.live="listId" @disabled(! $canUpdate)>
+        <select id="card-list" class="board-select" wire:model.live.debounce.600ms="listId" @disabled(! $canUpdate)>
             @foreach ($lists as $id => $name)
                 <option value="{{ $id }}">{{ $name }}</option>
             @endforeach
@@ -45,7 +46,7 @@
 
     <section>
         <label class="card-label" for="card-project">Project</label>
-        <select id="card-project" class="board-select" wire:model.live="projectId" @disabled(! $canUpdate)>
+        <select id="card-project" class="board-select" wire:model.live.debounce.600ms="projectId" @disabled(! $canUpdate)>
             @unless ($isLimited)
                 <option value="">No project</option>
             @endunless

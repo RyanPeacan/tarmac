@@ -73,3 +73,12 @@ it('stays quick with text made to be slow', function (string $markdown) {
     'emphasis' => str_repeat('*a _b ', 10_000),
     'nested images' => str_repeat('![', 5_000).'x'.str_repeat('](https://example.com)', 5_000),
 ]);
+
+it('renders a long text once', function () {
+    $text = str_repeat('**long** ', 300);
+
+    expect(Markdown::toHtml($text, until: 0)->toHtml())->toStartWith('<p class="is-plain">**long**')
+        ->and(Markdown::toHtml($text)->toHtml())->toContain('<strong>long</strong>')
+        ->and(Markdown::toHtml($text, until: 0)->toHtml())->toContain('<strong>long</strong>')
+        ->and(Markdown::toHtml('**short**', until: 0)->toHtml())->toContain('<strong>short</strong>');
+});

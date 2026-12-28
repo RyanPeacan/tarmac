@@ -64,7 +64,7 @@ class TrashedCardResource extends Resource
             ->stackedOnMobile()
             ->paginated([25])
             ->recordUrl(ArchivedCardResource::cardUrl(...))
-            ->emptyStateHeading('The trash is empty')
+            ->emptyStateHeading(fn (ListTrashedCards $livewire): string => filled($livewire->getTableSearch()) ? 'No cards match your search' : 'The trash is empty')
             ->recordActions([
                 ArchivedCardResource::restoreAction(),
                 self::deleteForGoodAction(),

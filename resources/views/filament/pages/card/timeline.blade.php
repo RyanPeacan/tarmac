@@ -1,6 +1,4 @@
 @php
-    use App\Support\Markdown;
-
     $tabs = ['all' => 'All', 'comments' => 'Comments', 'activity' => 'Activity'];
 @endphp
 
@@ -15,7 +13,7 @@
     </header>
 
     <div class="card-timeline-body">
-        @if ($counts[$timeline] > $entries->count())
+        @if ($counts[$timeline] > $shown)
             <button type="button" class="board-more" wire:click="showOlder">Show older</button>
         @endif
 
@@ -47,13 +45,13 @@
                                     </div>
                                 </form>
                             @else
-                                <div class="card-prose">{{ Markdown::toHtml($entry->body) }}</div>
-                                @can('update', $entry)
+                                <div class="card-prose">{{ $toHtml($entry->body) }}</div>
+                                @if ($canComment && $entry->isBy($actor))
                                     <div class="card-comment-actions">
                                         <button type="button" id="card-edit-comment-{{ $entry->id }}" class="board-text-btn" wire:click="startEditingComment({{ $entry->id }})">Edit<span class="fi-sr-only"> your comment</span></button>
                                         <button type="button" class="board-text-btn" wire:click="mountAction('deleteComment', { comment: {{ $entry->id }} })">Delete<span class="fi-sr-only"> your comment</span></button>
                                     </div>
-                                @endcan
+                                @endif
                             @endif
                         </li>
                     @else
@@ -70,11 +68,11 @@
 
         <form class="card-form card-composer" wire:submit="addComment">
             <label for="card-new-comment">Add a comment</label>
-            <textarea id="card-new-comment" class="card-input" rows="3" wire:model="newComment" data-saved="" @readonly(! $canUpdate) placeholder="{{ $canUpdate ? 'Write a note for people or agents…' : 'Restore this card to comment on it.' }}" @error('newComment') aria-invalid="true" aria-describedby="card-comment-error" @enderror></textarea>
+            <textarea id="card-new-comment" class="card-input" rows="3" wire:model="newComment" data-saved="" @readonly(! $canComment) placeholder="{{ $canComment ? 'Write a note for people or agents…' : 'Restore this card to comment on it.' }}" @error('newComment') aria-invalid="true" aria-describedby="card-comment-error" @enderror></textarea>
             @error('newComment') <p id="card-comment-error" class="card-error" role="alert">{{ $message }}</p> @enderror
             <div class="card-form-actions">
                 <small>You can use Markdown.</small>
-                <button type="submit" class="board-btn is-primary" @disabled(! $canUpdate)>Post comment</button>
+                <button type="submit" class="board-btn is-primary" @disabled(! $canComment)>Post comment</button>
             </div>
         </form>
     </div>

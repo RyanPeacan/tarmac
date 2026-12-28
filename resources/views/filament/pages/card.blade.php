@@ -1,6 +1,4 @@
 @php
-    use App\Support\Markdown;
-
     $unfinished = $blockers->filter(fn ($blocker) => $blocker->isUnfinished());
     $blockerNames = $unfinished->pluck('key');
 
@@ -156,7 +154,7 @@
                             @if (blank($card->description))
                                 <p class="card-quiet">No description.</p>
                             @else
-                                <div class="card-prose">{{ Markdown::toHtml($card->description) }}</div>
+                                <div class="card-prose">{{ $toHtml($card->description) }}</div>
                             @endif
                         </section>
                     @endif

@@ -16,10 +16,12 @@ use App\Filament\Pages\ShowCard;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\CardLink;
 use App\Models\Comment;
 use App\Models\Label;
 use App\Models\Project;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 
 use function Pest\Laravel\actingAs;
@@ -411,4 +413,92 @@ it('shows the newest entries first and older ones on request', function () {
         ->call('showOlder')
         ->assertSee('Comment 0.')
         ->assertDontSee('Show older');
+});
+
+it('does not swap an unsaved edit for another one', function () {
+    [$first, $second] = $this->card->checklistItems()->createMany([['text' => 'One'], ['text' => 'Two']]);
+    [$older, $newer] = Comment::factory()->count(2)->for($this->card)->for($this->person, 'author')->create();
+
+    open($this->card)
+        ->call('startEditingItem', $first->id)
+        ->call('startEditingItem', $second->id)
+        ->assertSet('editedItemId', $second->id)
+        ->set('itemText', 'Half')
+        ->call('startEditingItem', $first->id)
+        ->assertNotified('You are still editing another item')
+        ->assertSet('editedItemId', $second->id)
+        ->assertSet('itemText', 'Half')
+        ->call('startEditingComment', $older->id)
+        ->set('commentText', 'Half')
+        ->call('startEditingComment', $newer->id)
+        ->assertNotified('You are still editing another comment')
+        ->assertSet('editedCommentId', $older->id)
+        ->assertSet('commentText', 'Half')
+        ->tap(fn () => $older->delete())
+        ->call('startEditingComment', $newer->id)
+        ->assertSet('editedCommentId', $newer->id);
+});
+
+it('keeps a dialog open with its text when the change fails', function (string $action, array $data, Closure $change) {
+    $link = $this->card->links()->create(['url' => 'https://example.com']);
+    $page = open($this->card)->mountAction($action, ['link' => $link->id])->setActionData($data);
+    $change($this->card, $link);
+
+    $page->callMountedAction()->assertActionMounted($action);
+    expect($page->get('mountedActions.0.data'))->toMatchArray($data);
+})->with([
+    'labels' => ['addLabels', ['labels' => ['bug']], fn (Card $card) => $card->forceFill(['archived_at' => now()])->save()],
+    'new link' => ['addLink', ['url' => 'https://example.com/mine'], fn (Card $card) => $card->forceFill(['archived_at' => now()])->save()],
+    'removed link' => ['editLink', ['url' => 'https://example.com/mine'], fn (Card $card, CardLink $link) => $link->delete()],
+]);
+
+it('keeps a comment being edited on the page when newer ones arrive', function () {
+    $mine = Comment::factory()->for($this->card)->for($this->person, 'author')->create();
+    $page = open($this->card)->call('startEditingComment', $mine->id);
+    Comment::factory()->count(50)->for($this->card)->create();
+
+    $page->call('$refresh')->assertSeeHtml('id="card-comment-text"')->assertSee('Show older')
+        ->call('showTimeline', 'activity')->assertSeeHtml('id="card-comment-text"');
+});
+
+it('says nothing about blocking once the card is finished', function () {
+    $waiting = Card::factory()->for($this->list, 'list')->create();
+    app(AddBlocker::class)->handle($this->agent, $waiting, $this->card);
+    $page = open($this->card)->assertSee('Blocks');
+    $this->list->forceFill(['is_finished' => true])->save();
+
+    $page->call('$refresh')->assertDontSee($waiting->key);
+});
+
+it('needs no more queries for more comments and cards', function () {
+    $project = Project::factory()->create();
+    $add = function () use ($project): void {
+        Comment::factory()->for($this->card)->for($this->person, 'author')->create();
+        $this->card->blocks()->attach(Card::factory()->for($this->list, 'list')->for($project)->create());
+        $this->card->blockers()->attach(Card::factory()->for($this->list, 'list')->for($project)->create());
+    };
+    $queries = function (): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        open($this->card);
+
+        return count(DB::getQueryLog());
+    };
+    $add();
+    $few = $queries();
+    foreach (range(1, 5) as $ignored) {
+        $add();
+    }
+
+    expect($queries())->toBe($few);
+});
+
+it('opens quickly when its comments are made to be slow', function () {
+    $slow = str_repeat("- a\n", 20_000);
+    Comment::factory()->count(30)->for($this->card)->sequence(fn ($sequence) => ['body' => "{$sequence->index}\n\n{$slow}<b>x</b>"])->create();
+    $startedAt = microtime(true);
+
+    open($this->card)->assertSeeHtml('class="is-plain"')->assertDontSeeHtml('<b>x</b>');
+
+    expect(microtime(true) - $startedAt)->toBeLessThan(10);
 });

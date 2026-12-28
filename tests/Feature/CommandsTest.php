@@ -10,10 +10,13 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\travel;
 
 it('creates the first admin', function () {
     artisan('tarmac:install')
@@ -105,4 +108,18 @@ it('cleans up the trash every day', function () {
     $event = collect(app(Schedule::class)->events())->sole(fn (ScheduledEvent $event): bool => str_contains((string) $event->command, 'tarmac:purge-trash'));
 
     expect($event->expression)->toBe('0 0 * * *');
+});
+
+it('removes expired rows from the cache table every day', function () {
+    config(['cache.default' => 'database']);
+    Cache::put('old', 'text', 60);
+    Cache::put('new', 'text', 7200);
+    artisan('schedule:list')->assertSuccessful();
+    travel(1)->hours();
+
+    $event = collect(app(Schedule::class)->events())->sole(fn (ScheduledEvent $event): bool => $event->description === 'prune the cache table');
+    expect($event->filtersPass(app()))->toBeTrue()->and($event->expression)->toBe('0 0 * * *');
+    $event->run(app());
+
+    expect(DB::table('cache')->pluck('key')->all())->toHaveCount(1)->{0}->toEndWith('new');
 });

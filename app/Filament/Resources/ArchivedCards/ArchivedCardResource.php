@@ -57,7 +57,7 @@ class ArchivedCardResource extends Resource
             ->stackedOnMobile()
             ->paginated([25])
             ->recordUrl(self::cardUrl(...))
-            ->emptyStateHeading('No archived cards')
+            ->emptyStateHeading(fn (ListArchivedCards $livewire): string => filled($livewire->getTableSearch()) ? 'No cards match your search' : 'No archived cards')
             ->recordActions([self::restoreAction()]);
     }
 

@@ -3,7 +3,7 @@
     $isEditedItemGone = $editedItemId !== null && ! $items->contains('id', $editedItemId);
 @endphp
 
-@if ($items->isNotEmpty() || $canUpdate || $isEditedItemGone)
+@if ($items->isNotEmpty() || $canUpdate || $isEditedItemGone || $newItem !== '')
     <section class="card-checklist" aria-labelledby="card-checklist-heading">
         <div class="card-label-row">
             <h2 id="card-checklist-heading" class="card-heading">Checklist</h2>
@@ -38,10 +38,10 @@
             @endif
         </ul>
 
-        @if ($canUpdate)
+        @if ($canUpdate || $newItem !== '')
             <form class="card-inline-form" wire:submit="addItem">
-                <input id="card-new-item" type="text" class="card-input" wire:model="newItem" data-saved="" maxlength="1000" aria-label="New checklist item" placeholder="Add a checklist item…" autocomplete="off">
-                <button type="submit" class="board-btn">Add</button>
+                <input id="card-new-item" type="text" class="card-input" wire:model="newItem" data-saved="" maxlength="1000" aria-label="New checklist item" placeholder="Add a checklist item…" autocomplete="off" @readonly(! $canUpdate)>
+                <button type="submit" class="board-btn" @disabled(! $canUpdate)>Add</button>
             </form>
             @error('newItem') <p class="card-error" role="alert">{{ $message }}</p> @enderror
         @endif

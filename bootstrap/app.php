@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\DB;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(health: '/up')
@@ -18,6 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('tarmac:purge-trash')->daily();
+        // Laravel removes an expired row only when something asks for it again.
+        $schedule->call(fn () => DB::connection(config('cache.stores.database.connection'))
+            ->table(config('cache.stores.database.table'))
+            ->where('expiration', '<=', now()->getTimestamp())->delete())
+            ->name('prune the cache table')
+            ->when(fn (): bool => config('cache.default') === 'database')
+            ->daily();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -35,6 +35,7 @@ use App\Models\CardLink;
 use App\Models\Comment;
 use App\Models\Label;
 use App\Models\Project;
+use App\Support\Markdown;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
@@ -49,6 +50,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +61,11 @@ class ShowCard extends Page
     private const int ENTRIES_AT_A_TIME = 50;
 
     private const int LONGEST_TEXT = 100_000;
+
+    /**
+     * Text can be written to take long, and a page that times out can't be opened to remove it.
+     */
+    private const int SECONDS_TO_RENDER = 2;
 
     private const string CARD_CHANGED = 'The card has changed since you last saw it. You now see the latest version.';
 
@@ -117,6 +124,9 @@ class ShowCard extends Page
     public ?int $editedCommentId = null;
 
     public string $commentText = '';
+
+    #[Locked]
+    public string $commentTextBefore = '';
 
     #[Locked]
     public string $timeline = 'all';
@@ -236,6 +246,7 @@ class ShowCard extends Page
     public function release(ReleaseCard $releaseCard): void
     {
         $this->attempt('The card was not released', fn () => $releaseCard->handle(ArchivedCardResource::actor(), $this->card()));
+        $this->focus('card-list');
     }
 
     public function archive(ArchiveCard $archiveCard): void
@@ -286,7 +297,8 @@ class ShowCard extends Page
                     ->nestedRecursiveRules(['string', 'max:255'])
                     ->required(),
             ])
-            ->action(fn (array $data, BoardTransaction $board, SetCardLabels $setLabels) => $this->attempt(
+            ->action(fn (array $data, Action $action, BoardTransaction $board, SetCardLabels $setLabels) => $this->attemptIn(
+                $action,
                 'The labels were not added',
                 fn () => $board->run(function () use ($data, $setLabels): void {
                     $card = $this->card();
@@ -321,7 +333,7 @@ class ShowCard extends Page
                     })
                     ->required(),
             ])
-            ->action(fn (array $data, AddBlocker $addBlocker) => $this->attempt('The blocker was not added', function () use ($data, $addBlocker): void {
+            ->action(fn (array $data, Action $action, AddBlocker $addBlocker) => $this->attemptIn($action, 'The blocker was not added', function () use ($data, $addBlocker): void {
                 try {
                     $addBlocker->handle(ArchivedCardResource::actor(), $this->card(), $this->possibleBlockers()->findOrFail((int) $data['blocker']));
                 } catch (CircularBlockerException $exception) {
@@ -351,7 +363,7 @@ class ShowCard extends Page
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('Add link')
             ->schema($this->linkFields())
-            ->action(fn (array $data, AddLink $addLink) => $this->attempt('The link was not added', fn () => $addLink->handle(
+            ->action(fn (array $data, Action $action, AddLink $addLink) => $this->attemptIn($action, 'The link was not added', fn () => $addLink->handle(
                 ArchivedCardResource::actor(),
                 $this->card(),
                 $data['url'],
@@ -371,19 +383,23 @@ class ShowCard extends Page
                 return ['url' => $link?->url, 'title' => $link?->title, 'before' => $link === null ? '' : $this->describeLink($link)];
             })
             ->schema([...$this->linkFields(), Hidden::make('before')])
-            ->action(fn (array $data, array $arguments, UpdateLink $updateLink) => $this->attempt('The link was not saved', function () use ($data, $arguments, $updateLink): void {
-                $link = $this->card()->links()->findOrFail((int) ($arguments['link'] ?? 0));
+            ->action(fn (array $data, array $arguments, Action $action, BoardTransaction $board, UpdateLink $updateLink) => $this->attemptIn(
+                $action,
+                'The link was not saved',
+                fn () => $board->run(function () use ($data, $arguments, $updateLink): void {
+                    $link = $this->card()->links()->findOrFail((int) ($arguments['link'] ?? 0));
 
-                if ($this->describeLink($link) !== $data['before']) {
-                    $this->mountedActions[0]['data']['before'] = $this->describeLink($link);
+                    if ($this->describeLink($link) !== $data['before']) {
+                        $this->mountedActions[0]['data']['before'] = $this->describeLink($link);
 
-                    throw ValidationException::withMessages([
-                        'mountedActions.0.data.url' => "Someone changed this link to {$this->describeLink($link)}. Save again to keep yours.",
-                    ]);
-                }
+                        throw ValidationException::withMessages([
+                            'mountedActions.0.data.url' => "Someone changed this link to {$this->describeLink($link)}. Save again to keep yours.",
+                        ]);
+                    }
 
-                $updateLink->handle(ArchivedCardResource::actor(), $link, $data['url'], $data['title']);
-            }));
+                    $updateLink->handle(ArchivedCardResource::actor(), $link, $data['url'], $data['title']);
+                }),
+            ));
     }
 
     public function removeLink(RemoveLink $removeLink, int $linkId): void
@@ -394,6 +410,7 @@ class ShowCard extends Page
 
     public function addItem(AddChecklistItem $addItem): void
     {
+        $this->focus('card-new-item');
         $this->newItem = trim($this->newItem);
         $this->validate(['newItem' => ['required', 'max:1000']], attributes: ['newItem' => 'item']);
 
@@ -412,6 +429,13 @@ class ShowCard extends Page
 
     public function startEditingItem(int $itemId): void
     {
+        if ($this->itemText !== $this->itemTextBefore) {
+            ArchivedCardResource::notifyProblem('You are still editing another item', 'Save or cancel that one first, so its text isn’t lost.');
+            $this->focus('card-item-text');
+
+            return;
+        }
+
         $this->attempt('The item can’t be edited', function () use ($itemId): void {
             $item = $this->card()->checklistItems()->findOrFail($itemId);
             $this->editedItemId = $item->id;
@@ -479,6 +503,7 @@ class ShowCard extends Page
 
     public function addComment(AddComment $addComment): void
     {
+        $this->focus('card-new-comment');
         $this->validate(['newComment' => ['required', 'max:'.self::LONGEST_TEXT]], attributes: ['newComment' => 'comment']);
 
         if ($this->attempt('Your comment was not posted', fn () => $addComment->handle(ArchivedCardResource::actor(), $this->card(), $this->newComment))) {
@@ -488,11 +513,18 @@ class ShowCard extends Page
 
     public function startEditingComment(int $commentId): void
     {
+        if ($this->commentText !== $this->commentTextBefore && $this->card()->comments()->whereKey($this->editedCommentId)->exists()) {
+            ArchivedCardResource::notifyProblem('You are still editing another comment', 'Save or cancel that one first, so its text isn’t lost.');
+            $this->focus('card-comment-text');
+
+            return;
+        }
+
         $this->attempt('The comment can’t be edited', function () use ($commentId): void {
             $comment = $this->card()->comments()->findOrFail($commentId);
             Gate::authorize('update', $comment);
             $this->editedCommentId = $comment->id;
-            $this->commentText = $comment->body;
+            $this->commentText = $this->commentTextBefore = $comment->body;
             $this->focus('card-comment-text');
         });
     }
@@ -500,7 +532,7 @@ class ShowCard extends Page
     public function stopEditingComment(): void
     {
         $commentId = $this->editedCommentId;
-        $this->reset('editedCommentId', 'commentText');
+        $this->reset('editedCommentId', 'commentText', 'commentTextBefore');
         $this->resetValidation('commentText');
         $this->focus("card-edit-comment-{$commentId}", 'card-new-comment');
     }
@@ -562,7 +594,10 @@ class ShowCard extends Page
         $this->theirText = $this->conflicts($card);
 
         $blockers = $card->blockers()->withTrashed()->with(['list', 'project'])->orderBy('cards.id')->get();
-        $isLimited = ArchivedCardResource::actor()->projectAccess()->isLimited();
+        $access = ArchivedCardResource::actor()->projectAccess();
+        $isLimited = $access->isLimited();
+        $isUnfinished = $card->isUnfinished();
+        $renderUntil = microtime(true) + self::SECONDS_TO_RENDER;
         $counts = [
             'comments' => $card->comments()->count(),
             'activity' => $this->activities($card)->count(),
@@ -572,6 +607,8 @@ class ShowCard extends Page
         return [
             'card' => $card,
             'canUpdate' => Gate::allows('update', $card),
+            'actor' => ArchivedCardResource::actor(),
+            'canComment' => Gate::allows('comment', $card),
             'canRestore' => Gate::allows('restore', $card),
             'canDelete' => Gate::allows('delete', $card),
             'offBoard' => $card->isOnBoard() ? null : $this->lastEvent($card, $card->trashed() ? ActivityEvent::CardDeleted : ActivityEvent::CardArchived),
@@ -580,14 +617,15 @@ class ShowCard extends Page
             'lists' => BoardList::query()->ordered()->pluck('name', 'id'),
             'projects' => $this->projects()->pluck('name', 'id')->when($card->project, fn (Collection $names, Project $project) => $names->put($project->id, $project->name)),
             'isLimited' => $isLimited,
-            'blockers' => $blockers->filter(fn (Card $blocker): bool => Gate::allows('view', $blocker)),
-            'hiddenBlockers' => $blockers->filter(fn (Card $blocker): bool => $blocker->isUnfinished() && Gate::denies('view', $blocker))->count(),
-            'blocks' => $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->with('list')->orderBy('cards.id')->get(),
-            'hiddenBlocks' => $isLimited ? $card->blocks()->onBoard()->count() - $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->count() : 0,
+            'blockers' => $blockers->filter(fn (Card $blocker): bool => $access->allows($blocker->project_id)),
+            'hiddenBlockers' => $blockers->filter(fn (Card $blocker): bool => $blocker->isUnfinished() && ! $access->allows($blocker->project_id))->count(),
+            'blocks' => ! $isUnfinished ? new Collection : $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->with(['list', 'project'])->orderBy('cards.id')->get(),
+            'hiddenBlocks' => $isUnfinished && $isLimited ? $card->blocks()->onBoard()->count() - $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->count() : 0,
             'links' => $card->links()->orderBy('id')->get(),
             'items' => $card->checklistItems()->orderBy('id')->get(),
             'counts' => ['all' => array_sum($counts), ...$counts],
             'entries' => $entries,
+            'toHtml' => fn (string $text): HtmlString => Markdown::toHtml($text, $renderUntil),
             'hiddenKeys' => $isLimited ? $this->hiddenKeys($entries) : new Collection,
         ];
     }
@@ -687,7 +725,7 @@ class ShowCard extends Page
     }
 
     /**
-     * The newest comments and activity, oldest first.
+     * The newest comments and activity, oldest first, and always the comment being edited.
      *
      * @return Collection<int, Comment|Activity>
      */
@@ -696,13 +734,18 @@ class ShowCard extends Page
         $comments = $this->timeline === 'activity' ? [] : $card->comments()->with('author')->latest('id')->limit($this->shown)->get();
         $activities = $this->timeline === 'comments' ? [] : $this->activities($card)->latest('id')->limit($this->shown)->get();
 
-        return (new Collection([...$comments, ...$activities]))
+        $newest = (new Collection([...$comments, ...$activities]))
             ->sortBy([
                 fn (Comment|Activity $a, Comment|Activity $b): int => $a->created_at <=> $b->created_at,
                 fn (Comment|Activity $a, Comment|Activity $b): int => $a->id <=> $b->id,
             ])
             ->take(-$this->shown)
             ->values();
+        $edited = $this->editedCommentId === null ? null : $card->comments()->with('author')->find($this->editedCommentId);
+
+        return $edited === null || $newest->contains(fn (Comment|Activity $entry): bool => $entry->is($edited))
+            ? $newest
+            : $newest->prepend($edited);
     }
 
     /**
@@ -743,6 +786,7 @@ class ShowCard extends Page
                 }),
             TextInput::make('title')
                 ->label('Text to show')
+                ->trim()
                 ->placeholder('The address')
                 ->maxLength(255),
         ];
@@ -773,6 +817,18 @@ class ShowCard extends Page
             ArchivedCardResource::notifyProblem($problem, self::CARD_CHANGED);
 
             return false;
+        }
+    }
+
+    /**
+     * Leaves the dialog open when the change fails, so what was typed isn't lost.
+     *
+     * @param  Closure(): mixed  $change
+     */
+    private function attemptIn(Action $dialog, string $problem, Closure $change): void
+    {
+        if (! $this->attempt($problem, $change)) {
+            $dialog->halt();
         }
     }
 }
