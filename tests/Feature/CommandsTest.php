@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 use App\Enums\ActivityEvent;
 use App\Models\Activity;
+use App\Models\BoardList;
+use App\Models\Card;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -21,15 +26,26 @@ it('creates the first admin', function () {
         ->email->toBe('ada@example.com')
         ->isAdmin()->toBeTrue()
         ->app_authentication_secret->toBeNull()
-        ->and(Activity::sole())->event->toBe(ActivityEvent::AppInstalled)->actor_id->toBeNull();
+        ->and(Activity::sole())->event->toBe(ActivityEvent::AppInstalled)->actor_id->toBeNull()
+        ->and(BoardList::ordered()->pluck('is_finished', 'name')->all())->toBe([
+            'Backlog' => false,
+            'To do' => false,
+            'In progress' => false,
+            'Review' => false,
+            'Done' => true,
+        ]);
 });
 
-it('refuses to install twice', function () {
+it('refuses to install twice, but adds the starting lists when there are none', function () {
     User::factory()->admin()->deactivated()->create();
 
     artisan('tarmac:install')->assertFailed();
 
-    expect(User::count())->toBe(1);
+    expect(User::count())->toBe(1)->and(BoardList::count())->toBe(5);
+
+    artisan('tarmac:install')->assertFailed();
+
+    expect(BoardList::count())->toBe(5);
 });
 
 it('lets a locked-out person back in', function () {
@@ -55,4 +71,38 @@ it('recovers only active people', function () {
 
     artisan('tarmac:recover', ['email' => 'ada@example.com'])->assertFailed();
     artisan('tarmac:recover', ['email' => 'nobody@example.com'])->assertFailed();
+});
+
+it('removes cards that have been in the trash for 30 days', function () {
+    $old = Card::factory()->create(['deleted_at' => now()->subDays(30)]);
+    $recent = Card::factory()->create(['deleted_at' => now()->subDays(29)]);
+    $archived = Card::factory()->create(['archived_at' => now()->subYear()]);
+
+    artisan('tarmac:purge-trash')->assertSuccessful();
+
+    expect(Card::withTrashed()->orderBy('id')->pluck('id')->all())->toBe([$recent->id, $archived->id])
+        ->and(Activity::sole())
+        ->event->toBe(ActivityEvent::CardDeletedForGood)
+        ->subject_id->toBe($old->id)
+        ->subject_name->toBe($old->key)
+        ->actor_id->toBeNull();
+});
+
+it('adds demo data on a local site only', function () {
+    expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
+    expect(BoardList::count())->toBe(0);
+
+    app()->detectEnvironment(fn (): string => 'local');
+    $this->seed(DatabaseSeeder::class);
+
+    expect(BoardList::count())->toBe(5)->and(Card::count())->toBe(8);
+    expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
+});
+
+it('cleans up the trash every day', function () {
+    artisan('schedule:list')->assertSuccessful();
+
+    $event = collect(app(Schedule::class)->events())->sole(fn (ScheduledEvent $event): bool => str_contains((string) $event->command, 'tarmac:purge-trash'));
+
+    expect($event->expression)->toBe('0 0 * * *');
 });

@@ -48,4 +48,9 @@ class UserPolicy
     {
         return $actor->isAdmin() && ! $actor->is($user) && $user->app_authentication_secret !== null;
     }
+
+    public function setProjectLimits(User $actor, User $user): bool
+    {
+        return $actor->isAdmin();
+    }
 }

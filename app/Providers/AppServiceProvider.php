@@ -7,6 +7,9 @@ namespace App\Providers;
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Http\Middleware\Authenticate;
+use App\Models\BoardList;
+use App\Models\Card;
+use App\Models\Project;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
 use Filament\Auth\Notifications\ResetPassword;
@@ -32,7 +35,12 @@ class AppServiceProvider extends ServiceProvider
 
         TrustProxies::at(config()->string('tarmac.trusted_proxies'));
 
-        Relation::enforceMorphMap(['user' => User::class]);
+        Relation::enforceMorphMap([
+            'card' => Card::class,
+            'list' => BoardList::class,
+            'project' => Project::class,
+            'user' => User::class,
+        ]);
 
         Password::defaults(fn (): Password => Password::min(12));
 

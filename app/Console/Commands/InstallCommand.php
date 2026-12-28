@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Lists\CreateStartingLists;
 use App\Actions\Users\CreateFirstAdmin;
 use App\Enums\Role;
 use App\Models\User;
@@ -16,11 +17,13 @@ use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 #[Signature('tarmac:install')]
-#[Description('Create the first admin')]
+#[Description('Create the first admin and the starting lists')]
 class InstallCommand extends Command
 {
-    public function handle(CreateFirstAdmin $createFirstAdmin): int
+    public function handle(CreateFirstAdmin $createFirstAdmin, CreateStartingLists $createStartingLists): int
     {
+        $createStartingLists->handle();
+
         if (User::query()->where('role', Role::Admin)->exists()) {
             $this->components->error('Tarmac already has an admin. Invite other people from the Users screen.');
 
