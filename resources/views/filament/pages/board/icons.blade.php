@@ -10,4 +10,12 @@
     <symbol id="icon-close" viewBox="0 0 14 14" fill="none"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
     <symbol id="icon-filter" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h12L9.5 8.5v4l-3 1.5v-5.5L2 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
     <symbol id="icon-search" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.2 9.2L12.3 12.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="icon-back" viewBox="0 0 14 14" fill="none"><path d="M11 7H3M6.5 3.5L3 7l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 14 14" fill="none"><path d="M9.6 2.4l2 2L5 11H3V9l6.6-6.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-archive" viewBox="0 0 14 14" fill="none"><rect x="1.8" y="2.5" width="10.4" height="2.6" rx="0.8" stroke="currentColor" stroke-width="1.3"/><path d="M2.8 5.1v6a1 1 0 001 1h6.4a1 1 0 001-1v-6M5.5 7.8h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 14 14" fill="none"><path d="M2.5 3.8h9M5.2 3.8V2.3h3.6v1.5M3.6 3.8l.5 7.9h5.8l.5-7.9M5.8 6.2v3.2M8.2 6.2v3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-restore" viewBox="0 0 14 14" fill="none"><path d="M11.5 7a4.5 4.5 0 11-1.3-3.2L11.8 5M11.8 2.2V5H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 14 14" fill="none"><path d="M5.8 8.2l2.4-2.4M6.3 4.3l1.5-1.5a2.4 2.4 0 013.4 3.4L9.7 7.7M7.7 9.7l-1.5 1.5a2.4 2.4 0 01-3.4-3.4l1.5-1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="icon-warning" viewBox="0 0 16 16" fill="none"><path d="M8 2.2L14.2 13H1.8L8 2.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.3v3.2M8 11.2v.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.2V7l1.9 1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>

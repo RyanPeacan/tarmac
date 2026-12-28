@@ -22,6 +22,11 @@ class CardPolicy
         return $actor->projectAccess()->allows($card->project_id);
     }
 
+    public function viewTrash(User $actor): bool
+    {
+        return $actor->isAdmin();
+    }
+
     /**
      * Also decides whether an existing card can be put in the project.
      */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Actions\Cards\PurgeTrash;
 use Database\Factories\CardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -132,6 +134,24 @@ class Card extends Model
     }
 
     /**
+     * Every card that waits for this one or has waited for it, including ones the reader may not see.
+     *
+     * @return BelongsToMany<Card, $this>
+     */
+    public function blocks(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'card_blockers', 'blocker_id', 'card_id');
+    }
+
+    /**
+     * @return MorphMany<Activity, $this>
+     */
+    public function activities(): MorphMany
+    {
+        return $this->morphMany(Activity::class, 'subject');
+    }
+
+    /**
      * @param  Builder<$this>  $query
      */
     #[Scope]
@@ -222,11 +242,30 @@ class Card extends Model
         $query->whereIn('cards.id', $found ? [(int) $matches[1]] : []);
     }
 
+    /**
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function whereTitleOrKey(Builder $query, string $search): void
+    {
+        $query->where(fn (Builder $either) => $either
+            ->whereRaw('instr(lower(cards.title), lower(?)) > 0', [$search])
+            ->orWhere(fn (Builder $byKey) => $byKey->whereCardKey($search)));
+    }
+
     public function isOnBoard(): bool
     {
         return ! $this->trashed()
             && $this->archived_at === null
             && ! $this->project?->isArchived();
+    }
+
+    /**
+     * How many days are left until PurgeTrash deletes the card for good.
+     */
+    public function daysLeftInTrash(): int
+    {
+        return max(0, (int) ceil(now()->diffInDays($this->deleted_at?->addDays(PurgeTrash::DAYS_KEPT))));
     }
 
     /**

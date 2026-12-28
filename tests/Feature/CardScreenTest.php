@@ -1,0 +1,414 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Access\ProjectAccess;
+use App\Actions\Cards\AddBlocker;
+use App\Actions\Cards\ClaimCard;
+use App\Actions\Cards\RemoveBlocker;
+use App\Actions\Cards\SetCardLabels;
+use App\Actions\Cards\UpdateCard;
+use App\Actions\Cards\UpdateChecklistItem;
+use App\Actions\Users\SetProjectLimits;
+use App\Enums\ActivityEvent;
+use App\Filament\Pages\Board;
+use App\Filament\Pages\ShowCard;
+use App\Models\Agent;
+use App\Models\BoardList;
+use App\Models\Card;
+use App\Models\Comment;
+use App\Models\Label;
+use App\Models\Project;
+use App\Models\User;
+use Livewire\Features\SupportTesting\Testable;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Livewire\livewire;
+
+beforeEach(function () {
+    $this->list = BoardList::factory()->create(['name' => 'To do']);
+    $this->card = Card::factory()->for($this->list, 'list')->create(['title' => 'Old title', 'description' => 'Old text']);
+    $this->agent = Agent::factory()->create(['name' => 'Builder'])->actingWith(ProjectAccess::everything());
+    actingAs($this->person = User::factory()->create(['name' => 'Sam']));
+});
+
+function open(Card $card): Testable
+{
+    return livewire(ShowCard::class, ['cardKey' => $card->key]);
+}
+
+/**
+ * @return list<ActivityEvent>
+ */
+function happenedOn(Card $card): array
+{
+    return $card->activities()->orderBy('id')->get()->pluck('event')->all();
+}
+
+it('opens a card at its own address, linked from the board', function () {
+    get("/cards/{$this->card->key}")->assertOk()->assertSee('Old title')->assertSee('Old text');
+    get('/cards/'.strtolower($this->card->key))->assertOk();
+    livewire(Board::class)->assertSeeHtml('href="'.url("/cards/{$this->card->key}").'"');
+});
+
+it('answers the same for a card someone cannot see as for one that does not exist', function () {
+    [$mine, $other] = Project::factory()->count(2)->create();
+    $hidden = Card::factory()->for($other)->create();
+    $trashed = Card::factory()->for($other)->create();
+    $trashed->delete();
+    actingAs(limitedTo($mine));
+
+    foreach ([$hidden->key, $trashed->key, $this->card->key, 'TAR-999999', (string) $hidden->id, 'TAR-', "{$hidden->key}x"] as $key) {
+        get("/cards/{$key}")->assertNotFound()->assertDontSee($hidden->title);
+    }
+});
+
+it('checks access again on an open page', function (Closure $use) {
+    $project = Project::factory()->create();
+    $card = Card::factory()->for($project)->create();
+    actingAs($person = limitedTo($project));
+    $page = open($card)->assertOk();
+
+    app(SetProjectLimits::class)->handle(User::factory()->admin()->create(), $person, []);
+    $person->refresh();
+
+    $use($page)->assertNotFound();
+    expect(happenedOn($card))->toBe([]);
+})->with([
+    'refresh' => [fn (Testable $page) => $page->call('$refresh')],
+    'comment' => [fn (Testable $page) => $page->set('newComment', 'Hi')->call('addComment')],
+    'archive' => [fn (Testable $page) => $page->call('archive')],
+]);
+
+it('edits the title and description', function () {
+    open($this->card)
+        ->call('startEditing')
+        ->set('text.title', '')
+        ->call('saveText')
+        ->assertHasErrors(['text.title' => 'required'])
+        ->set('text.title', '  New title ')
+        ->set('text.description', "# New\n\n<script>alert(1)</script> [x](javascript:alert(1))")
+        ->call('saveText')
+        ->assertHasNoErrors()
+        ->assertSeeHtml('<h1>New</h1>')
+        ->assertDontSeeHtml('<script>alert(1)')
+        ->assertDontSeeHtml('href="javascript:')
+        ->assertSeeInOrder(['Sam', 'edited card', 'Title, description']);
+
+    expect($this->card->fresh())->title->toBe('New title')->version->toBe(2);
+});
+
+it('shows what someone else wrote meanwhile and saves only what the person picks', function () {
+    $page = open($this->card)->call('startEditing')->set('text.description', 'My text');
+    app(UpdateCard::class)->handle($this->agent, $this->card, 1, 'Old title', 'Their text', null);
+
+    $page->call('saveText')
+        ->assertSeeInOrder(['Builder changed the description while you were editing', 'Their text'])
+        ->assertSet('text.description', 'My text');
+    expect($this->card->fresh()->description)->toBe('Their text');
+
+    app(UpdateCard::class)->handle($this->agent, $this->card, 2, 'Old title', 'Their newer text', null);
+    $page->call('keepMyText')->assertSee('Their newer text');
+    expect($this->card->fresh()->description)->toBe('Their newer text');
+
+    $page->call('keepMyText')->assertDontSee('while you were editing')->assertSet('textBefore', null);
+    expect($this->card->fresh()->description)->toBe('My text');
+});
+
+it('takes their text but keeps the other field being typed', function () {
+    $page = open($this->card)->call('startEditing')->set('text.title', 'My title')->set('text.description', 'My text');
+    app(UpdateCard::class)->handle($this->agent, $this->card, 1, 'Old title', 'Their text', null);
+
+    $page->call('$refresh')
+        ->assertSee('Builder changed the description')
+        ->call('useTheirText')
+        ->assertSet('text', ['title' => 'My title', 'description' => 'Their text'])
+        ->assertDontSee('while you were editing')
+        ->call('saveText');
+
+    expect($this->card->fresh())->title->toBe('My title')->description->toBe('Their text');
+});
+
+it('keeps both changes when they touch different things', function () {
+    $project = Project::factory()->create();
+    $page = open($this->card)->call('startEditing')->set('text.title', 'My title');
+    app(UpdateCard::class)->handle($this->agent, $this->card, 1, 'Old title', 'Their text', $project);
+
+    $page->call('saveText')->assertDontSee('while you were editing');
+
+    expect($this->card->fresh())->title->toBe('My title')->description->toBe('Their text')->project_id->toBe($project->id);
+});
+
+it('keeps half-written text when the card is archived meanwhile', function () {
+    $page = open($this->card)->call('startEditing')->set('text.title', 'My title')->set('newComment', 'My comment');
+    $this->card->forceFill(['archived_at' => now()])->save();
+
+    $page->call('saveText')->call('addComment')
+        ->assertNotified('Your comment was not posted')
+        ->assertSet('text.title', 'My title')
+        ->assertSet('newComment', 'My comment')
+        ->assertSeeHtml('id="card-title"');
+    expect($this->card->fresh()->title)->toBe('Old title')->and(Comment::count())->toBe(0);
+
+    $page->call('restore')->call('saveText')->call('addComment');
+    expect($this->card->fresh()->title)->toBe('My title')->and(Comment::sole()->body)->toBe('My comment');
+});
+
+it('moves the card to another list and project', function () {
+    $done = BoardList::factory()->create(['name' => 'Done']);
+    $project = Project::factory()->create(['name' => 'Harbor']);
+    $archived = Project::factory()->archived()->create();
+
+    open($this->card)
+        ->set('listId', (string) $done->id)
+        ->set('projectId', (string) $project->id)
+        ->assertSee('moved card · To do → Done')
+        ->assertSee('edited card · Project')
+        ->set('projectId', (string) $archived->id)
+        ->assertNotified('The project was not changed')
+        ->assertSet('projectId', (string) $project->id)
+        ->set('listId', '999')
+        ->assertNotified('The card could not be moved')
+        ->assertSet('listId', (string) $done->id);
+
+    expect($this->card->fresh())->list_id->toBe($done->id)->project_id->toBe($project->id);
+});
+
+it('offers a limited person only their own projects', function () {
+    [$mine, $other] = Project::factory()->count(2)->sequence(['name' => 'Mine'], ['name' => 'Secret'])->create();
+    $card = Card::factory()->for($mine)->create();
+    actingAs(limitedTo($mine));
+
+    open($card)
+        ->assertDontSee('Secret')
+        ->assertDontSee('No project')
+        ->set('projectId', (string) $other->id)
+        ->assertNotified('The project was not changed')
+        ->set('projectId', '')
+        ->assertNotified('The project was not changed');
+
+    expect($card->fresh()->project_id)->toBe($mine->id);
+});
+
+it('adds and removes labels without dropping those of someone else', function () {
+    $bug = Label::factory()->create(['name' => 'bug']);
+    $this->card->labels()->attach($bug);
+    $page = open($this->card);
+    app(SetCardLabels::class)->handle($this->agent, $this->card, ['bug', 'docs']);
+
+    $page->callAction('addLabels', ['labels' => ['BUG', 'New one']])->assertHasNoFormErrors();
+    expect($this->card->labels()->orderBy('name')->pluck('name')->all())->toEqualCanonicalizing(['bug', 'docs', 'New one']);
+
+    $page->call('removeLabel', $bug->id)->assertSee('Removed bug');
+    expect($this->card->labels()->pluck('name')->all())->toEqualCanonicalizing(['docs', 'New one']);
+});
+
+it('keeps a checklist', function () {
+    $page = open($this->card)
+        ->set('newItem', '  Write <b>tests</b> ')
+        ->call('addItem')
+        ->assertSet('newItem', '')
+        ->assertSee('Write <b>tests</b>')
+        ->assertSee('0 of 1 done');
+    $item = $this->card->checklistItems()->sole();
+
+    $page->call('toggleItem', $item->id, true)
+        ->assertSee('1 of 1 done')
+        ->call('startEditingItem', $item->id)
+        ->set('itemText', 'Write docs')
+        ->call('saveItem')
+        ->assertSet('editedItemId', null);
+    expect($item->fresh())->text->toBe('Write docs')->is_done->toBeTrue();
+
+    $page->call('removeItem', $item->id)->assertDontSee('Write docs');
+    expect(happenedOn($this->card))->toBe([
+        ActivityEvent::ChecklistItemAdded,
+        ActivityEvent::ChecklistItemEdited,
+        ActivityEvent::ChecklistItemEdited,
+        ActivityEvent::ChecklistItemRemoved,
+    ]);
+});
+
+it('never overwrites or loses the text of a checklist item silently', function () {
+    $item = $this->card->checklistItems()->create(['text' => 'Old']);
+    $page = open($this->card)->call('startEditingItem', $item->id)->set('itemText', 'Mine');
+    app(UpdateChecklistItem::class)->handle($this->agent, $item, 'Theirs', true);
+
+    $page->call('saveItem')->assertSee('Someone changed this to “Theirs”');
+    expect($item->fresh()->text)->toBe('Theirs');
+    $page->call('saveItem');
+    expect($item->fresh())->text->toBe('Mine')->is_done->toBeTrue();
+
+    $page->call('startEditingItem', $item->id)->set('itemText', 'Mine again');
+    $item->delete();
+    $page->call('$refresh')->assertSee('Someone removed this item')->call('saveItem');
+    expect($this->card->checklistItems()->sole()->text)->toBe('Mine again');
+});
+
+it('ticks an item without putting back older text', function () {
+    $item = $this->card->checklistItems()->create(['text' => 'Old']);
+    $page = open($this->card);
+    app(UpdateChecklistItem::class)->handle($this->agent, $item, 'Theirs', false);
+
+    $page->call('toggleItem', $item->id, true);
+    expect($item->fresh())->text->toBe('Theirs')->is_done->toBeTrue();
+});
+
+it('keeps links', function () {
+    $page = open($this->card)
+        ->callAction('addLink', ['url' => 'javascript:alert(1)'])
+        ->assertHasFormErrors(['url'])
+        ->setActionData(['url' => 'https://example.com/a', 'title' => 'Spec'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertSeeHtml('href="https://example.com/a"');
+    $link = $this->card->links()->sole();
+
+    $page->mountAction('editLink', ['link' => $link->id])
+        ->assertSchemaStateSet(['url' => 'https://example.com/a', 'title' => 'Spec'])
+        ->setActionData(['url' => 'https://example.com/b']);
+    $link->update(['title' => 'Theirs']);
+    $page->callMountedAction();
+    expect($page->errors()->first('mountedActions.0.data.url'))->toStartWith('Someone changed this link to “Theirs” (https://example.com/a).')
+        ->and($link->fresh()->url)->toBe('https://example.com/a');
+    $page->callMountedAction()->assertHasNoFormErrors();
+    expect($link->fresh())->url->toBe('https://example.com/b')->title->toBe('Spec');
+
+    $page->call('removeLink', $link->id)->assertDontSee('https://example.com/b');
+    expect(happenedOn($this->card))->toBe([ActivityEvent::LinkAdded, ActivityEvent::LinkEdited, ActivityEvent::LinkRemoved]);
+});
+
+it('changes only what belongs to the card', function () {
+    $other = Card::factory()->create();
+    $item = $other->checklistItems()->create(['text' => 'Other']);
+    $link = $other->links()->create(['url' => 'https://example.com']);
+    $comment = Comment::factory()->for($other)->for($this->person, 'author')->create();
+
+    open($this->card)
+        ->call('toggleItem', $item->id, true)
+        ->call('removeItem', $item->id)
+        ->call('removeLink', $link->id)
+        ->call('startEditingComment', $comment->id)
+        ->assertSet('editedCommentId', null)
+        ->callAction('deleteComment', arguments: ['comment' => $comment->id]);
+
+    expect($item->fresh()->is_done)->toBeFalse()->and($link->fresh())->not->toBeNull()->and($comment->fresh())->not->toBeNull();
+});
+
+it('names blockers, and explains one that would go in a circle', function () {
+    $blocker = Card::factory()->for($this->list, 'list')->create();
+    $page = open($this->card)
+        ->callAction('addBlocker', ['blocker' => $blocker->id])
+        ->assertHasNoFormErrors()
+        ->assertSeeInOrder(["Blocked by {$blocker->key}", $blocker->title, "Waiting on {$blocker->key}"]);
+    open($blocker)
+        ->assertSeeInOrder(['Blocks', $this->card->key])
+        ->callAction('addBlocker', ['blocker' => $this->card->id])
+        ->assertHasFormErrors(['blocker' => "{$this->card->key} already waits for this card, so neither could ever start."]);
+
+    $page->call('removeBlocker', $blocker->id)->assertDontSee('Waiting on');
+    expect(happenedOn($this->card))->toBe([ActivityEvent::BlockerAdded, ActivityEvent::BlockerRemoved]);
+});
+
+it('never names a card someone cannot see', function () {
+    [$mine, $other] = Project::factory()->count(2)->create();
+    $card = Card::factory()->for($mine)->for($this->list, 'list')->create();
+    [$blocker, $past, $waiting] = Card::factory()->count(3)->for($other)->for($this->list, 'list')->create();
+    $visible = Card::factory()->for($mine)->for($this->list, 'list')->create();
+    foreach ([$blocker, $past, $visible] as $one) {
+        app(AddBlocker::class)->handle($this->agent, $card, $one);
+    }
+    app(RemoveBlocker::class)->handle($this->agent, $card, $past);
+    app(AddBlocker::class)->handle($this->agent, $waiting, $card);
+    actingAs(limitedTo($mine));
+
+    open($card)
+        ->assertSee("Blocked by {$visible->key} and a card you can’t see")
+        ->assertSee('Blocks a card you can’t see')
+        ->assertSeeInOrder(['added a blocker', '· a card you can’t see', 'added a blocker', '· a card you can’t see', "· {$visible->key}", 'removed a blocker', '· a card you can’t see'])
+        ->assertDontSee([$blocker->key, $past->key, $waiting->key, $blocker->title, $past->title, $waiting->title])
+        ->call('removeBlocker', $blocker->id)
+        ->assertNotified('The blocker was not removed')
+        ->callAction('addBlocker', ['blocker' => $waiting->id])
+        ->assertHasFormErrors(['blocker']);
+
+    expect($card->blockers()->count())->toBe(2);
+});
+
+it('comments, and edits only the person\'s own comments', function () {
+    $theirs = Comment::factory()->for($this->card)->for($this->agent, 'author')->create(['body' => 'From the **agent**']);
+    $page = open($this->card)
+        ->assertSeeInOrder(['Builder', 'Agent', 'From the'])
+        ->assertSeeHtml('<strong>agent</strong>')
+        ->call('addComment')
+        ->assertHasErrors(['newComment' => 'required'])
+        ->set('newComment', 'Looks right <img src=x>')
+        ->call('addComment')
+        ->assertDontSeeHtml('<img src=x>');
+    $mine = $this->card->comments()->latest('id')->firstOrFail();
+
+    $page->call('startEditingComment', $theirs->id)->assertSet('editedCommentId', null)
+        ->call('startEditingComment', $mine->id)
+        ->set('commentText', 'Looks wrong')
+        ->call('saveComment');
+    expect($mine->fresh()->body)->toBe('Looks wrong');
+
+    $page->callAction('deleteComment', arguments: ['comment' => $theirs->id])->assertNotified('The comment was not deleted')
+        ->callAction('deleteComment', arguments: ['comment' => $mine->id])
+        ->assertDontSee('Looks wrong')
+        ->assertSee('deleted a comment');
+    expect(Comment::sole()->is($theirs))->toBeTrue();
+});
+
+it('shows who holds the card and lets a person release it', function () {
+    app(ClaimCard::class)->handle($this->agent, $this->card);
+    $this->travel(24)->minutes();
+
+    open($this->card)
+        ->assertSeeInOrder(['Claimed by', 'Builder', 'for 24 minutes', 'Release'])
+        ->call('release')
+        ->assertSee('No agent')
+        ->assertSee('released card');
+
+    expect($this->card->fresh()->isClaimed())->toBeFalse();
+});
+
+it('archives, deletes and restores a card, which is read-only meanwhile', function () {
+    $page = open($this->card)
+        ->call('archive')
+        ->assertSee('This card is archived')
+        ->assertDontSee('Edit description')
+        ->assertDontSee('Add blocker')
+        ->set('newItem', 'Sneaky')
+        ->call('addItem')
+        ->assertNotified('The item was not added')
+        ->callAction('delete')
+        ->assertSeeInOrder(['This card is in the trash', 'Deleted by Sam', 'Restore to To do']);
+    expect($this->card->fresh()->trashed())->toBeTrue()->and($this->card->checklistItems()->count())->toBe(0);
+    get("/cards/{$this->card->key}")->assertOk();
+
+    $page->call('restore')->assertSee('Edit description');
+    expect($this->card->fresh()->isOnBoard())->toBeTrue()
+        ->and(happenedOn($this->card))->toBe([ActivityEvent::CardArchived, ActivityEvent::CardDeleted, ActivityEvent::CardRestored]);
+});
+
+it('says when the project is what keeps a card off the board', function () {
+    $card = Card::factory()->for(Project::factory()->archived()->create(['name' => 'Harbor']))->create();
+
+    open($card)->assertSee('until Harbor is restored')->assertDontSeeHtml('wire:click="restore"');
+});
+
+it('shows the newest entries first and older ones on request', function () {
+    Comment::factory()->count(55)->for($this->card)->sequence(fn ($sequence) => ['body' => "Comment {$sequence->index}."])->create();
+
+    open($this->card)
+        ->assertDontSee('Comment 4.')
+        ->assertSeeInOrder(['Comment 5.', 'Comment 54.'])
+        ->call('showTimeline', 'activity')
+        ->assertSee('No activity yet.')
+        ->call('showTimeline', 'comments')
+        ->call('showOlder')
+        ->assertSee('Comment 0.')
+        ->assertDontSee('Show older');
+});

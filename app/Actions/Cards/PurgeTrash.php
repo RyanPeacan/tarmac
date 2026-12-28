@@ -11,7 +11,7 @@ use App\Models\Card;
 
 class PurgeTrash
 {
-    private const int DAYS_KEPT = 30;
+    public const int DAYS_KEPT = 30;
 
     public function __construct(
         private BoardTransaction $board,
