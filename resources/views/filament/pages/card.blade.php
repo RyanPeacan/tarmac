@@ -154,7 +154,7 @@
                             @if (blank($card->description))
                                 <p class="card-quiet">No description.</p>
                             @else
-                                <div class="card-prose">{{ $toHtml($card->description) }}</div>
+                                <div class="card-prose">{{ $markdown->toHtml($card->description) }}</div>
                             @endif
                         </section>
                     @endif

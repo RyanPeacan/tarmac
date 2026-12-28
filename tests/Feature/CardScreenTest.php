@@ -502,3 +502,13 @@ it('opens quickly when its comments are made to be slow', function () {
 
     expect(microtime(true) - $startedAt)->toBeLessThan(10);
 });
+
+it('stays small enough to open when its comments are made to be huge', function () {
+    $quotes = str_repeat(str_repeat('>', 49)."a\n\n", 300);
+    Comment::factory()->count(20)->for($this->card)->sequence(fn ($sequence) => ['body' => $sequence->index.$quotes])->create();
+
+    foreach (range(1, 3) as $ignored) {
+        $size = strlen((string) $this->get("/cards/{$this->card->key}")->assertOk()->assertSee('Only the start is shown')->getContent());
+        expect($size)->toBeLessThan(1_500_000);
+    }
+});

@@ -35,7 +35,7 @@ use App\Models\CardLink;
 use App\Models\Comment;
 use App\Models\Label;
 use App\Models\Project;
-use App\Support\Markdown;
+use App\Support\MarkdownPage;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
@@ -50,7 +50,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -61,11 +60,6 @@ class ShowCard extends Page
     private const int ENTRIES_AT_A_TIME = 50;
 
     private const int LONGEST_TEXT = 100_000;
-
-    /**
-     * Text can be written to take long, and a page that times out can't be opened to remove it.
-     */
-    private const int SECONDS_TO_RENDER = 2;
 
     private const string CARD_CHANGED = 'The card has changed since you last saw it. You now see the latest version.';
 
@@ -597,7 +591,6 @@ class ShowCard extends Page
         $access = ArchivedCardResource::actor()->projectAccess();
         $isLimited = $access->isLimited();
         $isUnfinished = $card->isUnfinished();
-        $renderUntil = microtime(true) + self::SECONDS_TO_RENDER;
         $counts = [
             'comments' => $card->comments()->count(),
             'activity' => $this->activities($card)->count(),
@@ -625,7 +618,7 @@ class ShowCard extends Page
             'items' => $card->checklistItems()->orderBy('id')->get(),
             'counts' => ['all' => array_sum($counts), ...$counts],
             'entries' => $entries,
-            'toHtml' => fn (string $text): HtmlString => Markdown::toHtml($text, $renderUntil),
+            'markdown' => new MarkdownPage,
             'hiddenKeys' => $isLimited ? $this->hiddenKeys($entries) : new Collection,
         ];
     }

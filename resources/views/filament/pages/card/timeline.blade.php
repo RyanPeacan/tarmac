@@ -45,7 +45,7 @@
                                     </div>
                                 </form>
                             @else
-                                <div class="card-prose">{{ $toHtml($entry->body) }}</div>
+                                <div class="card-prose">{{ $markdown->toHtml($entry->body) }}</div>
                                 @if ($canComment && $entry->isBy($actor))
                                     <div class="card-comment-actions">
                                         <button type="button" id="card-edit-comment-{{ $entry->id }}" class="board-text-btn" wire:click="startEditingComment({{ $entry->id }})">Edit<span class="fi-sr-only"> your comment</span></button>

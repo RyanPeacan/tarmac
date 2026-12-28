@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Event\DocumentParsedEvent;
@@ -18,39 +17,14 @@ use League\CommonMark\Node\Node;
 class Markdown
 {
     /**
-     * Raise it when the rendering changes, or pages keep showing the old HTML.
+     * Raise it when the rendering changes, because pages cache the HTML.
      */
-    private const int VERSION = 1;
-
-    private const int LONG_TEXT = 2_000;
+    public const int VERSION = 1;
 
     /**
      * Turns text from people and agents into HTML that is safe to show on a page.
-     *
-     * @param  float|null  $until  After this moment, as in microtime(), text that would take long is shown as it was typed.
      */
-    public static function toHtml(string $markdown, ?float $until = null): HtmlString
-    {
-        if (strlen($markdown) <= self::LONG_TEXT) {
-            return new HtmlString(self::convert($markdown));
-        }
-
-        $key = 'markdown:'.self::VERSION.':'.hash('sha256', $markdown);
-        $html = Cache::get($key);
-
-        if (! is_string($html)) {
-            if ($until !== null && microtime(true) >= $until) {
-                return new HtmlString('<p class="is-plain">'.e($markdown).'</p>');
-            }
-
-            $html = self::convert($markdown);
-            Cache::put($key, $html, now()->addDay());
-        }
-
-        return new HtmlString($html);
-    }
-
-    private static function convert(string $markdown): string
+    public static function toHtml(string $markdown): HtmlString
     {
         $environment = new Environment([
             'html_input' => 'escape',
@@ -61,7 +35,7 @@ class Markdown
         $environment->addExtension(new GithubFlavoredMarkdownExtension);
         $environment->addEventListener(DocumentParsedEvent::class, self::makeSafe(...));
 
-        return (new MarkdownConverter($environment))->convert($markdown)->getContent();
+        return new HtmlString((new MarkdownConverter($environment))->convert($markdown)->getContent());
     }
 
     private static function makeSafe(DocumentParsedEvent $event): void

@@ -5,6 +5,8 @@ const withPlainLineBreaks = (text) => text.replaceAll(/\r\n?/g, '\n');
 const card = () => ({
     boardUrl: `/${sessionStorage.getItem('board-filters') ?? ''}`,
     isGone: false,
+    // On some systems each arrow key changes a select, so a choice made with keys is saved on leaving it.
+    isUsingKeys: false,
 
     init() {
         const stopRefreshing = refreshRegularly(this.$wire, () => this.isGone);
@@ -23,6 +25,13 @@ const card = () => ({
             stopRefreshing();
             stopIntercepting();
         };
+    },
+
+    saveChoice(select) {
+        if (select.value !== select.dataset.saved) {
+            select.dataset.saved = select.value;
+            this.$wire.$commit();
+        }
     },
 
     hasUnsavedText() {
