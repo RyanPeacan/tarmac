@@ -27,21 +27,28 @@ class UpdateWebhook
      * @param  list<int>  $agentIds
      * @param  list<int>|null  $projectIds  Null means every project, and cards without one.
      * @param  bool|null  $includesText  Null leaves it as it is.
+     * @param  bool  $isAddressChecked  Whether WebhookAddress::check() just accepted it. For a caller that already
+     *                                  holds the board's lock, because a slow name server would hold everyone up.
      * @return Webhook With a new secret when wasChanged('address'). Show that to the admin once.
      *
      * @throws InvalidWebhookAddressException
      */
-    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, ?bool $includesText = null): Webhook
+    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, ?bool $includesText = null, bool $isAddressChecked = false): Webhook
     {
         Gate::forUser($actor)->authorize('update', $webhook);
 
-        if ($address !== $webhook->address) {
+        if (! $isAddressChecked && $address !== $webhook->address) {
             $this->webhookAddress->check($address);
         }
 
         return $this->board->run(function () use ($actor, $webhook, $name, $address, $listIds, $agentIds, $projectIds, $includesText): Webhook {
             $webhook = Webhook::query()->findOrFail($webhook->id);
             $previousName = $webhook->name;
+
+            if (($includesText ?? $webhook->includes_text) !== $webhook->includes_text) {
+                Gate::forUser($actor)->authorize('includeText', Webhook::class);
+            }
+
             $webhook->fill(['name' => $name, 'has_project_limits' => $projectIds !== null, 'includes_text' => $includesText ?? $webhook->includes_text]);
 
             // After APP_KEY is replaced, setting even the same address counts as a change.
@@ -55,6 +62,10 @@ class UpdateWebhook
                 ...array_filter($webhook->agents()->sync($agentIds)),
                 ...array_filter($webhook->limitedProjects()->sync($projectIds ?? [])),
             ];
+
+            if ($webhook->wasChanged(['address', 'has_project_limits']) || $changes !== []) {
+                Gate::forUser($actor)->authorize('retarget', $webhook);
+            }
 
             if ($webhook->wasChanged() || $changes !== []) {
                 $this->recordActivity->handle(ActivityEvent::WebhookEdited, $webhook, $actor, [

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Mcp\Concerns\ChoosesByName;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Label;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class Lookup
 {
-    private const int CHOICES_SHOWN = 30;
+    use ChoosesByName;
 
     public function __construct(private Caller $caller) {}
 
@@ -130,51 +130,8 @@ final readonly class Lookup
         return Project::query()->visibleTo($this->caller->client)->whereNull('archived_at', not: $archived)->orderBy('name')->orderBy('id');
     }
 
-    /**
-     * @template TModel of BoardList|Project|Label
-     *
-     * @param  Collection<int, TModel>  $choices
-     * @return TModel
-     */
-    private function choose(string $kind, mixed $given, Collection $choices): BoardList|Project|Label
+    protected function whereToSeeAll(): string
     {
-        if (! is_int($given) && (! is_string($given) || blank($given))) {
-            $this->refuse($kind, "Give the name or ID of a {$kind} in \"{$kind}\". ".$this->describeChoices($choices));
-        }
-
-        $name = Str::lower(Str::squish((string) $given));
-        $named = array_filter($choices->all(), fn (BoardList|Project|Label $choice): bool => is_string($given) && Str::lower(Str::squish($choice->name)) === $name);
-
-        if (count($named) > 1) {
-            $this->refuse($kind, "More than one {$kind} has this name, so give an ID. ".$this->describeChoices(new Collection($named)));
-        }
-
-        return array_first($named)
-            ?? array_find($choices->all(), fn (BoardList|Project|Label $choice): bool => (string) $choice->id === $name)
-            ?? $this->refuse($kind, "You can't see a {$kind} called \"".Str::limit((string) $given, 50).'". '.$this->describeChoices($choices));
-    }
-
-    /**
-     * @param  Collection<int, covariant BoardList|Project|Label>  $choices
-     */
-    private function describeChoices(Collection $choices): string
-    {
-        if ($choices->isEmpty()) {
-            return 'There is none to choose from.';
-        }
-
-        $names = $choices->take(self::CHOICES_SHOWN)->map(fn (BoardList|Project|Label $choice): string => "\"{$choice->name}\" (ID {$choice->id}"
-            .($choice instanceof Project && $choice->repo !== null ? ", {$choice->repo})" : ')'));
-        $others = $choices->count() - $names->count();
-
-        return 'Choose from: '.$names->implode(', ').($others > 0 ? " and {$others} more, which get_board lists" : '').'.';
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function refuse(string $argument, string $message): never
-    {
-        throw ValidationException::withMessages([$argument => $message]);
+        return ', which get_board lists';
     }
 }

@@ -7,10 +7,10 @@ namespace App\Filament\Resources\Tokens\Pages;
 use App\Actions\Tokens\CreateToken;
 use App\Filament\Concerns\ShowsSecretOnce;
 use App\Filament\Forms\ConfirmPasswordInput;
+use App\Filament\Resources\AdminTokens\AdminTokenResource;
 use App\Filament\Resources\Tokens\TokenResource;
 use App\Models\McpClient;
 use Filament\Actions\Action;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Enums\Width;
@@ -60,6 +60,12 @@ class ListTokens extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('adminTokens')
+                ->label('Admin tokens')
+                ->link()
+                ->color('gray')
+                ->visible(fn (): bool => AdminTokenResource::canAccess())
+                ->url(fn (): string => AdminTokenResource::getUrl()),
             Action::make('create')
                 ->label('New token')
                 ->icon(Heroicon::Plus)
@@ -80,25 +86,6 @@ class ListTokens extends ListRecords
 
     public function secretAction(): Action
     {
-        return $this->secretDialog()
-            ->modalHeading('Copy this token now')
-            ->modalDescription("You won't see it again. If you lose it, replace the token.")
-            ->fillForm(fn (): array => [
-                'secret' => $this->newSecret,
-                'address' => url('/mcp'),
-            ])
-            ->schema([
-                TextInput::make('secret')
-                    ->label('Token')
-                    ->readOnly()
-                    ->extraAttributes(['class' => 'is-mono'])
-                    ->copyable(),
-                TextInput::make('address')
-                    ->label('MCP address')
-                    ->helperText('Connect over HTTP, with the header "Authorization: Bearer" and the token.')
-                    ->readOnly()
-                    ->extraAttributes(['class' => 'is-mono'])
-                    ->copyable(),
-            ]);
+        return $this->tokenDialog('/mcp');
     }
 }

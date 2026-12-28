@@ -20,7 +20,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('mcp') ? null : route('filament.app.auth.login'));
+        $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('mcp', 'mcp/admin') ? null : route('filament.app.auth.login'));
         $middleware->trustHosts(subdomains: false);
         $middleware->prepend(SecurityHeaders::class);
         $middleware->append(RedirectToHttps::class);
@@ -49,5 +49,5 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Passport reports every expired token, and apps come back with one each hour.
         $exceptions->dontReport(OAuthServerException::class);
-        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp', 'files/*') || $request->expectsJson());
+        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp', 'mcp/admin', 'files/*') || $request->expectsJson());
     })->create();

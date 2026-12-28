@@ -93,6 +93,15 @@ it('lets a locked-out person back in', function () {
         ->and(Activity::sole()->event)->toBe(ActivityEvent::UserRecovered);
 });
 
+it('says that recovering someone revoked their admin tokens', function () {
+    makeAdminToken(User::factory()->admin()->create(['name' => 'Ada', 'email' => 'ada@example.com']));
+
+    artisan('tarmac:recover', ['email' => 'ada@example.com'])
+        ->expectsQuestion('Choose a new password for Ada', 'a-new-long-password')
+        ->expectsOutputToContain('Their admin tokens are revoked.')
+        ->assertSuccessful();
+});
+
 it('recovers only active people', function () {
     User::factory()->deactivated()->create(['email' => 'ada@example.com']);
 

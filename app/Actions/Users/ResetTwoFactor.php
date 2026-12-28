@@ -21,6 +21,7 @@ class ResetTwoFactor
             Gate::forUser($actor)->authorize('resetTwoFactor', $user);
 
             $user->disconnectApps();
+            $user->revokeAdminTokens();
             $user->revokeSessions()->forceFill([
                 'app_authentication_secret' => null,
                 'app_authentication_recovery_codes' => null,

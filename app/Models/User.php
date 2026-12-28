@@ -44,6 +44,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     private ?string $via = null;
 
+    private bool $isActingViaAdminToken = false;
+
     protected $attributes = [
         'has_project_limits' => false,
         'session_version' => 1,
@@ -80,9 +82,29 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->status === UserStatus::Active;
     }
 
+    /**
+     * Whether this is an admin on the website. Never true for an app or a token that acts as one.
+     */
     public function isAdmin(): bool
     {
         return $this->isActive() && $this->role === Role::Admin && $this->via === null;
+    }
+
+    /**
+     * Whether this is an admin, on the website or through an admin token. Use it only for what
+     * a tool on /mcp/admin may do, and isAdmin() for everything else.
+     */
+    public function canAdministrate(): bool
+    {
+        return $this->isAdmin() || ($this->isActingViaAdminToken && $this->isActive() && $this->role === Role::Admin);
+    }
+
+    public function actingViaAdminToken(AdminToken $token): static
+    {
+        $this->isActingViaAdminToken = true;
+        $this->via = $token->name;
+
+        return $this;
     }
 
     /**
@@ -92,6 +114,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public function actingVia(string $app): static
     {
+        $this->isActingViaAdminToken = false;
         $this->via = $app;
 
         return $this;
@@ -113,6 +136,19 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function disconnectApps(): void
     {
         $this->connectedApps->each(fn (ConnectedApp $app) => $app->disconnect());
+    }
+
+    /**
+     * @return HasMany<AdminToken, $this>
+     */
+    public function adminTokens(): HasMany
+    {
+        return $this->hasMany(AdminToken::class);
+    }
+
+    public function revokeAdminTokens(): void
+    {
+        $this->adminTokens->each(fn (AdminToken $token) => $token->revoke());
     }
 
     /**

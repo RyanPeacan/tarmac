@@ -25,7 +25,7 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 ## Stack
 
 - PHP 8.4, Laravel 13, Filament 5, Livewire 4, Tailwind 4. The Filament panel is the whole site, at `/`.
-- MCP: `laravel/mcp` 1.x. Agent and admin tokens: Sanctum, on a separate `McpClient` model. Chat apps: Passport, on `User`. The two packages add the same methods, so they never share a model.
+- MCP: `laravel/mcp` 1.x. Agent and admin tokens: Sanctum, on the separate `McpClient` and `AdminToken` models. Chat apps: Passport, on `User`. The two packages add the same methods, so they never share a model.
 - Drag and drop: Livewire's built-in `wire:sort`. No board plugin.
 - Database: MySQL 8 or SQLite. Every migration and query must work on both.
 - Queue: database by default, Redis optional. Webhooks are sent from the queue.
@@ -43,6 +43,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - Every tool on `/mcp` has a case in `tests/Feature/ToolRulesTest.php`, which checks the rules they all follow.
 - A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice.
 - A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them. A new comment goes through `AnnounceComment` in the same way.
+- `/mcp/admin` is a separate server, off unless `TARMAC_ADMIN_MCP` is on. An `AdminToken` acts as the admin who made it, and only works there. `User::isAdmin()` is false for it, so a policy that should let it in uses `User::canAdministrate()`.
+- Admin tools extend `AdminTool` and use `AdminCaller`, `AdminLookup` and `AdminAnswers`. None of them can change an admin, a role, a token, project limits or whether a webhook includes card text. `AdminServer` records every call, without its arguments. Tests are in `tests/Feature/AdminServerTest.php`.
 - Card text is never stored with a delivery. `WebhookDelivery::bodyToSend()` adds it for webhooks that include it.
 - Every delivery is made by `RecordDeliveries`, which pauses a card that causes too many. `CountOutcome` pauses a webhook that keeps failing.
 - The content of an attachment goes through `App\Attachments\FileStore`, which decides the type with `FileType::of()`, never from its name. `FileResponse` is the only way out, so a browser can't run it. Whatever deletes an attachment's row also dispatches `DeleteStoredFiles`.

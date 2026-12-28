@@ -10,6 +10,7 @@ use App\Actions\Tokens\UpdateToken;
 use App\Enums\TokenLifetime;
 use App\Filament\Concerns\IsForAdmins;
 use App\Filament\Concerns\RunsActions;
+use App\Filament\Concerns\ShowsTokenUse;
 use App\Filament\Forms\ConfirmPasswordInput;
 use App\Filament\Forms\ProjectLimitFields;
 use App\Filament\Forms\TextWithLink;
@@ -32,12 +33,12 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 
 class TokenResource extends Resource
 {
     use IsForAdmins;
     use RunsActions;
+    use ShowsTokenUse;
 
     protected static ?string $model = McpClient::class;
 
@@ -48,8 +49,6 @@ class TokenResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
     protected static ?int $navigationSort = 7;
-
-    private const int WARN_DAYS_BEFORE_EXPIRY = 14;
 
     /**
      * @return Builder<McpClient>
@@ -80,15 +79,8 @@ class TokenResource extends Resource
                     ->state(fn (McpClient $record): string => $record->accessLabel())
                     ->badge()
                     ->color(fn (McpClient $record): string => $record->is_read_only ? 'gray' : 'warning'),
-                TextColumn::make('last_used')
-                    ->state(fn (McpClient $record): string => Str::ucfirst($record->token?->last_used_at?->diffForHumans() ?? 'Never'))
-                    ->description(fn (McpClient $record): ?string => $record->token?->last_used_ip)
-                    ->wrap()
-                    ->extraAttributes(['class' => 'has-mono-description']),
-                TextColumn::make('expiry')
-                    ->state(self::expiry(...))
-                    ->badge(fn (McpClient $record): bool => self::expiryColor($record) !== null)
-                    ->color(self::expiryColor(...)),
+                self::lastUsedColumn(),
+                self::expiryColumn(),
             ])
             ->searchPlaceholder('Search tokens')
             ->defaultSort('name')
@@ -228,15 +220,6 @@ class TokenResource extends Resource
             });
     }
 
-    private static function lastUse(McpClient $record): string
-    {
-        $token = $record->token;
-
-        return $token?->last_used_at === null
-            ? 'It was never used.'
-            : "It was last used {$token->last_used_at->diffForHumans()} from {$token->last_used_ip}.";
-    }
-
     private static function projects(McpClient $record): string
     {
         if (! $record->has_project_limits) {
@@ -244,28 +227,5 @@ class TokenResource extends Resource
         }
 
         return $record->limitedProjects->pluck('name')->implode(', ') ?: 'No projects';
-    }
-
-    private static function expiry(McpClient $record): string
-    {
-        $expiresAt = $record->token?->expires_at;
-
-        return match (true) {
-            $expiresAt === null => 'Expired',
-            $expiresAt->isPast() => 'Expired '.$expiresAt->diffForHumans(),
-            default => (self::expiryColor($record) === null ? 'In ' : 'Expires in ')
-                .Str::plural('day', (int) ceil(now()->diffInDays($expiresAt)), prependCount: true),
-        };
-    }
-
-    private static function expiryColor(McpClient $record): ?string
-    {
-        $expiresAt = $record->token?->expires_at;
-
-        return match (true) {
-            $expiresAt === null, $expiresAt->isPast() => 'danger',
-            $expiresAt->isBefore(now()->addDays(self::WARN_DAYS_BEFORE_EXPIRY)) => 'warning',
-            default => null,
-        };
     }
 }

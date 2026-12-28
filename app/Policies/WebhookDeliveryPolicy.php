@@ -13,7 +13,7 @@ class WebhookDeliveryPolicy
 {
     public function viewAny(User $actor): bool
     {
-        return $actor->isAdmin();
+        return $actor->canAdministrate();
     }
 
     public function sendAgain(User $actor, WebhookDelivery $delivery): Response

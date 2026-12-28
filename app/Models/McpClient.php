@@ -6,17 +6,12 @@ namespace App\Models;
 
 use App\Access\ProjectAccess;
 use App\Enums\TokenLifetime;
+use App\Models\Concerns\HasOneToken;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
-use Illuminate\Support\Str;
-use Laravel\Sanctum\HasApiTokens;
-use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * What people call a token: the agents it speaks for and what they can reach. Its
@@ -28,8 +23,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 #[Fillable(['name', 'is_read_only', 'has_project_limits'])]
 class McpClient extends Model implements AuthenticatableContract
 {
-    /** @use HasApiTokens<PersonalAccessToken> */
-    use Authenticatable, HasApiTokens;
+    use Authenticatable, HasOneToken;
 
     protected $attributes = [
         'is_read_only' => false,
@@ -65,32 +59,6 @@ class McpClient extends Model implements AuthenticatableContract
         return $this->belongsToMany(Project::class)->orderBy('projects.name');
     }
 
-    /**
-     * @return MorphOne<PersonalAccessToken, $this>
-     */
-    public function token(): MorphOne
-    {
-        return $this->morphOne(PersonalAccessToken::class, 'tokenable');
-    }
-
-    /**
-     * @param  Builder<$this>  $query
-     */
-    #[Scope]
-    protected function active(Builder $query): void
-    {
-        $query->whereRelation('token', 'expires_at', '>', now());
-    }
-
-    /**
-     * @param  Builder<$this>  $query
-     */
-    #[Scope]
-    protected function expired(Builder $query): void
-    {
-        $query->whereRelation('token', 'expires_at', '<=', now());
-    }
-
     public function projectAccess(): ProjectAccess
     {
         return $this->has_project_limits
@@ -105,15 +73,9 @@ class McpClient extends Model implements AuthenticatableContract
      */
     public function issueSecret(TokenLifetime $lifetime): string
     {
-        $this->tokens()->delete();
         FileAddress::query()->whereMorphedTo('client', $this)->delete();
 
-        $new = $this->createToken('mcp', expiresAt: $lifetime->expiresAt());
-        // Sanctum puts the row's number in front, which would hide the prefix.
-        $secret = Str::after($new->plainTextToken, '|');
-        $new->accessToken->forceFill(['hint' => substr($secret, -4)])->save();
-
-        return $secret;
+        return $this->replaceToken($lifetime->expiresAt());
     }
 
     /**

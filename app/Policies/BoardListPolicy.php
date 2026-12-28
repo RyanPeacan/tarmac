@@ -21,21 +21,21 @@ class BoardListPolicy
 
     public function create(User $actor): bool
     {
-        return $actor->isAdmin();
+        return $actor->canAdministrate();
     }
 
     public function update(User $actor, BoardList $list): bool
     {
-        return $actor->isAdmin();
+        return $actor->canAdministrate();
     }
 
     public function reorder(User $actor): bool
     {
-        return $actor->isAdmin();
+        return $actor->canAdministrate();
     }
 
     public function delete(User $actor, BoardList $list): bool
     {
-        return $actor->isAdmin();
+        return $actor->canAdministrate();
     }
 }

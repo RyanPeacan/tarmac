@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class UserPolicy
 {
     public function viewAny(User $actor): bool
     {
-        return $actor->isAdmin();
+        return $actor->canAdministrate();
     }
 
     public function invite(User $actor): bool
+    {
+        return $actor->canAdministrate();
+    }
+
+    public function inviteAdmin(User $actor): bool
     {
         return $actor->isAdmin();
     }
@@ -24,19 +31,19 @@ class UserPolicy
         return $actor->isAdmin() && $user->status === UserStatus::Invited;
     }
 
-    public function cancelInvite(User $actor, User $user): bool
+    public function cancelInvite(User $actor, User $user): Response
     {
-        return $actor->isAdmin() && $user->status === UserStatus::Invited;
+        return $this->manage($actor, $user, UserStatus::Invited);
     }
 
-    public function deactivate(User $actor, User $user): bool
+    public function deactivate(User $actor, User $user): Response
     {
-        return $actor->isAdmin() && $user->isActive();
+        return $this->manage($actor, $user, UserStatus::Active);
     }
 
-    public function reactivate(User $actor, User $user): bool
+    public function reactivate(User $actor, User $user): Response
     {
-        return $actor->isAdmin() && $user->status === UserStatus::Deactivated;
+        return $this->manage($actor, $user, UserStatus::Deactivated);
     }
 
     public function changeRole(User $actor, User $user): bool
@@ -52,5 +59,15 @@ class UserPolicy
     public function setProjectLimits(User $actor, User $user): bool
     {
         return $actor->isAdmin();
+    }
+
+    private function manage(User $actor, User $user, UserStatus $needed): Response
+    {
+        return match (true) {
+            ! $actor->canAdministrate() => Response::deny(),
+            $user->role === Role::Admin && ! $actor->isAdmin() => Response::deny("{$user->name} is an admin. Admins can only be changed on the website."),
+            $user->status !== $needed => Response::deny("{$user->name} is {$user->status->value}, not {$needed->value}."),
+            default => Response::allow(),
+        };
     }
 }

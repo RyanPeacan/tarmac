@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\Width;
 use SensitiveParameter;
 
@@ -35,5 +36,29 @@ trait ShowsSecretOnce
             })
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('I have copied it');
+    }
+
+    private function tokenDialog(string $path): Action
+    {
+        return $this->secretDialog()
+            ->modalHeading('Copy this token now')
+            ->modalDescription("You won't see it again. If you lose it, replace the token.")
+            ->fillForm(fn (): array => [
+                'secret' => $this->newSecret,
+                'address' => url($path),
+            ])
+            ->schema([
+                TextInput::make('secret')
+                    ->label('Token')
+                    ->readOnly()
+                    ->extraAttributes(['class' => 'is-mono'])
+                    ->copyable(),
+                TextInput::make('address')
+                    ->label('MCP address')
+                    ->helperText('Connect over HTTP, with the header "Authorization: Bearer" and the token.')
+                    ->readOnly()
+                    ->extraAttributes(['class' => 'is-mono'])
+                    ->copyable(),
+            ]);
     }
 }
