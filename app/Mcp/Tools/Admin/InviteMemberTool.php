@@ -8,8 +8,10 @@ use App\Actions\Users\InviteUser;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -24,6 +26,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 #[IsDestructive(false)]
 class InviteMemberTool extends AdminTool
 {
+    private const int INVITES_PER_HOUR = 20;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -37,9 +41,17 @@ class InviteMemberTool extends AdminTool
         return $this->attempt(function () use ($request, $inviteUser): array {
             $request->merge(['email' => is_string($request->get('email')) ? Str::lower(trim($request->get('email'))) : $request->get('email')]);
             $request->validate([
-                'name' => ['required', 'string', 'max:255'],
+                'name' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'],
                 'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
-            ], ['email.unique' => 'Someone with this address has already been added. list_users shows their status.']);
+            ], [
+                'name.not_regex' => 'A name has to fit on one line.',
+                'email.unique' => 'Someone with this address has already been added. list_users shows their status.',
+            ]);
+
+            // Each one sends an email to an address the agent chose.
+            if (! RateLimiter::attempt("admin-invites:{$this->caller->client->id}", self::INVITES_PER_HOUR, fn (): bool => true, 3600)) {
+                throw ValidationException::withMessages(['email' => 'This token can invite '.self::INVITES_PER_HOUR.' people an hour. Try again later, or ask an admin to invite them on the Users page.']);
+            }
 
             // The link must not leave the server: whoever has it can become this person.
             $isEmailed = $inviteUser->handle($this->caller->admin(), trim($request->get('name')), $request->get('email'), Role::Member) === null;

@@ -11,6 +11,8 @@ use App\Filament\Auth\AcceptInvite;
 use App\Models\Activity;
 use App\Models\User;
 use App\Notifications\InviteNotification;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -128,6 +130,17 @@ it('emails the link instead of showing it when email is set up', function () {
             && $notification->toMail(ada())->actionUrl === $notification->link
             && ! $notification instanceof ShouldQueue;
     });
+});
+
+it('never turns a name into a link in the email', function () {
+    $name = 'Ada [Sign in](https://evil.example/a) ![x](https://evil.example/b) <https://evil.example/c> <a href="https://evil.example/d">x</a>';
+    $html = (string) (new InviteNotification('https://example.com/invite/a', $name))->toMail(new User(['name' => $name]))->render();
+
+    $elements = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('[href], [src]');
+    $addresses = array_map(fn (Element $element): ?string => $element->getAttribute('href') ?? $element->getAttribute('src'), iterator_to_array($elements));
+    expect($addresses)->toContain('https://example.com/invite/a')
+        ->and(implode(' ', $addresses))->not->toContain('evil')
+        ->and($html)->toContain('Ada [Sign in](https://evil.example/a)');
 });
 
 it('hands the link to the admin when the email fails', function () {

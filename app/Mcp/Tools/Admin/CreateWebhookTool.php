@@ -51,7 +51,6 @@ class CreateWebhookTool extends AdminTool
             $agentIds = $this->lookup->agentIds($request->get('agents') ?? []);
             $projectIds = $request->get('projects') === null ? null : $this->lookup->projectIds($request->get('projects'));
 
-            // The action checks it again, but by then the board is locked, and a slow name server would hold everyone up.
             $webhookAddress->check($request->get('address'));
 
             $webhook = $this->once($handleOnce, $request, $admin, fn (): Webhook => $createWebhook->handle(
@@ -61,6 +60,7 @@ class CreateWebhookTool extends AdminTool
                 $listIds,
                 $agentIds,
                 $projectIds,
+                isAddressChecked: true,
             ));
 
             return [

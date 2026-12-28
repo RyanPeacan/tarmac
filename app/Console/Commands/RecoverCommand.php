@@ -28,12 +28,14 @@ class RecoverCommand extends Command
             return self::FAILURE;
         }
 
+        $hasAdminTokens = $user->adminTokens()->exists();
+
         $recoverUser->handle(
             $user,
             password("Choose a new password for {$user->name}", required: true, validate: ['password' => [Password::default()]]),
         );
 
-        $this->components->info('Done. They set up two-factor login again when they sign in.');
+        $this->components->info('Done. They set up two-factor login again when they sign in.'.($hasAdminTokens ? ' Their admin tokens are revoked.' : ''));
 
         return self::SUCCESS;
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Admin;
 
+use App\Mcp\AdminAnswers;
 use App\Models\Webhook;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Response;
@@ -26,7 +27,7 @@ class ListWebhooks extends AdminTool
         Gate::forUser($this->caller->admin())->authorize('viewAny', Webhook::class);
 
         return Response::structured([
-            'webhooks' => Webhook::query()->orderBy('name')->orderBy('id')->get()->map($this->answers->webhook(...))->all(),
+            'webhooks' => Webhook::query()->with(AdminAnswers::WEBHOOK_RELATIONS)->orderBy('name')->orderBy('id')->get()->map($this->answers->webhook(...))->all(),
         ]);
     }
 }

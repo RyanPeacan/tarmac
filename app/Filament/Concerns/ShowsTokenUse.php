@@ -13,6 +13,8 @@ trait ShowsTokenUse
 {
     private const int WARN_DAYS_BEFORE_EXPIRY = 14;
 
+    private const int ADMIN_WARN_DAYS_BEFORE_EXPIRY = 2;
+
     private static function lastUsedColumn(): TextColumn
     {
         return TextColumn::make('last_used')
@@ -54,10 +56,11 @@ trait ShowsTokenUse
     private static function expiryColor(McpClient|AdminToken $record): ?string
     {
         $expiresAt = $record->token?->expires_at;
+        $warnDays = $record instanceof AdminToken ? self::ADMIN_WARN_DAYS_BEFORE_EXPIRY : self::WARN_DAYS_BEFORE_EXPIRY;
 
         return match (true) {
             $expiresAt === null, $expiresAt->isPast() => 'danger',
-            $expiresAt->isBefore(now()->addDays(self::WARN_DAYS_BEFORE_EXPIRY)) => 'warning',
+            $expiresAt->isBefore(now()->addDays($warnDays)) => 'warning',
             default => null,
         };
     }

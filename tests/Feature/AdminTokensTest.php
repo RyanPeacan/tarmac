@@ -9,6 +9,7 @@ use App\Actions\AdminTokens\UpdateAdminToken;
 use App\Enums\ActivityEvent;
 use App\Enums\AdminTokenLifetime;
 use App\Filament\Resources\AdminTokens\Pages\ListAdminTokens;
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Activity;
 use App\Models\AdminToken;
 use App\Models\User;
@@ -20,6 +21,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\travel;
 use function Pest\Livewire\livewire;
 
 beforeEach(function () {
@@ -123,6 +125,23 @@ it('changes, replaces and revokes a token', function () {
 
     livewire(ListAdminTokens::class)->callAction(TestAction::make('revoke')->table($token))->assertNotified('Ops agent revoked');
     expect(AdminToken::count())->toBe(0)->and(DB::table('personal_access_tokens')->count())->toBe(0);
+});
+
+it('warns that a change to an admin revokes their tokens', function (string $action) {
+    makeAdminToken($grace = User::factory()->admin()->create());
+    $other = User::factory()->admin()->create();
+
+    livewire(ListUsers::class)->mountAction(TestAction::make($action)->table($grace))->assertMountedActionModalSee('Their admin tokens are revoked.');
+    livewire(ListUsers::class)->mountAction(TestAction::make($action)->table($other))->assertMountedActionModalDontSee('Their admin tokens are revoked.');
+})->with(['makeMember', 'resetTwoFactor', 'deactivate']);
+
+it('warns only in the last two days before a token expires', function () {
+    makeAdminToken($this->admin);
+
+    travel(27)->days();
+    livewire(ListAdminTokens::class)->assertSee('In 3 days');
+    travel(2)->days();
+    livewire(ListAdminTokens::class)->assertSee('Expires in 1 day');
 });
 
 it('never opens the token dialog from a link', function () {

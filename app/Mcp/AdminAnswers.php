@@ -18,6 +18,8 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
  */
 final readonly class AdminAnswers
 {
+    public const array WEBHOOK_RELATIONS = ['lists', 'agents', 'limitedProjects', 'latestDelivery.card'];
+
     /**
      * @return array<string, mixed>
      */
@@ -62,7 +64,7 @@ final readonly class AdminAnswers
      */
     public function webhook(Webhook $webhook): array
     {
-        $webhook->load(['lists', 'agents', 'limitedProjects', 'latestDelivery.card']);
+        $webhook->loadMissing(self::WEBHOOK_RELATIONS);
 
         return [
             'id' => $webhook->id,

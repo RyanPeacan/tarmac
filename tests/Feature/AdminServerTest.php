@@ -29,7 +29,9 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Notifications\InviteNotification;
+use App\Webhooks\HostResolver;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
@@ -354,6 +356,19 @@ describe('members', function () {
             ->and(Activity::all()->toJson())->not->toContain('tarmac_invite_');
     })->with([false, true]);
 
+    it('sends 20 invites an hour at most', function () {
+        [, $secret] = makeAdminToken($this->admin);
+
+        foreach (range(1, 20) as $number) {
+            adminAnswer($secret, 'invite_member', ['name' => 'Sam', 'email' => "sam{$number}@example.com"]);
+        }
+
+        expect(adminError($secret, 'invite_member', ['name' => 'Sam', 'email' => 'sam21@example.com']))->toContain('20 people an hour')
+            ->and(User::where('email', 'sam21@example.com')->exists())->toBeFalse();
+        travel(61)->minutes();
+        adminAnswer($secret, 'invite_member', ['name' => 'Sam', 'email' => 'sam21@example.com']);
+    });
+
     it('cancels an invite, and deactivates and reactivates a member', function () {
         [, $secret] = makeAdminToken($this->admin);
         $member = User::factory()->create(['name' => 'Sam', 'email' => 'sam@example.com']);
@@ -375,6 +390,7 @@ describe('members', function () {
         expect(adminError($secret, $tool, $arguments))->toContain($complaint)->and(changesRecorded())->toBe($changes);
     })->with([
         ['invite_member', ['name' => ' ', 'email' => 'sam@example.com'], 'The name field is required.'],
+        ['invite_member', ['name' => "Sam\n\nHello", 'email' => 'sam@example.com'], 'A name has to fit on one line.'],
         ['invite_member', ['name' => 'Sam', 'email' => 'sam'], 'valid email address'],
         ['invite_member', ['name' => 'Sam', 'email' => ['sam@example.com']], 'must be a string'],
         ['deactivate_member', ['member' => 'nobody@example.com'], 'There is nobody with the email address or ID "nobody@example.com"'],
@@ -491,7 +507,7 @@ describe('webhooks', function () {
         $old = $webhook->secret;
 
         $renamed = callAdminTool($this->secret, 'update_webhook', ['webhook' => 'Wake', 'name' => 'Woken', 'address' => $webhook->address]);
-        expect($renamed->json('result.structuredContent'))->not->toHaveKey('secret')->and($webhook->fresh()->secret)->toBe($old);
+        expect($renamed->json('result.structuredContent'))->not->toHaveKey('secret')->next_step->toContain('already had this address')->and($webhook->fresh()->secret)->toBe($old);
 
         $moved = adminAnswer($this->secret, 'update_webhook', ['webhook' => $webhook->id, 'address' => 'https://new.example.com/private']);
         $webhook->refresh();
@@ -510,6 +526,54 @@ describe('webhooks', function () {
         expect($others)->toContain('new.example.com')->not->toContain('private')->not->toContain('whsec_')
             ->and(Activity::all()->toJson())->not->toContain('private')->not->toContain('whsec_')
             ->and(Webhook::count())->toBe(0);
+    });
+
+    it('never looks a name up while the board is locked', function () {
+        $levels = new ArrayObject;
+        app()->instance(HostResolver::class, new class($levels) extends HostResolver
+        {
+            public function __construct(private ArrayObject $levels) {}
+
+            public function addresses(string $host): array
+            {
+                $this->levels->append(DB::transactionLevel());
+
+                return ['93.184.215.14'];
+            }
+        });
+        $outside = DB::transactionLevel();
+
+        adminAnswer($this->secret, 'create_webhook', ['name' => 'Wake', 'address' => 'https://hooks.example.com/a', 'request_id' => 'r']);
+        adminAnswer($this->secret, 'update_webhook', ['webhook' => 'Wake', 'address' => 'https://hooks.example.com/b']);
+        adminAnswer($this->secret, 'update_webhook', ['webhook' => 'Wake', 'name' => 'Woken']);
+
+        expect($levels->getArrayCopy())->toBe([$outside, $outside]);
+    });
+
+    it('explains an address it can\'t read any more', function () {
+        $webhook = Webhook::factory()->create(['name' => 'Wake']);
+        DB::table('webhooks')->where('id', $webhook->id)->update(['address' => 'unreadable']);
+
+        expect(adminError($this->secret, 'update_webhook', ['webhook' => 'Wake', 'address' => 'https://hooks.example.com/b']))->toContain('Delete it and make a new one.')
+            ->and(adminAnswer($this->secret, 'list_webhooks')['webhooks'][0]['host'])->toContain('Unreadable');
+    });
+
+    it('lists webhooks with the same number of queries, however many there are', function () {
+        $count = function (): int {
+            DB::flushQueryLog();
+            adminAnswer($this->secret, 'list_webhooks');
+
+            return count(DB::getQueryLog());
+        };
+        DB::enableQueryLog();
+        webhookFor($this->ready, [$this->harbor]);
+        $count();
+        $one = $count();
+        foreach (range(1, 4) as $number) {
+            webhookFor($this->ready, [$this->harbor]);
+        }
+
+        expect($count())->toBe($one);
     });
 
     it('changes what triggers it and lifts its project limits', function () {

@@ -167,7 +167,7 @@ class UserResource extends Resource
             ->modalDescription(fn (User $record): string => match (true) {
                 $to === Role::Admin => 'They can manage users and settings. They are signed out so the change takes effect.',
                 $record->is(self::actor()) => self::ONLY_ANOTHER_ADMIN,
-                default => 'They lose access to users and settings, and are signed out.',
+                default => 'They lose access to users and settings, and are signed out.'.self::adminTokensNote($record),
             })
             ->modalSubmitActionLabel($label)
             ->schema([ConfirmPasswordInput::make()])
@@ -232,7 +232,7 @@ class UserResource extends Resource
             ->authorize('resetTwoFactor')
             ->modalWidth(Width::Medium)
             ->modalHeading(fn (User $record): string => "Reset two-factor login for {$record->name}?")
-            ->modalDescription('They are signed out, and set up a new authenticator app when they next sign in.')
+            ->modalDescription(fn (User $record): string => 'They are signed out, and set up a new authenticator app when they next sign in.'.self::adminTokensNote($record))
             ->modalSubmitActionLabel('Reset')
             ->schema([ConfirmPasswordInput::make()])
             ->action(function (User $record, ResetTwoFactor $resetTwoFactor): void {
@@ -266,7 +266,7 @@ class UserResource extends Resource
             ->modalHeading(fn (User $record): string => "Deactivate {$record->name}?")
             ->modalDescription(fn (User $record): string => $record->is(self::actor())
                 ? self::ONLY_ANOTHER_ADMIN
-                : "They are signed out and can't sign in until an admin reactivates them.")
+                : "They are signed out and can't sign in until an admin reactivates them.".self::adminTokensNote($record))
             ->modalSubmitActionLabel('Deactivate')
             ->action(function (User $record, DeactivateUser $deactivateUser): void {
                 self::unlessLastAdmin(
@@ -274,6 +274,11 @@ class UserResource extends Resource
                     "{$record->name} can't sign in any more",
                 );
             });
+    }
+
+    private static function adminTokensNote(User $user): string
+    {
+        return $user->adminTokens()->exists() ? ' Their admin tokens are revoked.' : '';
     }
 
     private static function unlessLastAdmin(callable $change, string $done): void

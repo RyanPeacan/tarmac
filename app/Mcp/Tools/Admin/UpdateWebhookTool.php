@@ -8,6 +8,7 @@ use App\Actions\Board\BoardTransaction;
 use App\Actions\Webhooks\UpdateWebhook;
 use App\Models\Webhook;
 use App\Webhooks\WebhookAddress;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -65,27 +66,35 @@ class UpdateWebhookTool extends AdminTool
             }
 
             if ($request->get('address') !== null) {
-                // The action checks it again, but by then the board is locked, and a slow name server would hold everyone up.
                 $webhookAddress->check($request->get('address'));
             }
 
-            $webhook = $board->run(function () use ($request, $updateWebhook): Webhook {
-                $webhook = $this->lookup->webhook($request->get('webhook'));
+            try {
+                $webhook = $board->run(function () use ($request, $updateWebhook): Webhook {
+                    $webhook = $this->lookup->webhook($request->get('webhook'));
 
-                return $updateWebhook->handle(
-                    $this->caller->admin(),
-                    $webhook,
-                    trim($request->get('name') ?? $webhook->name),
-                    $request->get('address') ?? $webhook->address,
-                    $request->get('lists') === null ? $this->ids($webhook->lists()) : $this->lookup->listIds($request->get('lists')),
-                    $request->get('agents') === null ? $this->ids($webhook->agents()) : $this->lookup->agentIds($request->get('agents')),
-                    $this->projectIds($request, $webhook),
-                );
-            });
+                    return $updateWebhook->handle(
+                        $this->caller->admin(),
+                        $webhook,
+                        trim($request->get('name') ?? $webhook->name),
+                        $request->get('address') ?? $webhook->address,
+                        $request->get('lists') === null ? $this->ids($webhook->lists()) : $this->lookup->listIds($request->get('lists')),
+                        $request->get('agents') === null ? $this->ids($webhook->agents()) : $this->lookup->agentIds($request->get('agents')),
+                        $this->projectIds($request, $webhook),
+                        isAddressChecked: true,
+                    );
+                });
+            } catch (DecryptException) {
+                throw ValidationException::withMessages(['webhook' => 'This webhook\'s address can\'t be read any more. Delete it and make a new one.']);
+            }
 
             return [
                 'webhook' => $this->answers->webhook($webhook),
-                ...($webhook->wasChanged('address') ? ['secret' => $webhook->secret] : []),
+                ...match (true) {
+                    $webhook->wasChanged('address') => ['secret' => $webhook->secret],
+                    $request->get('address') !== null => ['next_step' => 'It already had this address, so its secret is still the same. If an earlier call set the address and you never got the secret, delete the webhook and make a new one.'],
+                    default => [],
+                },
             ];
         });
     }

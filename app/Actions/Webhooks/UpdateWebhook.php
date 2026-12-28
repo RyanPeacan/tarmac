@@ -27,15 +27,17 @@ class UpdateWebhook
      * @param  list<int>  $agentIds
      * @param  list<int>|null  $projectIds  Null means every project, and cards without one.
      * @param  bool|null  $includesText  Null leaves it as it is.
+     * @param  bool  $isAddressChecked  Whether WebhookAddress::check() just accepted it. For a caller that already
+     *                                  holds the board's lock, because a slow name server would hold everyone up.
      * @return Webhook With a new secret when wasChanged('address'). Show that to the admin once.
      *
      * @throws InvalidWebhookAddressException
      */
-    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, ?bool $includesText = null): Webhook
+    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, ?bool $includesText = null, bool $isAddressChecked = false): Webhook
     {
         Gate::forUser($actor)->authorize('update', $webhook);
 
-        if ($address !== $webhook->address) {
+        if (! $isAddressChecked && $address !== $webhook->address) {
             $this->webhookAddress->check($address);
         }
 
