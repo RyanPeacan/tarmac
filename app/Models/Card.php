@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $claimed_by
  * @property Carbon|null $claim_active_at
  * @property string|null $claim_id
+ * @property Carbon|null $announced_at When it last landed, or was sent again, in a list that sends webhooks. Null when it wasn't.
+ * @property Carbon|null $webhooks_paused_at
+ * @property Carbon|null $webhooks_resumed_at
  * @property-read string $key
  * @property-read BoardList $list
  */
@@ -56,6 +59,9 @@ class Card extends Model
             'archived_at' => 'datetime',
             'claimed_by' => 'integer',
             'claim_active_at' => 'datetime',
+            'announced_at' => 'datetime',
+            'webhooks_paused_at' => 'datetime',
+            'webhooks_resumed_at' => 'datetime',
         ];
     }
 
@@ -143,6 +149,14 @@ class Card extends Model
     public function blocks(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'card_blockers', 'blocker_id', 'card_id');
+    }
+
+    /**
+     * @return HasMany<WebhookDelivery, $this>
+     */
+    public function webhookDeliveries(): HasMany
+    {
+        return $this->hasMany(WebhookDelivery::class);
     }
 
     /**
@@ -309,6 +323,16 @@ class Card extends Model
     public function isClaimedBy(Agent $agent): bool
     {
         return $this->isClaimed() && $this->claimed_by === $agent->id;
+    }
+
+    /**
+     * Whether it had as many in 24 hours as one card may, counted from when an admin last resumed them.
+     */
+    public function hasTooManyDeliveries(): bool
+    {
+        $since = max(now()->subDay(), $this->webhooks_resumed_at);
+
+        return $this->webhookDeliveries()->where('created_at', '>', $since)->count() >= config()->integer('tarmac.card_webhook_limit');
     }
 
     /**

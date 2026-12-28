@@ -10,4 +10,5 @@ enum LandingReason: string
     case Moved = 'moved';
     case Restored = 'restored';
     case Unblocked = 'unblocked';
+    case SentAgain = 'sent_again';
 }

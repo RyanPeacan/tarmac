@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -19,9 +20,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $position
  * @property bool $is_finished
  * @property bool $sends_landing_webhooks
+ * @property int|null $resend_minutes How often a card is sent again until an agent claims it. Null means never.
  */
 #[Table('lists')]
-#[Fillable(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'position'])]
+#[Fillable(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'resend_minutes', 'position'])]
 class BoardList extends Model
 {
     /** @use HasFactory<BoardListFactory> */
@@ -37,6 +39,7 @@ class BoardList extends Model
             'position' => 'integer',
             'is_finished' => 'boolean',
             'sends_landing_webhooks' => 'boolean',
+            'resend_minutes' => 'integer',
         ];
     }
 
@@ -46,6 +49,16 @@ class BoardList extends Model
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class, 'list_id');
+    }
+
+    /**
+     * The webhooks its cards can go to, as long as its switch is on.
+     *
+     * @return BelongsToMany<Webhook, $this>
+     */
+    public function webhooks(): BelongsToMany
+    {
+        return $this->belongsToMany(Webhook::class, 'list_webhook', 'list_id', 'webhook_id');
     }
 
     /**
@@ -70,5 +83,14 @@ class BoardList extends Model
     protected function ordered(Builder $query): void
     {
         $query->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function resending(Builder $query): void
+    {
+        $query->where('sends_landing_webhooks', true)->whereNotNull('resend_minutes');
     }
 }

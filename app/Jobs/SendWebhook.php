@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\Webhooks\CountOutcome;
 use App\Enums\DeliveryStatus;
+use App\Enums\WebhookEvent;
 use App\Exceptions\InvalidWebhookAddressException;
 use App\Models\WebhookDelivery;
 use App\Webhooks\SignatureHeaders;
@@ -66,7 +68,7 @@ class SendWebhook implements ShouldQueue
         } catch (InvalidWebhookAddressException $exception) {
             $exception->canChange
                 ? $this->tryAgainLater($exception->getMessage())
-                : $this->finish(DeliveryStatus::Failed, $exception->getMessage());
+                : $this->finishAndCount(DeliveryStatus::Failed, $exception->getMessage());
 
             return;
         } catch (ConnectionException) {
@@ -79,10 +81,10 @@ class SendWebhook implements ShouldQueue
         $this->delivery->response_status = $status;
 
         match (true) {
-            $status >= 200 && $status < 300 => $this->finish(DeliveryStatus::Delivered),
+            $status >= 200 && $status < 300 => $this->finishAndCount(DeliveryStatus::Delivered),
             $status >= 500, $status === 408, $status === 429 => $this->tryAgainLater(),
-            $status >= 300 && $status < 400 => $this->finish(DeliveryStatus::Failed, 'The address redirects to another one. Redirects are not followed.'),
-            default => $this->finish(DeliveryStatus::Failed),
+            $status >= 300 && $status < 400 => $this->finishAndCount(DeliveryStatus::Failed, 'The address redirects to another one. Redirects are not followed.'),
+            default => $this->finishAndCount(DeliveryStatus::Failed),
         };
     }
 
@@ -139,14 +141,24 @@ class SendWebhook implements ShouldQueue
     {
         $delay = self::DELAYS[$this->delivery->attempts - 1] ?? null;
 
-        if ($delay === null) {
-            $this->finish(DeliveryStatus::Failed, $error);
+        // Someone is waiting for the result of a test.
+        if ($delay === null || $this->delivery->event_type === WebhookEvent::Test) {
+            $this->finishAndCount(DeliveryStatus::Failed, $error);
 
             return;
         }
 
         $this->delivery->update(['error' => $error, 'next_attempt_at' => now()->addSeconds($delay)]);
         $this->release($delay);
+    }
+
+    /**
+     * For an outcome that says something about the receiver.
+     */
+    private function finishAndCount(DeliveryStatus $status, ?string $error = null): void
+    {
+        $this->finish($status, $error);
+        app(CountOutcome::class)->handle($this->delivery);
     }
 
     private function finish(DeliveryStatus $status, ?string $error = null): void

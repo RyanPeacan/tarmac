@@ -11,22 +11,20 @@ use App\Enums\TokenLifetime;
 use App\Filament\Concerns\IsForAdmins;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ConfirmPasswordInput;
+use App\Filament\Forms\ProjectLimitFields;
+use App\Filament\Forms\TextWithLink;
 use App\Filament\Resources\Agents\AgentResource;
-use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Tokens\Pages\ListTokens;
 use App\Models\Agent;
 use App\Models\McpClient;
-use App\Models\Project;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -138,29 +136,11 @@ class TokenResource extends Resource
                 ->label('Agents covered')
                 ->options(fn (): array => Agent::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->helperText(fn (CheckboxList $component): string|HtmlString => $component->getOptions() === []
-                    ? self::addFirst('There are no agents yet.', 'Add an agent', AgentResource::getUrl())
+                    ? new TextWithLink('There are no agents yet.', 'Add an agent', AgentResource::getUrl())
                     : 'With more than one, the agent says which it is each time it changes something.')
                 ->columns(2)
                 ->required(),
-            Radio::make('project_scope')
-                ->label('Projects')
-                ->options(['all' => 'All projects', 'selected' => 'Selected projects'])
-                ->descriptions([
-                    'all' => 'Includes future projects, and cards without a project.',
-                    'selected' => 'Hides every other project, and cards without a project.',
-                ])
-                ->default('all')
-                ->required()
-                ->live(),
-            CheckboxList::make('projects')
-                ->label('Projects it can see')
-                ->options(fn (): array => Project::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->helperText(fn (CheckboxList $component): ?HtmlString => $component->getOptions() === []
-                    ? self::addFirst('There are no projects yet.', 'Add a project', ProjectResource::getUrl())
-                    : null)
-                ->columns(2)
-                ->required()
-                ->visible(fn (Get $get): bool => $get('project_scope') === 'selected'),
+            ...ProjectLimitFields::make('Projects it can see'),
             Select::make('access')
                 ->label('Access level')
                 ->options(['full' => 'Full access', 'read' => 'Read-only'])
@@ -168,11 +148,6 @@ class TokenResource extends Resource
                 ->selectablePlaceholder(false)
                 ->required(),
         ];
-    }
-
-    private static function addFirst(string $problem, string $label, string $url): HtmlString
-    {
-        return new HtmlString(e($problem).' <a href="'.e($url).'" class="fi-link">'.e($label).'</a>');
     }
 
     public static function lifetimeField(): Select
@@ -194,7 +169,7 @@ class TokenResource extends Resource
         return [
             'name' => $data['name'],
             'agentIds' => array_values(array_map(intval(...), $data['agents'])),
-            'projectIds' => $data['project_scope'] === 'all' ? null : array_values(array_map(intval(...), $data['projects'])),
+            'projectIds' => ProjectLimitFields::ids($data),
             'isReadOnly' => $data['access'] === 'read',
         ];
     }

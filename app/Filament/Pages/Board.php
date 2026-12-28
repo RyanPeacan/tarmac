@@ -282,7 +282,7 @@ class Board extends Page
                     ->where('list_id', $list->id)
                     ->ordered()
                     ->limit($this->limit($list->id))
-                    ->get(['cards.id', 'title', 'list_id', 'project_id', 'claimed_by', 'claim_active_at']));
+                    ->get(['cards.id', 'title', 'list_id', 'project_id', 'claimed_by', 'claim_active_at', 'webhooks_paused_at']));
             }
         }
 

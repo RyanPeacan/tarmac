@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * One event for one webhook, however many attempts it takes.
@@ -76,10 +77,24 @@ class WebhookDelivery extends Model
     }
 
     /**
+     * What came of the last attempt, such as "404 Not Found".
+     */
+    public function outcome(): ?string
+    {
+        return $this->response_status === null
+            ? $this->error
+            : trim("{$this->response_status} ".(Response::$statusTexts[$this->response_status] ?? ''));
+    }
+
+    /**
      * Whether the webhook may know about the project the card landed in, and the one it is in now.
      */
     public function isAllowed(): bool
     {
+        if ($this->event_type === WebhookEvent::Test) {
+            return true;
+        }
+
         $access = $this->webhook->projectAccess();
 
         return $access->allows($this->project_id) && ($this->card === null || $access->allows($this->card->project_id));

@@ -856,6 +856,35 @@
     min-width: 15ch;
 }
 
+/* The widths make a long line scroll here, instead of widening the dialog. */
+.code-block {
+    width: 0;
+    min-width: 100%;
+    padding: 12px 14px;
+    overflow-x: auto;
+    background: var(--bg-code);
+    border: 1px solid var(--border-card);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-primary);
+}
+
+.fi-callout.fi-color-warning {
+    background: var(--sig-human-bg);
+    border: 1px solid var(--sig-human-border);
+    box-shadow: none;
+
+    & .fi-callout-icon {
+        color: var(--sig-human);
+    }
+
+    & .fi-callout-description {
+        color: var(--text-secondary);
+    }
+}
+
 .has-dot,
 .has-initial {
     display: grid;

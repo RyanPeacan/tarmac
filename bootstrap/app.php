@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Cards\SendCardsAgain;
 use App\Actions\Webhooks\QueueOverdueDeliveries;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\SecurityHeaders;
@@ -32,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn (QueueOverdueDeliveries $queueOverdue) => $queueOverdue->handle())
             ->name('queue overdue webhook deliveries')
             ->everyFiveMinutes();
+        $schedule->call(fn (SendCardsAgain $sendCardsAgain) => $sendCardsAgain->handle())
+            ->name('send cards again')
+            ->everyMinute();
         $schedule->command('model:prune', ['--model' => [WebhookDelivery::class]])->daily();
         // Laravel removes an expired row only when something asks for it again.
         $schedule->call(fn () => DB::connection(config('cache.stores.database.connection'))

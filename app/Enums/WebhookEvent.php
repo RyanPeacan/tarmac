@@ -7,4 +7,5 @@ namespace App\Enums;
 enum WebhookEvent: string
 {
     case CardLanded = 'card.landed';
+    case Test = 'webhook.test';
 }

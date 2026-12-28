@@ -30,6 +30,14 @@ return [
     'allow_private_webhooks' => filter_var(env('TARMAC_ALLOW_PRIVATE_WEBHOOKS'), FILTER_VALIDATE_BOOL),
 
     /*
+    | How many webhook deliveries one card can cause in 24 hours. After that, its
+    | webhooks are paused until an admin resumes them, so agents can't wake each
+    | other forever.
+    */
+
+    'card_webhook_limit' => max(1, (int) env('TARMAC_CARD_WEBHOOK_LIMIT') ?: 50),
+
+    /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated
     | by commas. Their X-Forwarded-* headers are believed; nobody else's are.
     */

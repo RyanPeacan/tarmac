@@ -102,6 +102,24 @@
             </section>
         @endif
 
+        @if ($card->isOnBoard() && $card->webhooks_paused_at !== null)
+            <section class="card-banner is-problem" wire:key="webhooks-paused">
+                <x-board-icon name="bell-off" />
+                <div>
+                    <p class="card-banner-title">Webhooks are paused for this card</p>
+                    <p>
+                        It caused {{ config('tarmac.card_webhook_limit') }} deliveries in 24 hours, so it wakes nobody any more. Agents may be waking each other.
+                        {{ $canResumeWebhooks ? 'Check the activity before you resume them.' : 'An admin can resume them.' }}
+                    </p>
+                    @if ($canResumeWebhooks)
+                        <div class="card-banner-actions">
+                            <button type="button" class="board-btn is-primary" wire:click="resumeWebhooks">Resume webhooks</button>
+                        </div>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         <div class="card-grid">
             <div class="card-main">
                 <section class="card-surface" aria-label="Card">

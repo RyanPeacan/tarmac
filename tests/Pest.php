@@ -11,9 +11,12 @@ use App\Models\ConnectedApp;
 use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\Webhook;
+use App\Models\WebhookDelivery;
 use App\Webhooks\HostResolver;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
 use Tests\Concurrency\MoveRandomCards;
 use Tests\TestCase;
@@ -218,4 +221,31 @@ function resolveNamesTo(string ...$ips): void
             return $this->ips;
         }
     });
+}
+
+/**
+ * @param  list<Project>|null  $projects
+ */
+function webhookFor(BoardList $list, ?array $projects = null): Webhook
+{
+    $webhook = Webhook::factory()->create(['has_project_limits' => $projects !== null]);
+    $webhook->lists()->attach($list);
+    $webhook->limitedProjects()->attach(array_column($projects ?? [], 'id'));
+
+    return $webhook;
+}
+
+function workQueue(): void
+{
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 4096]);
+}
+
+/**
+ * @return list<string>
+ */
+function landingReasons(): array
+{
+    return WebhookDelivery::orderBy('id')->get()
+        ->map(fn (WebhookDelivery $delivery): string => json_decode($delivery->body)->data->reason)
+        ->all();
 }

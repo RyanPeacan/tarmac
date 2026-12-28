@@ -7,14 +7,18 @@ namespace App\Filament\Resources\BoardLists;
 use App\Actions\Lists\DeleteList;
 use App\Actions\Lists\ReorderLists;
 use App\Actions\Lists\UpdateList;
+use App\Enums\Color;
 use App\Exceptions\ListNotEmptyException;
 use App\Exceptions\ListsChangedException;
 use App\Filament\Concerns\IsForAdmins;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ColorPicker;
+use App\Filament\Forms\TextWithLink;
 use App\Filament\Resources\BoardLists\Pages\ListBoardLists;
+use App\Filament\Resources\Webhooks\WebhookResource;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\Webhook;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -22,7 +26,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -31,10 +37,13 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
 
 class BoardListResource extends Resource
 {
     use IsForAdmins, RunsActions;
+
+    private const string NO_WEBHOOK = 'No webhook covers it';
 
     protected static ?string $model = BoardList::class;
 
@@ -62,6 +71,9 @@ class BoardListResource extends Resource
         return BoardList::query()->withCount(['cards' => function (Builder $cards): void {
             /** @var Builder<Card> $cards */
             $cards->onBoard();
+        }])->withExists(['webhooks as has_webhook' => function (Builder $webhooks): void {
+            /** @var Builder<Webhook> $webhooks */
+            $webhooks->active();
         }]);
     }
 
@@ -77,10 +89,15 @@ class BoardListResource extends Resource
                     ->label('Cards'),
                 TextColumn::make('is_finished')
                     ->label('Behaviour')
-                    ->state(fn (BoardList $record): ?string => $record->is_finished ? 'Finished' : null)
+                    ->state(self::behaviour(...))
                     ->placeholder('None')
                     ->badge()
-                    ->color('success'),
+                    ->color(fn (string $state): string => match ($state) {
+                        'Finished' => 'success',
+                        self::NO_WEBHOOK => 'warning',
+                        default => 'info',
+                    })
+                    ->wrap(),
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('position')->orderBy('id'))
             ->reorderable('position')
@@ -121,6 +138,38 @@ class BoardListResource extends Resource
             Toggle::make('is_finished')
                 ->label('Cards here are finished')
                 ->helperText('Cards that wait for one of these can go ahead.'),
+            Toggle::make('sends_landing_webhooks')
+                ->label('Send a webhook when a card lands here')
+                ->helperText('A blocked card waits until its last blocker is finished.')
+                ->live(),
+            Callout::make('Nothing is sent yet')
+                ->description(fn (): HtmlString => new TextWithLink('No working webhook covers this list.', 'Open Webhooks', WebhookResource::getUrl()))
+                ->warning()
+                ->visible(fn (Get $get, ?BoardList $record): bool => $get('sends_landing_webhooks') && ! $record?->webhooks()->active()->exists()),
+            TextInput::make('resend_minutes')
+                ->label('Send again until an agent claims the card')
+                ->prefix('Every')
+                ->suffix('minutes')
+                ->integer()
+                ->minValue(1)
+                ->maxValue(10_080)
+                ->helperText('Leave it empty to send once. A card pauses after '.config()->integer('tarmac.card_webhook_limit').' deliveries in 24 hours.')
+                ->visible(fn (Get $get): bool => (bool) $get('sends_landing_webhooks')),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{name: string, color: Color, isFinished: bool, sendsLandingWebhooks: bool, resendMinutes: int|null}
+     */
+    public static function arguments(array $data): array
+    {
+        return [
+            'name' => $data['name'],
+            'color' => $data['color'],
+            'isFinished' => $data['is_finished'],
+            'sendsLandingWebhooks' => $data['sends_landing_webhooks'],
+            'resendMinutes' => filled($data['resend_minutes'] ?? null) ? (int) $data['resend_minutes'] : null,
         ];
     }
 
@@ -132,10 +181,10 @@ class BoardListResource extends Resource
             ->modalDescription(fn (BoardList $record): string => $record->name)
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('Save list')
-            ->fillForm(fn (BoardList $record): array => $record->only(['name', 'color', 'is_finished']))
+            ->fillForm(fn (BoardList $record): array => $record->only(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'resend_minutes']))
             ->schema(self::fields())
             ->action(function (BoardList $record, array $data, UpdateList $updateList): void {
-                $updateList->handle(self::actor(), $record, $data['name'], $data['color'], $data['is_finished']);
+                $updateList->handle(self::actor(), $record, ...self::arguments($data));
                 self::notifyDone('List saved');
             });
     }
@@ -201,6 +250,22 @@ class BoardListResource extends Resource
                     self::reorder(array_values($ids));
                 }
             });
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function behaviour(BoardList $record): array
+    {
+        return array_values(array_filter([
+            $record->is_finished ? 'Finished' : null,
+            match (true) {
+                ! $record->sends_landing_webhooks => null,
+                $record->resend_minutes === null => 'Sends webhooks',
+                default => "Sends webhooks · every {$record->resend_minutes} min",
+            },
+            $record->sends_landing_webhooks && ! $record->getAttribute('has_webhook') ? self::NO_WEBHOOK : null,
+        ]));
     }
 
     private static function hasCards(BoardList $list): bool

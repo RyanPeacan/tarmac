@@ -17,5 +17,6 @@
     <symbol id="icon-restore" viewBox="0 0 14 14" fill="none"><path d="M11.5 7a4.5 4.5 0 11-1.3-3.2L11.8 5M11.8 2.2V5H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="icon-link" viewBox="0 0 14 14" fill="none"><path d="M5.8 8.2l2.4-2.4M6.3 4.3l1.5-1.5a2.4 2.4 0 013.4 3.4L9.7 7.7M7.7 9.7l-1.5 1.5a2.4 2.4 0 01-3.4-3.4l1.5-1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
     <symbol id="icon-warning" viewBox="0 0 16 16" fill="none"><path d="M8 2.2L14.2 13H1.8L8 2.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.3v3.2M8 11.2v.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="icon-bell-off" viewBox="0 0 14 14" fill="none"><path d="M4.8 3.6A3 3 0 0110 5.8v2.4l1.2 1.5H6.4M2.2 2.2l9.6 9.6M5.2 11.4a1.8 1.8 0 003.6 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="icon-activity" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.2V7l1.9 1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
