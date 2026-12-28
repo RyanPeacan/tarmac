@@ -17,6 +17,7 @@ use App\Enums\TokenLifetime;
 use App\Enums\UserStatus;
 use App\Filament\Pages\Board;
 use App\Filament\Pages\ShowCard;
+use App\Jobs\DeleteStoredFiles;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\Attachment;
@@ -28,6 +29,7 @@ use Aws\MockHandler;
 use Aws\Result;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -91,6 +93,8 @@ describe('what is kept', function () {
         'GIF' => [fn () => UploadedFile::fake()->image('x.gif')->getContent(), FileType::Gif],
         'WebP' => [fn () => UploadedFile::fake()->image('x.webp')->getContent(), FileType::Webp],
         'PDF' => [fn () => "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n", FileType::Pdf],
+        'PDF after a blank line' => [fn () => "\n%PDF-1.7\n%\xE2\xE3\xCF\xD3\n\0\xFF", FileType::Pdf],
+        'PDF after a byte order mark' => [fn () => "\xEF\xBB\xBF%PDF-1.7\n%\xE2\xE3\xCF\xD3\n\0\xFF", FileType::Pdf],
         'ZIP' => [fn () => "PK\x03\x04\x14\0\0\0\x08\0".str_repeat("\0", 40), FileType::Zip],
         'MP4' => [fn () => "\0\0\0\x20ftypisom\0\0\x02\0isomiso2avc1mp41".str_repeat("\0", 40), FileType::Mp4],
         'MP4 from a Sony camera' => [fn () => "\0\0\0\x1CftypMSNV\0\0\0\0MSNVmp42isom".str_repeat("\0", 40), FileType::Mp4],
@@ -243,6 +247,20 @@ describe('changing them', function () {
             app(PurgeTrash::class)->handle();
         }],
     ]);
+});
+
+it('empties the trash with a job for every 100 files', function () {
+    Queue::fake();
+    $file = ['uploader_type' => 'user', 'uploader_id' => $this->user->id, 'card_id' => $this->card->id, 'name' => 'a', 'type' => 'text/plain', 'size' => 1];
+    Attachment::insert(array_map(fn (int $number): array => [...$file, 'path' => "attachments/{$number}"], range(1, 250)));
+    $this->card->delete();
+    $this->travel(31)->days();
+
+    app(PurgeTrash::class)->handle();
+
+    $jobs = Queue::pushed(DeleteStoredFiles::class);
+    expect($jobs->map(fn (DeleteStoredFiles $job): int => count($job->paths))->all())->toBe([100, 100, 50])
+        ->and($jobs->flatMap(fn (DeleteStoredFiles $job): array => array_values($job->paths))->unique())->toHaveCount(250);
 });
 
 describe('one-time addresses', function () {

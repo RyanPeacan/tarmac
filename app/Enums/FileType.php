@@ -31,8 +31,9 @@ enum FileType: string
         $type = in_array($found, ['audio/mp4', 'video/x-m4v'], true) ? self::Mp4 : self::tryFrom($found);
 
         return match (true) {
-            $type === null, $type === self::Text, $type === self::Pdf && ! self::isPdf($path) => self::isText($path) ? self::Text : null,
+            $type === null, $type === self::Text => self::isText($path) ? self::Text : null,
             $type->isImage() => @getimagesize($path) === false ? null : $type,
+            $type === self::Pdf && ! self::startsAsPdf($path) && self::isText($path) => self::Text,
             default => $type,
         };
     }
@@ -57,9 +58,9 @@ enum FileType: string
     }
 
     /**
-     * Text that only mentions the start of a PDF is reported as one too.
+     * Text that mentions this further on is reported as a PDF, but so is a PDF with a blank line before it.
      */
-    private static function isPdf(string $path): bool
+    private static function startsAsPdf(string $path): bool
     {
         return file_get_contents($path, length: 5) === '%PDF-';
     }
