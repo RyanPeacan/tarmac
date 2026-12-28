@@ -35,3 +35,15 @@ it('creates one card when the same request arrives several times at the same mom
     expect($first)->toBe($second)->toBe($third)->not->toContain(null)
         ->and(Card::count())->toBe(10);
 })->skip(fn (): bool => DB::getDatabaseName() === ':memory:', 'SQLite in memory belongs to one process.');
+
+it('adds one comment when the same request arrives several times at the same moment', function () {
+    $card = Card::factory()->create();
+    [, $secret] = makeToken([Agent::factory()->create()]);
+    $calls = array_map(fn (int $number): array => ['card' => $card->key, 'text' => "Comment {$number}", 'request_id' => "request-{$number}"], range(1, 10));
+    $startAt = microtime(true) + 2;
+
+    $keys = Concurrency::driver('process')->run(array_fill(0, 3, CallTools::job($startAt, $secret, 'add_comment', $calls)));
+
+    expect(array_merge(...$keys))->toBe(array_fill(0, 30, $card->key))
+        ->and($card->comments()->count())->toBe(10);
+})->skip(fn (): bool => DB::getDatabaseName() === ':memory:', 'SQLite in memory belongs to one process.');

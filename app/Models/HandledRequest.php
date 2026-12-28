@@ -6,37 +6,28 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * A change an agent asked for with a request ID, so asking again doesn't repeat it.
  *
- * @property int $card_id
  * @property string $key
  * @property string $arguments
  * @property string|null $claim_id
- * @property-read Card $card
+ * @property-read Card|Comment|CardLink|Project|null $result
  */
-#[Fillable(['key', 'arguments', 'card_id', 'claim_id'])]
+#[Fillable(['key', 'arguments', 'claim_id'])]
 class HandledRequest extends Model
 {
     public const UPDATED_AT = null;
 
     /**
-     * @return array<string, string>
+     * What the request made or changed. Null once that is gone for good.
+     *
+     * @return MorphTo<Model, $this>
      */
-    protected function casts(): array
+    public function result(): MorphTo
     {
-        return [
-            'card_id' => 'integer',
-        ];
-    }
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class)->withTrashed();
+        return $this->morphTo()->withTrashed();
     }
 }

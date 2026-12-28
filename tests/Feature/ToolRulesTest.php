@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Access\ProjectAccess;
+use App\Actions\Cards\AddComment;
 use App\Actions\Cards\ClaimCard;
+use App\Enums\Color;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\BoardList;
@@ -113,6 +115,93 @@ dataset('tools', $tools = [
         complaint: 'You can\'t see a card called "TAR-999999"',
         changes: true,
         isOnlyForHolder: true,
+    )],
+    'add_comment' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'text' => 'On it'],
+        worked: fn (Card $card, array $answer) => $card->comments()->sole()->body === 'On it' && $answer['comment']['text'] === 'On it',
+        wrong: ['text' => ' '],
+        complaint: 'The text field is required.',
+        changes: true,
+    )],
+    'update_comment' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'comment' => $card->comments()->value('id'), 'text' => 'Done'],
+        worked: fn (Card $card, array $answer) => $card->comments()->sole()->body === 'Done' && $answer['comment']['text'] === 'Done',
+        wrong: ['comment' => 999999],
+        complaint: 'has no comment with the ID 999999',
+        changes: true,
+        prepare: fn (Card $card) => app(AddComment::class)->handle(Agent::firstWhere('name', 'Builder')->actingWith(ProjectAccess::everything()), $card, 'Classified plan'),
+    )],
+    'delete_comment' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'comment' => $card->comments()->value('id')],
+        worked: fn (Card $card, array $answer) => $card->comments()->doesntExist() && $answer['card']['key'] === $card->key,
+        wrong: ['comment' => 'last'],
+        complaint: 'Give the ID of the comment, which get_card shows.',
+        changes: true,
+        prepare: fn (Card $card) => app(AddComment::class)->handle(Agent::firstWhere('name', 'Builder')->actingWith(ProjectAccess::everything()), $card, 'Classified plan'),
+    )],
+    'update_checklist' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'add' => ['Test it']],
+        worked: fn (Card $card, array $answer) => $card->checklistItems()->sole()->text === 'Test it' && $answer['checklist'][0]['text'] === 'Test it',
+        wrong: ['remove' => [999999]],
+        complaint: 'has no item with the ID 999999',
+        changes: true,
+        isOnlyForHolder: true,
+    )],
+    'add_link' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'url' => 'https://example.com/a'],
+        worked: fn (Card $card, array $answer) => $card->links()->sole()->url === 'https://example.com/a' && $answer['links'][0]['url'] === 'https://example.com/a',
+        wrong: ['url' => 'javascript:alert(1)'],
+        complaint: 'Give the full address of a page',
+        changes: true,
+        isOnlyForHolder: true,
+    )],
+    'remove_link' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'link' => $card->links()->value('id')],
+        worked: fn (Card $card, array $answer) => $card->links()->doesntExist() && $answer['links'] === [],
+        wrong: ['link' => 999999],
+        complaint: 'has no link with the ID 999999',
+        changes: true,
+        isOnlyForHolder: true,
+        prepare: fn (Card $card) => $card->links()->create(['url' => 'https://example.com/a', 'title' => 'Classified page']),
+    )],
+    'add_blocker' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'blocker' => Card::where('title', 'Classified blocker')->sole()->key],
+        worked: fn (Card $card, array $answer) => $card->isBlocked() && $answer['blocked_by'][0]['title'] === 'Classified blocker',
+        wrong: ['blocker' => 'TAR-999999'],
+        complaint: 'You can\'t see a card called "TAR-999999"',
+        changes: true,
+        isOnlyForHolder: true,
+        prepare: fn (Card $card) => Card::factory()->for($card->list, 'list')->for($card->project)->create(['title' => 'Classified blocker']),
+    )],
+    'remove_blocker' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'blocker' => Card::where('title', 'Classified blocker')->sole()->key],
+        worked: fn (Card $card, array $answer) => ! $card->isBlocked() && $answer['blocked_by'] === [],
+        wrong: ['blocker' => 'TAR-999999'],
+        complaint: 'You can\'t see a card called "TAR-999999"',
+        changes: true,
+        isOnlyForHolder: true,
+        prepare: fn (Card $card) => $card->blockers()->attach(Card::factory()->for($card->list, 'list')->for($card->project)->create(['title' => 'Classified blocker'])),
+    )],
+    'list_projects' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => [],
+        worked: fn (Card $card, array $answer) => $answer['projects'][0]['name'] === 'Classified project' && $answer['projects'][0]['cards'] === 1,
+        wrong: ['repo' => 'nonsense'],
+        complaint: 'Give the address of the repo',
+        changes: false,
+    )],
+    'create_project' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['name' => 'Lighthouse', 'color' => 'red'],
+        worked: fn (Card $card, array $answer) => $answer['project']['name'] === 'Lighthouse' && Project::where('name', 'Lighthouse')->sole()->color === Color::Red,
+        wrong: ['color' => 'mauve'],
+        complaint: 'The selected color is invalid.',
+        changes: true,
+    )],
+    'update_project' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['project' => $card->project_id, 'name' => 'Renamed'],
+        worked: fn (Card $card, array $answer) => $answer['project']['name'] === 'Renamed' && $card->project->name === 'Renamed',
+        wrong: ['name' => ' '],
+        complaint: 'A project needs a name.',
+        changes: true,
     )],
 ]);
 

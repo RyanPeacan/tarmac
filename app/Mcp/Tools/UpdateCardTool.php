@@ -43,6 +43,7 @@ class UpdateCardTool extends CardChangeTool
     public function handle(Request $request, BoardTransaction $board, UpdateCard $updateCard, SetCardLabels $setLabels): Response|ResponseFactory
     {
         return $this->changeCard($request, function (Agent|User $actor, Card $card) use ($request, $board, $updateCard, $setLabels): void {
+            $this->ignoreBlanks($request, 'version', 'labels');
             $request->validate([
                 'version' => ['nullable', 'integer'],
                 'title' => ['nullable', 'string', 'max:255'],

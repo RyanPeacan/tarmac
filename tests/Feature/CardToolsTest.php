@@ -74,8 +74,10 @@ describe('marks', function () {
             $tool['annotations']['destructiveHint'] ?? null,
         ]]);
 
-        expect($hints->filter(fn (array $hint): bool => $hint[0])->keys()->all())->toBe(['whoami', 'get_board', 'list_cards', 'get_card'])
-            ->and($hints->filter(fn (array $hint): bool => $hint[1] === true)->keys()->all())->toBe(['update_card', 'delete_card'])
+        expect($hints->filter(fn (array $hint): bool => $hint[0])->keys()->all())->toBe(['whoami', 'get_board', 'list_cards', 'get_card', 'list_projects'])
+            ->and($hints->filter(fn (array $hint): bool => $hint[1] === true)->keys()->all())->toBe([
+                'update_card', 'delete_card', 'update_comment', 'delete_comment', 'update_checklist', 'remove_link', 'remove_blocker', 'update_project',
+            ])
             ->and($hints->filter(fn (array $hint): bool => $hint === [false, null]))->toBeEmpty();
     });
 
@@ -480,6 +482,15 @@ describe('update_card', function () {
         expect(toolError($this->secret, 'create_card', ['title' => 'Half', 'list' => 'Ready', 'labels' => [999]]))->toContain("can't see a label")
             ->and(Card::count())->toBe(1);
     });
+});
+
+it('takes a blank argument as not given', function () {
+    expect(toolAnswer($this->secret, 'list_cards', ['page' => '', 'per_page' => '', 'claimed_by' => '']))->cards->toHaveCount(1)->next_page->toBeNull()
+        ->and(toolAnswer($this->secret, 'get_card', ['card' => $this->card->key, 'comments_page' => '', 'activity_page' => ''])['card'])->comments->next_page->toBeNull()->not->toHaveKey('activity')
+        ->and(toolAnswer($this->secret, 'create_card', ['title' => 'New', 'list' => 'Ready', 'labels' => ''])['card']['labels'])->toBe([])
+        ->and(toolError($this->secret, 'update_card', ['card' => $this->card->key, 'labels' => '']))->toContain('Give at least one thing to change')
+        ->and(toolError($this->secret, 'update_card', ['card' => $this->card->key, 'title' => 'New', 'version' => '']))->toContain('give the "version"')
+        ->and(toolAnswer($this->secret, 'move_card', ['card' => $this->card->key, 'list' => 'Review', 'place' => '', 'before' => '', 'after' => ''])['card']['list']['name'])->toBe('Review');
 });
 
 describe('move_card', function () {

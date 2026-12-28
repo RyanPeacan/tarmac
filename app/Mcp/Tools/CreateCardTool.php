@@ -54,6 +54,7 @@ class CreateCardTool extends ChangeTool
     {
         return $this->attempt($request, function (Agent|User $actor) use ($request, $handleOnce, $createCard, $setLabels): array {
             $request->merge(['title' => is_string($request->get('title')) ? trim($request->get('title')) : $request->get('title')]);
+            $this->ignoreBlanks($request, 'labels');
             $request->validate([
                 'title' => ['required', 'string', 'max:255'],
                 'description' => ['nullable', 'string', 'max:100000'],
@@ -73,7 +74,7 @@ class CreateCardTool extends ChangeTool
                 return $card;
             });
 
-            return ['card' => $this->answers->summary($this->lookup->card($card?->key))];
+            return ['card' => $this->answers->summary($this->lookup->card($card->key))];
         });
     }
 }

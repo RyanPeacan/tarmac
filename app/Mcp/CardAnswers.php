@@ -80,12 +80,22 @@ final readonly class CardAnswers
             'description_by' => $card->description === null ? null : $this->textAuthors(new Collection([$card]), 'description')->get($card->id),
             'checklist' => $this->checklist($card),
             'links' => $this->links($card),
-            'blocked_by' => $this->related($card->blockers()->withTrashed()->visibleTo($this->caller->client)->getQuery()),
-            'hidden_blockers' => $this->countHidden($card->blockers()->unfinished()->getQuery()),
+            ...$this->blockers($card),
             'blocks' => $isUnfinished ? $this->related($card->blocks()->onBoard()->visibleTo($this->caller->client)->getQuery()) : [],
             'hidden_blocks' => $isUnfinished ? $this->countHidden($card->blocks()->onBoard()->getQuery()) : 0,
             'comments' => $this->comments($card, $commentsPage),
             ...($activityPage === null ? [] : ['activity' => $this->activity($card, $activityPage)]),
+        ];
+    }
+
+    /**
+     * @return array{blocked_by: list<array<string, mixed>>, hidden_blockers: int}
+     */
+    public function blockers(Card $card): array
+    {
+        return [
+            'blocked_by' => $this->related($card->blockers()->withTrashed()->visibleTo($this->caller->client)->getQuery()),
+            'hidden_blockers' => $this->countHidden($card->blockers()->unfinished()->getQuery()),
         ];
     }
 
@@ -115,7 +125,7 @@ final readonly class CardAnswers
     /**
      * @return list<array<string, mixed>>
      */
-    private function checklist(Card $card): array
+    public function checklist(Card $card): array
     {
         $authors = $this->partAuthors($card, 'item_id', 'text', [ActivityEvent::ChecklistItemAdded, ActivityEvent::ChecklistItemEdited]);
 
@@ -128,7 +138,7 @@ final readonly class CardAnswers
     /**
      * @return list<array<string, mixed>>
      */
-    private function links(Card $card): array
+    public function links(Card $card): array
     {
         $events = [ActivityEvent::LinkAdded, ActivityEvent::LinkEdited];
         $urlAuthors = $this->partAuthors($card, 'link_id', 'url', $events);
@@ -146,13 +156,21 @@ final readonly class CardAnswers
      */
     private function comments(Card $card, int $page): array
     {
-        return $this->page($card->comments()->with('author')->getQuery(), $page, fn (Collection $comments): array => array_values($comments->map(fn (Comment $comment): array => [
+        return $this->page($card->comments()->with('author')->getQuery(), $page, fn (Collection $comments): array => array_values($comments->map($this->comment(...))->all()));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function comment(Comment $comment): array
+    {
+        return [
             'id' => $comment->id,
             'by' => $this->author($comment->author_type, $comment->author->name, $comment->via),
             'at' => $comment->created_at?->toIso8601ZuluString(),
             'edited' => $comment->updated_at?->notEqualTo($comment->created_at) ?? false,
             'text' => $comment->body,
-        ])->all()));
+        ];
     }
 
     /**

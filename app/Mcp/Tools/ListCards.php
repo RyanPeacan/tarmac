@@ -6,6 +6,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Caller;
 use App\Mcp\CardAnswers;
+use App\Mcp\Concerns\IgnoresBlanks;
 use App\Mcp\Lookup;
 use App\Models\Agent;
 use App\Models\BoardList;
@@ -29,6 +30,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class ListCards extends Tool
 {
+    use IgnoresBlanks;
+
     private const int CARDS_PER_PAGE = 25;
 
     public function schema(JsonSchema $schema): array
@@ -47,6 +50,7 @@ class ListCards extends Tool
 
     public function handle(Request $request, Caller $caller, Lookup $lookup, CardAnswers $answers): ResponseFactory
     {
+        $this->ignoreBlanks($request, 'claimed_by', 'per_page', 'page');
         $request->validate([
             'claimed_by' => ['nullable', 'string', 'max:255'],
             'search' => ['nullable', 'string', 'max:255'],

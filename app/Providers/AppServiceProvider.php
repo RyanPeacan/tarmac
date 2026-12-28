@@ -13,6 +13,8 @@ use App\Mcp\FindConnectedApp;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\CardLink;
+use App\Models\Comment;
 use App\Models\ConnectedApp;
 use App\Models\Label;
 use App\Models\McpClient;
@@ -61,7 +63,9 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'agent' => Agent::class,
             'card' => Card::class,
+            'comment' => Comment::class,
             'label' => Label::class,
+            'link' => CardLink::class,
             'list' => BoardList::class,
             'project' => Project::class,
             'token' => McpClient::class,

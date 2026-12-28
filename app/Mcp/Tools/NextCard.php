@@ -83,7 +83,7 @@ class NextCard extends ChangeTool
                 $card = $this->find($request);
 
                 return $card === null ? null : $claimCard->handle($agent, $card);
-            });
+            }, claims: true);
 
             return ['card' => $card === null ? null : $this->answers->summary($this->lookup->card($card->key))];
         });

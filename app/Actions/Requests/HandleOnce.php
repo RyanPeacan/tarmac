@@ -7,9 +7,13 @@ namespace App\Actions\Requests;
 use App\Actions\Board\BoardTransaction;
 use App\Exceptions\ClaimEndedException;
 use App\Exceptions\RequestIdReusedException;
+use App\Exceptions\RequestResultGoneException;
 use App\Models\Agent;
 use App\Models\Card;
+use App\Models\CardLink;
+use App\Models\Comment;
 use App\Models\HandledRequest;
+use App\Models\Project;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Facades\Gate;
@@ -20,18 +24,23 @@ class HandleOnce
 
     /**
      * Makes a change unless the same caller already made it with this request ID. Then it
-     * answers with the same card, which the actor may no longer be allowed to see.
+     * answers with the same result, which the actor may no longer be allowed to see.
+     *
+     * @template TResult of Card|Comment|CardLink|Project|null
      *
      * @param  list<string|int>  $caller  What tells this caller and tool apart from every other.
      * @param  array<string, mixed>  $arguments
-     * @param  Closure(): ?Card  $change  Runs in a BoardTransaction. Null means nothing was changed, so nothing is remembered.
+     * @param  Closure(): TResult  $change  Runs in a BoardTransaction. Null means nothing was changed, so nothing is remembered.
+     * @param  bool  $claims  Whether the change claims the card, so it can only be repeated while that claim lasts.
+     * @return TResult
      *
      * @throws RequestIdReusedException
+     * @throws RequestResultGoneException
      * @throws ClaimEndedException when the request claimed the card, and that claim is over
      */
-    public function handle(User|Agent $actor, ?string $requestId, array $caller, array $arguments, Closure $change): ?Card
+    public function handle(User|Agent $actor, ?string $requestId, array $caller, array $arguments, Closure $change, bool $claims = false): Card|Comment|CardLink|Project|null
     {
-        return $this->board->run(function () use ($actor, $requestId, $caller, $arguments, $change): ?Card {
+        return $this->board->run(function () use ($actor, $requestId, $caller, $arguments, $change, $claims): Card|Comment|CardLink|Project|null {
             if (blank($requestId)) {
                 return $change();
             }
@@ -45,19 +54,27 @@ class HandleOnce
                     throw new RequestIdReusedException;
                 }
 
-                $card = $earlier->card;
-                $claimIsOver = $earlier->claim_id !== null && ($earlier->claim_id !== $card->claim_id || ! $card->isClaimed());
+                /** @var TResult $result */
+                $result = $earlier->result ?? throw new RequestResultGoneException;
+                $claimIsOver = $earlier->claim_id !== null && $result instanceof Card
+                    && ($earlier->claim_id !== $result->claim_id || ! $result->isClaimed());
 
-                return $claimIsOver && Gate::forUser($actor)->allows('view', $card) ? throw new ClaimEndedException($card) : $card;
+                return $claimIsOver && Gate::forUser($actor)->allows('view', $result) ? throw new ClaimEndedException($result) : $result;
             }
 
-            $card = $change();
+            $result = $change();
 
-            if ($card !== null) {
-                HandledRequest::create(['key' => $key, 'arguments' => $this->hash($arguments), 'card_id' => $card->id, 'claim_id' => $card->claim_id]);
+            if ($result !== null) {
+                $request = new HandledRequest([
+                    'key' => $key,
+                    'arguments' => $this->hash($arguments),
+                    'claim_id' => $claims && $result instanceof Card ? $result->claim_id : null,
+                ]);
+                $request->result()->associate($result);
+                $request->save();
             }
 
-            return $card;
+            return $result;
         });
     }
 
