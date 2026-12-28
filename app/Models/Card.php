@@ -100,6 +100,16 @@ class Card extends Model
     }
 
     /**
+     * The agents that are woken when someone else comments.
+     *
+     * @return BelongsToMany<Agent, $this>
+     */
+    public function watchers(): BelongsToMany
+    {
+        return $this->belongsToMany(Agent::class, 'card_watchers')->orderBy('agents.name');
+    }
+
+    /**
      * @return HasMany<Comment, $this>
      */
     public function comments(): HasMany

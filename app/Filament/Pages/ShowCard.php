@@ -21,15 +21,18 @@ use App\Actions\Cards\RemoveLink;
 use App\Actions\Cards\RestoreCard;
 use App\Actions\Cards\ResumeCardWebhooks;
 use App\Actions\Cards\SetCardLabels;
+use App\Actions\Cards\UnwatchCard;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
 use App\Actions\Cards\UpdateComment;
 use App\Actions\Cards\UpdateLink;
+use App\Actions\Cards\WatchCard;
 use App\Enums\ActivityEvent;
 use App\Exceptions\CircularBlockerException;
 use App\Exceptions\InvalidLinkException;
 use App\Filament\Resources\ArchivedCards\ArchivedCardResource;
 use App\Models\Activity;
+use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\CardLink;
@@ -409,6 +412,32 @@ class ShowCard extends Page
         $this->focus('card-add-link');
     }
 
+    public function addWatcherAction(): Action
+    {
+        return Action::make('addWatcher')
+            ->modalHeading('Add a watcher')
+            ->modalDescription('The agent is woken when someone else comments on this card.')
+            ->modalWidth(Width::Large)
+            ->modalSubmitActionLabel('Add watcher')
+            ->schema([
+                Select::make('agent')
+                    ->options(fn (): array => $this->possibleWatchers($this->card())->pluck('name', 'id')->all())
+                    ->native()
+                    ->required(),
+            ])
+            ->action(fn (array $data, Action $action, WatchCard $watchCard) => $this->attemptIn($action, 'The watcher was not added', fn () => $watchCard->handle(
+                ArchivedCardResource::actor(),
+                $this->card(),
+                Agent::query()->findOrFail((int) $data['agent']),
+            )));
+    }
+
+    public function removeWatcher(UnwatchCard $unwatchCard, int $agentId): void
+    {
+        $this->attempt('The watcher was not removed', fn () => $unwatchCard->handle(ArchivedCardResource::actor(), $this->card(), Agent::query()->findOrFail($agentId)));
+        $this->focus('card-add-watcher');
+    }
+
     public function addItem(AddChecklistItem $addItem): void
     {
         $this->focus('card-new-item');
@@ -623,6 +652,8 @@ class ShowCard extends Page
             'blocks' => ! $isUnfinished ? new Collection : $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->with(['list', 'project'])->orderBy('cards.id')->get(),
             'hiddenBlocks' => $isUnfinished && $isLimited ? $card->blocks()->onBoard()->count() - $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->count() : 0,
             'links' => $card->links()->orderBy('id')->get(),
+            'watchers' => $card->watchers()->get(),
+            'canAddWatcher' => Gate::allows('comment', $card) && $this->possibleWatchers($card)->exists(),
             'items' => $card->checklistItems()->orderBy('id')->get(),
             'counts' => ['all' => array_sum($counts), ...$counts],
             'entries' => $entries,
@@ -650,6 +681,14 @@ class ShowCard extends Page
     private function possibleBlockers(): Builder
     {
         return Card::query()->visibleTo(ArchivedCardResource::actor())->onBoard()->whereKeyNot($this->cardId);
+    }
+
+    /**
+     * @return Builder<Agent>
+     */
+    private function possibleWatchers(Card $card): Builder
+    {
+        return Agent::query()->whereKeyNot($card->watchers()->allRelatedIds()->all())->orderBy('name');
     }
 
     /**

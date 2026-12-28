@@ -28,6 +28,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
@@ -128,7 +129,7 @@ class WebhookResource extends Resource
             ->paginated([25])
             ->recordAction(null)
             ->emptyStateHeading(fn (ListWebhooks $livewire): string => filled($livewire->getTableSearch()) ? 'No webhooks match your search' : 'No webhooks yet')
-            ->emptyStateDescription(fn (ListWebhooks $livewire): ?string => filled($livewire->getTableSearch()) ? null : 'Add one to wake an agent when a card lands in a list.')
+            ->emptyStateDescription(fn (ListWebhooks $livewire): ?string => filled($livewire->getTableSearch()) ? null : 'Add one to wake an agent when a card lands in a list or someone comments.')
             ->recordActions([
                 Action::make('deliveries')
                     ->link()
@@ -174,14 +175,17 @@ class WebhookResource extends Resource
                 ->live(onBlur: true),
             CheckboxList::make('lists')
                 ->options(fn (): array => BoardList::query()->ordered()->pluck('name', 'id')->all())
-                ->helperText(fn (): HtmlString => new TextWithLink('Each list also has a switch of its own that has to be on.', 'Open Lists', BoardListResource::getUrl()))
+                ->helperText(fn (): HtmlString => new TextWithLink('Each list also has switches of its own for what it sends.', 'Open Lists', BoardListResource::getUrl()))
                 ->columns(2),
             CheckboxList::make('agents')
                 ->options(fn (): array => Agent::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->helperText('The agents this webhook wakes.')
+                ->helperText('The agents this webhook wakes. It gets the comments on every card they watch.')
                 ->visible(fn (): bool => Agent::query()->exists())
                 ->columns(2),
             ...ProjectLimitFields::make('Projects it is told about', 'Cards from other projects, and cards without one, are not sent.'),
+            Toggle::make('includes_text')
+                ->label('Include card text')
+                ->helperText('Also sends the title of the card and the text of the comment, for services that can’t read them over MCP.'),
             ConfirmPasswordInput::make()
                 ->visible(fn (Get $get, ?Webhook $record): bool => $record?->address !== $get('address')),
         ];
@@ -189,7 +193,7 @@ class WebhookResource extends Resource
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  Closure(array{name: string, address: string, listIds: list<int>, agentIds: list<int>, projectIds: list<int>|null}): Webhook  $save
+     * @param  Closure(array{name: string, address: string, listIds: list<int>, agentIds: list<int>, projectIds: list<int>|null, includesText: bool}): Webhook  $save
      */
     public static function save(array $data, Closure $save): Webhook
     {
@@ -202,6 +206,7 @@ class WebhookResource extends Resource
                 'listIds' => $ids('lists'),
                 'agentIds' => $ids('agents'),
                 'projectIds' => ProjectLimitFields::ids($data),
+                'includesText' => $data['includes_text'],
             ]);
         } catch (InvalidWebhookAddressException $exception) {
             throw ValidationException::withMessages(['mountedActions.0.data.address' => $exception->getMessage()]);
@@ -225,6 +230,7 @@ class WebhookResource extends Resource
                 'agents' => $record->agents->modelKeys(),
                 'project_scope' => $record->has_project_limits ? 'selected' : 'all',
                 'projects' => $record->limitedProjects->modelKeys(),
+                'includes_text' => $record->includes_text,
             ])
             ->schema(self::fields())
             ->action(function (Webhook $record, array $data, ListWebhooks $livewire, UpdateWebhook $updateWebhook): void {
@@ -260,7 +266,7 @@ class WebhookResource extends Resource
             ->visible(fn (Webhook $record): bool => ! $record->isPaused())
             ->requiresConfirmation()
             ->modalHeading(fn (Webhook $record): string => "Pause {$record->name}?")
-            ->modalDescription('Cards that land meanwhile are not sent to it, not even later. The deliveries still waiting are not sent either.')
+            ->modalDescription('Cards that land and comments made meanwhile are not sent to it, not even later. The deliveries still waiting are not sent either.')
             ->modalSubmitActionLabel('Pause webhook')
             ->action(function (Webhook $record, PauseWebhook $pauseWebhook, ListWebhooks|ListDeliveries $livewire): void {
                 $pauseWebhook->handle(self::actor(), $record);

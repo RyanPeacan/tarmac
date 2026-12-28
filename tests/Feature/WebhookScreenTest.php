@@ -13,6 +13,7 @@ use App\Filament\Resources\BoardLists\Pages\ListBoardLists;
 use App\Filament\Resources\Webhooks\Pages\ListDeliveries;
 use App\Filament\Resources\Webhooks\Pages\ListWebhooks;
 use App\Filament\Resources\Webhooks\WebhookResource;
+use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -257,6 +258,39 @@ it('sets when a list sends webhooks, and warns when none covers it', function ()
 
     livewire(ListBoardLists::class)->callAction($edit, ['sends_landing_webhooks' => false])->assertHasNoFormErrors();
     expect($quiet->fresh())->sends_landing_webhooks->toBeFalse()->resend_minutes->toBeNull();
+});
+
+it('sets when a list sends comments, and warns when no webhook covers it', function () {
+    $quiet = BoardList::factory()->create();
+    $edit = TestAction::make('edit')->table($quiet);
+
+    livewire(ListBoardLists::class)
+        ->callAction($edit, ['sends_comment_webhooks' => true])
+        ->assertHasNoFormErrors()
+        ->assertSee(['Sends comments', 'No webhook covers it']);
+    expect($quiet->fresh())->sends_comment_webhooks->toBeTrue()->sends_landing_webhooks->toBeFalse()
+        ->and(json_encode(livewire(ListBoardLists::class)->mountAction($edit)->effects))->toContain('No working webhook covers this list');
+
+    webhookFor($quiet);
+    webhookFor($this->list);
+    livewire(ListBoardLists::class)->assertDontSee('No webhook covers it');
+
+    livewire(ListBoardLists::class)->callAction($edit, ['sends_comment_webhooks' => false])->assertHasNoFormErrors();
+    expect($quiet->fresh()->sends_comment_webhooks)->toBeFalse();
+});
+
+it('includes card text only when an admin turns it on', function () {
+    livewire(ListWebhooks::class)->callAction('create', [...webhookForm(), 'your_password' => 'password'])->assertHasNoFormErrors();
+    $webhook = Webhook::sole();
+    expect($webhook->includes_text)->toBeFalse();
+
+    $edit = TestAction::make('edit')->table($webhook);
+    livewire(ListWebhooks::class)->callAction($edit, ['includes_text' => true])->assertHasNoFormErrors();
+    expect($webhook->fresh()->includes_text)->toBeTrue()
+        ->and(Activity::latest('id')->first()->detail())->toContain('With card text');
+
+    livewire(ListWebhooks::class)->callAction($edit, ['includes_text' => false])->assertHasNoFormErrors();
+    expect($webhook->fresh()->includes_text)->toBeFalse();
 });
 
 it('creates a list that sends webhooks', function () {

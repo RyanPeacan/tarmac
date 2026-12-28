@@ -38,6 +38,8 @@ class WebhookDelivery extends Model
 
     public const int DAYS_KEPT = 30;
 
+    public const int JSON_FLAGS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+
     protected $attributes = [
         'status' => DeliveryStatus::Pending->value,
         'attempts' => 0,
@@ -98,6 +100,26 @@ class WebhookDelivery extends Model
         $access = $this->webhook->projectAccess();
 
         return $access->allows($this->project_id) && ($this->card === null || $access->allows($this->card->project_id));
+    }
+
+    /**
+     * The body, with the card's title and the comment as they are now when the webhook gets card
+     * text. They are never stored here, so they are gone once deleted, or once the webhook's switch is off.
+     */
+    public function bodyToSend(): string
+    {
+        if (! $this->webhook->includes_text || $this->card === null) {
+            return $this->body;
+        }
+
+        $body = json_decode($this->body, true, flags: JSON_THROW_ON_ERROR);
+        $body['data']['card']['title'] = $this->card->title;
+
+        if ($this->event_type === WebhookEvent::CommentCreated) {
+            $body['data']['comment']['text'] = $this->card->comments()->whereKey($body['data']['comment']['id'])->value('body');
+        }
+
+        return json_encode($body, self::JSON_FLAGS);
     }
 
     /**

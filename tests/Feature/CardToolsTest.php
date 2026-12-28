@@ -101,14 +101,14 @@ describe('marks', function () {
             ->and(toolAnswer($secret, 'next_card', ['list' => 'Ready', 'claim' => true, 'agent' => 'Reviewer'])['card']['claimed_by'])->toBe('Reviewer');
     });
 
-    it('lets a chat app do everything but claim', function () {
+    it('lets a chat app do everything but claim and watch', function () {
         app(ClaimCard::class)->handle(($this->as)($this->reviewer), $this->card);
         ['access' => $secret] = connectApp($this->person);
         $tools = collect(callMcp($secret)->json('result.tools'));
 
-        expect($tools->pluck('name'))->not->toContain('claim_card')->toContain('move_card', 'next_card')
+        expect($tools->pluck('name'))->not->toContain('claim_card', 'watch_card', 'unwatch_card')->toContain('move_card', 'next_card')
             ->and($tools->firstWhere('name', 'next_card')['inputSchema']['properties'])->not->toHaveKey('claim')
-            ->and(toolError($secret, 'next_card', ['list' => 'Ready', 'claim' => true]))->toBe('Only agents can claim cards, and you act as Sam.')
+            ->and(toolError($secret, 'next_card', ['list' => 'Ready', 'claim' => true]))->toBe('Only agents can claim or watch cards, and you act as Sam.')
             ->and(toolAnswer($secret, 'release_card', ['card' => $this->card->key])['card']['claimed_by'])->toBeNull();
 
         $arguments = ['title' => 'From chat', 'list' => 'Ready', 'request_id' => 'x'];

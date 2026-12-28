@@ -130,4 +130,23 @@
             <button type="button" id="card-add-link" class="board-text-btn" wire:click="mountAction('addLink')"><x-board-icon name="plus" /> Add link</button>
         @endif
     </section>
+
+    <section>
+        <h2 class="card-label">Watchers</h2>
+        <div class="card-labels">
+            @foreach ($watchers as $watcher)
+                <span class="board-label" data-color="{{ $watcher->color->value }}" wire:key="watcher-{{ $watcher->id }}">
+                    {{ $watcher->name }}
+                    @if ($canComment)
+                        <button type="button" wire:click="removeWatcher({{ $watcher->id }})" aria-label="Remove watcher {{ $watcher->name }}"><x-board-icon name="close" /></button>
+                    @endif
+                </span>
+            @endforeach
+            @if ($canAddWatcher)
+                <button type="button" id="card-add-watcher" class="board-text-btn" wire:click="mountAction('addWatcher')"><x-board-icon name="plus" /> Add<span class="fi-sr-only"> watcher</span></button>
+            @elseif ($watchers->isEmpty())
+                <p class="card-quiet">None</p>
+            @endif
+        </div>
+    </section>
 </aside>

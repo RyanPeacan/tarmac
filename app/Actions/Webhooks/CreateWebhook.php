@@ -30,13 +30,13 @@ class CreateWebhook
      *
      * @throws InvalidWebhookAddressException
      */
-    public function handle(User $actor, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds): Webhook
+    public function handle(User $actor, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, bool $includesText = false): Webhook
     {
         Gate::forUser($actor)->authorize('create', Webhook::class);
         $this->webhookAddress->check($address);
 
-        return $this->board->run(function () use ($actor, $name, $address, $listIds, $agentIds, $projectIds): Webhook {
-            $webhook = new Webhook(['name' => $name, 'address' => $address, 'has_project_limits' => $projectIds !== null]);
+        return $this->board->run(function () use ($actor, $name, $address, $listIds, $agentIds, $projectIds, $includesText): Webhook {
+            $webhook = new Webhook(['name' => $name, 'address' => $address, 'has_project_limits' => $projectIds !== null, 'includes_text' => $includesText]);
             $webhook->replaceSecret()->save();
             $webhook->lists()->sync($listIds);
             $webhook->agents()->sync($agentIds);

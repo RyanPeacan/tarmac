@@ -41,7 +41,7 @@ class NextCard extends ChangeTool
     public function annotations(): array
     {
         return [
-            'readOnlyHint' => ! $this->caller->canClaim(),
+            'readOnlyHint' => ! $this->caller->canActAsAgent(),
             'destructiveHint' => false,
             'openWorldHint' => false,
         ];
@@ -54,7 +54,7 @@ class NextCard extends ChangeTool
             'project' => $schema->union(['string', 'integer'])->description('The name or ID of a project, to look only at its cards.'),
         ];
 
-        if (! $this->caller->canClaim()) {
+        if (! $this->caller->canActAsAgent()) {
             return $arguments;
         }
 
