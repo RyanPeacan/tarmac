@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\Cards\SendCardsAgain;
 use App\Actions\Webhooks\QueueOverdueDeliveries;
+use App\Backups\Backups;
+use App\Console\Commands\DoctorCommand;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\FileAddress;
@@ -14,6 +16,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
@@ -37,6 +40,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn (SendCardsAgain $sendCardsAgain) => $sendCardsAgain->handle())
             ->name('send cards again')
             ->everyMinute();
+        $schedule->call(fn () => Cache::forever(DoctorCommand::SCHEDULER_RAN_AT, now()->getTimestamp()))
+            ->name('note that the scheduler runs')
+            ->everyMinute();
+        $schedule->command('tarmac:backup')
+            ->when(fn (Backups $backups): bool => $backups->areOn())
+            ->dailyAt('02:00');
         $schedule->command('model:prune', ['--model' => [WebhookDelivery::class, FileAddress::class]])->daily();
         // Laravel removes an expired row only when something asks for it again.
         $schedule->call(fn () => DB::connection(config('cache.stores.database.connection'))

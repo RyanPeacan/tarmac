@@ -64,6 +64,13 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            // For backups. The first copies one moment without locking the board, and the
+            // others leave out what a database user without extra rights can't read or restore.
+            'dump' => [
+                'use_single_transaction',
+                'add_extra_option' => '--no-tablespaces',
+                'mysql_gtid_purged' => 'OFF',
+            ],
         ],
 
         'mariadb' => [
