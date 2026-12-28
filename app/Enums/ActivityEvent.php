@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-enum ActivityEvent: string
+use Filament\Support\Contracts\HasLabel;
+use Illuminate\Support\Str;
+
+enum ActivityEvent: string implements HasLabel
 {
     case AppInstalled = 'app.installed';
     case BlockerAdded = 'card.blocker_added';
@@ -56,4 +59,75 @@ enum ActivityEvent: string
     case TwoFactorReset = 'user.two_factor_reset';
     case RecoveryCodesReplaced = 'user.recovery_codes_replaced';
     case RecoveryCodeUsed = 'user.recovery_code_used';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::AppInstalled => 'Installed Tarmac',
+            self::BlockerAdded => 'Added a blocker',
+            self::BlockerRemoved => 'Removed a blocker',
+            self::CardArchived => 'Archived card',
+            self::CardClaimed => 'Claimed card',
+            self::CardCreated => 'Created card',
+            self::CardDeleted => 'Moved card to the trash',
+            self::CardDeletedForGood => 'Deleted card for good',
+            self::CardEdited => 'Edited card',
+            self::CardLabelsChanged => 'Changed labels',
+            self::CardMoved => 'Moved card',
+            self::CardReleased => 'Released card',
+            self::CardReordered => 'Changed card order',
+            self::CardRestored => 'Restored card',
+            self::ChecklistItemAdded => 'Added a checklist item',
+            self::ChecklistItemEdited => 'Changed a checklist item',
+            self::ChecklistItemRemoved => 'Removed a checklist item',
+            self::CommentAdded => 'Commented',
+            self::CommentDeleted => 'Deleted a comment',
+            self::CommentEdited => 'Edited a comment',
+            self::InviteAccepted => 'Accepted the invite',
+            self::InviteCancelled => 'Cancelled an invite',
+            self::InviteResent => 'Resent an invite',
+            self::LabelCreated => 'Created label',
+            self::LabelDeleted => 'Deleted label',
+            self::LabelEdited => 'Edited label',
+            self::LinkAdded => 'Added a link',
+            self::LinkRemoved => 'Removed a link',
+            self::ListCreated => 'Created list',
+            self::ListDeleted => 'Deleted list',
+            self::ListEdited => 'Edited list',
+            self::ListsReordered => 'Changed list order',
+            self::ProjectArchived => 'Archived project',
+            self::ProjectCreated => 'Created project',
+            self::ProjectEdited => 'Edited project',
+            self::ProjectRestored => 'Restored project',
+            self::UserDeactivated => 'Deactivated user',
+            self::UserInvited => 'Invited user',
+            self::UserPasswordChanged => 'Changed password',
+            self::UserPasswordReset => 'Reset password by email',
+            self::UserProjectLimitsChanged => 'Changed project limits',
+            self::UserReactivated => 'Reactivated user',
+            self::UserRecovered => 'Recovered account',
+            self::UserRenamed => 'Changed name',
+            self::UserRoleChanged => 'Changed role',
+            self::TwoFactorDisabled => 'Turned off two-factor login',
+            self::TwoFactorEnabled => 'Turned on two-factor login',
+            self::TwoFactorReset => 'Reset two-factor login',
+            self::RecoveryCodesReplaced => 'Replaced recovery codes',
+            self::RecoveryCodeUsed => 'Used a recovery code',
+        };
+    }
+
+    public function kind(): ActivityKind
+    {
+        return match ($this) {
+            self::CardClaimed, self::CardReleased => ActivityKind::Claims,
+            self::CommentAdded, self::CommentDeleted, self::CommentEdited => ActivityKind::Comments,
+            default => match (Str::before($this->value, '.')) {
+                'card' => ActivityKind::Cards,
+                'label' => ActivityKind::Labels,
+                'list' => ActivityKind::Lists,
+                'project' => ActivityKind::Projects,
+                default => ActivityKind::Users,
+            },
+        };
+    }
 }

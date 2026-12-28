@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -38,6 +39,14 @@ class Label extends Model
     protected function name(): Attribute
     {
         return Attribute::make(set: fn (string $value): string => Str::squish($value));
+    }
+
+    /**
+     * @return BelongsToMany<Card, $this>
+     */
+    public function cards(): BelongsToMany
+    {
+        return $this->belongsToMany(Card::class);
     }
 
     /**

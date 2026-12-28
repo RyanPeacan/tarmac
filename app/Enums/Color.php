@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-enum Color: string
+use Filament\Support\Contracts\HasLabel;
+
+enum Color: string implements HasLabel
 {
     case Gray = 'gray';
     case Red = 'red';
@@ -15,4 +17,9 @@ enum Color: string
     case Blue = 'blue';
     case Purple = 'purple';
     case Pink = 'pink';
+
+    public function getLabel(): string
+    {
+        return ucfirst($this->value);
+    }
 }

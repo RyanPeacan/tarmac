@@ -23,7 +23,7 @@ enum Role: string implements HasColor, HasLabel
     public function getColor(): string
     {
         return match ($this) {
-            self::Admin => 'primary',
+            self::Admin => 'info',
             self::Member => 'gray',
         };
     }

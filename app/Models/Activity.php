@@ -7,7 +7,14 @@ namespace App\Models;
 use App\Enums\ActivityEvent;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
+/**
+ * @property ActivityEvent $event
+ * @property array<string, scalar|null>|null $properties
+ * @property Carbon $created_at
+ */
 #[Fillable(['event', 'actor_type', 'actor_id', 'actor_name', 'subject_type', 'subject_id', 'subject_name', 'properties'])]
 class Activity extends Model
 {
@@ -22,5 +29,46 @@ class Activity extends Model
             'event' => ActivityEvent::class,
             'properties' => 'array',
         ];
+    }
+
+    /**
+     * What changed, for the events that say more than their label.
+     */
+    public function detail(): ?string
+    {
+        $value = fn (string $name): string => (string) ($this->properties[$name] ?? '');
+
+        $detail = match ($this->event) {
+            ActivityEvent::CardMoved,
+            ActivityEvent::UserRenamed,
+            ActivityEvent::UserRoleChanged => "{$value('from')} → {$value('to')}",
+            ActivityEvent::BlockerAdded,
+            ActivityEvent::BlockerRemoved => $value('blocker'),
+            ActivityEvent::CardCreated,
+            ActivityEvent::CardReordered,
+            ActivityEvent::CardRestored => "In {$value('list')}",
+            ActivityEvent::CardEdited => Str::ucfirst($value('changed')),
+            ActivityEvent::CardLabelsChanged => implode('; ', array_filter([
+                $value('added') === '' ? null : "Added {$value('added')}",
+                $value('removed') === '' ? null : "Removed {$value('removed')}",
+            ])),
+            ActivityEvent::CardReleased => $value('agent'),
+            ActivityEvent::LabelEdited,
+            ActivityEvent::ListEdited,
+            ActivityEvent::ProjectEdited => $value('previous_name') === $this->subject_name
+                ? Str::ucfirst($value('changed'))
+                : "Was {$value('previous_name')}",
+            ActivityEvent::ListsReordered => $value('order'),
+            ActivityEvent::UserInvited => "{$value('email')}, {$value('role')}",
+            ActivityEvent::InviteCancelled => $value('email'),
+            ActivityEvent::UserProjectLimitsChanged => match ($this->properties['projects'] ?? null) {
+                null => 'All projects',
+                '' => 'No projects',
+                default => $value('projects'),
+            },
+            default => '',
+        };
+
+        return $detail === '' ? null : $detail;
     }
 }
