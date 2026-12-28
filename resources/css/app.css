@@ -803,6 +803,7 @@
 }
 
 @media (640px <= width < 768px) {
+    .fi-ta-header-cell,
     .fi-ta-text,
     .fi-ta-cell .fi-ta-actions {
         padding-inline: 12px;
@@ -842,6 +843,11 @@
 
 .has-mono-description:not(.fi-wrapped) .fi-ta-text-description {
     white-space: nowrap;
+}
+
+/* Room for any IPv4 address on one line. */
+.has-mono-description.fi-wrapped .fi-ta-text-description {
+    min-width: 15ch;
 }
 
 .has-dot,
