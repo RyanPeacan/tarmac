@@ -76,6 +76,7 @@ final readonly class CardAnswers
 
         return [
             ...$this->summary($card),
+            'project' => $card->project === null ? null : [...$card->project->only(['id', 'name', 'repo']), 'links' => $card->project->describeLinks()],
             'url' => ShowCard::getUrl(['cardKey' => $card->key]),
             'created_at' => $card->created_at?->toIso8601ZuluString(),
             'description' => $card->description,

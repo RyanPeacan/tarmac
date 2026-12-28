@@ -249,6 +249,13 @@ dataset('tools', $tools = [
         complaint: 'A project needs a name.',
         changes: true,
     )],
+    'sync_projects' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['projects' => [['app' => 'runner', 'machine_id' => 'env-1', 'machine' => 'Desktop', 'project_id' => 'p-1', 'title' => 'Lighthouse']]],
+        worked: fn (Card $card, array $answer) => $answer['created'][0]['name'] === 'Lighthouse' && Project::where('name', 'Lighthouse')->sole()->links()->sole()->machine === 'Desktop',
+        wrong: ['projects' => []],
+        complaint: 'The projects field is required.',
+        changes: true,
+    )],
 ]);
 
 beforeEach(function () use ($tools) {

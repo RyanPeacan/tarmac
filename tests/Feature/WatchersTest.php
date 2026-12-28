@@ -259,7 +259,7 @@ describe('comment alerts', function () {
             'data' => [
                 'card' => ['key' => $this->card->key, 'url' => ShowCard::getUrl(['cardKey' => $this->card->key])],
                 'list' => ['id' => $this->list->id, 'name' => 'Review'],
-                'project' => $this->project->only(['id', 'name', 'repo']),
+                'project' => [...$this->project->only(['id', 'name', 'repo']), 'links' => []],
                 'actor' => ['type' => 'agent', 'name' => 'Builder'],
                 'comment' => ['id' => $this->card->comments()->sole()->id],
                 'agents' => ['Reviewer'],

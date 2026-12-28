@@ -44,6 +44,7 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice.
 - A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them. A new comment goes through `AnnounceComment` in the same way.
 - `/mcp/admin` is a separate server, off unless `TARMAC_ADMIN_MCP` is on. An `AdminToken` acts as the admin who made it, and only works there. `User::isAdmin()` is false for it, so a policy that should let it in uses `User::canAdministrate()`.
+- `SyncProjects` never renames, archives, restores or deletes a project, and leaves a link alone once a person has moved it. The app it syncs from is only a code in `ProjectLink`.
 - Admin tools extend `AdminTool` and use `AdminCaller`, `AdminLookup` and `AdminAnswers`. None of them can change an admin, a role, a token, project limits or whether a webhook includes card text. `AdminServer` records every call, without its arguments. Tests are in `tests/Feature/AdminServerTest.php`.
 - Card text is never stored with a delivery. `WebhookDelivery::bodyToSend()` adds it for webhooks that include it.
 - Every delivery is made by `RecordDeliveries`, which pauses a card that causes too many. `CountOutcome` pauses a webhook that keeps failing.

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Projects;
 
+use App\Actions\Board\BoardTransaction;
 use App\Actions\Projects\ArchiveProject;
+use App\Actions\Projects\MoveProjectLink;
+use App\Actions\Projects\RemoveProjectLink;
 use App\Actions\Projects\RestoreProject;
 use App\Actions\Projects\UpdateProject;
 use App\Exceptions\InvalidRepoException;
@@ -12,12 +15,15 @@ use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ColorPicker;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Models\Project;
+use App\Models\ProjectLink;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -40,7 +46,7 @@ class ProjectResource extends Resource
      */
     public static function getEloquentQuery(): Builder
     {
-        return Project::query()->visibleTo(self::actor());
+        return Project::query()->visibleTo(self::actor())->with('links');
     }
 
     public static function table(Table $table): Table
@@ -51,7 +57,7 @@ class ProjectResource extends Resource
                     ->label('Project')
                     ->weight(FontWeight::SemiBold)
                     ->description(fn (Project $record): ?string => $record->archived_at === null
-                        ? null
+                        ? self::describeMachines($record)
                         : 'Archived '.$record->archived_at->diffForHumans())
                     ->extraAttributes(fn (Project $record): array => ['class' => 'has-dot', 'data-color' => $record->color->value])
                     ->searchable()
@@ -113,6 +119,29 @@ class ProjectResource extends Resource
         ];
     }
 
+    private static function describeMachines(Project $project): ?string
+    {
+        $machines = $project->links->pluck('machine')->unique();
+
+        return $machines->isEmpty() ? null : 'Linked to '.$machines->join(', ', ' and ');
+    }
+
+    private static function linkFields(Project $project): Section
+    {
+        $links = $project->links;
+        $projects = $links->isEmpty() ? [] : Project::query()->visibleTo(self::actor())->whereNull('archived_at')->orderBy('name')->pluck('name', 'id')->all();
+
+        return Section::make('The same project in other apps')
+            ->description('Move a link to another project, or remove it. A sync leaves a moved link where it is, and adds a removed one again if the app still has the project.')
+            ->visible($links->isNotEmpty())
+            ->schema(array_values($links->map(fn (ProjectLink $link): Select => Select::make("links.{$link->id}")
+                ->label($link->label())
+                ->helperText("ID {$link->app_project_id}")
+                ->options($projects)
+                ->placeholder('Remove this link')
+                ->native())->all()));
+    }
+
     private static function editAction(): Action
     {
         return Action::make('edit')
@@ -124,11 +153,26 @@ class ProjectResource extends Resource
             ->modalDescription(fn (Project $record): string => $record->name)
             ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitActionLabel('Save changes')
-            ->fillForm(fn (Project $record): array => $record->only(['name', 'color', 'repo']))
-            ->schema(self::fields())
+            ->fillForm(fn (Project $record): array => [
+                ...$record->only(['name', 'color', 'repo']),
+                'links' => $record->links->mapWithKeys(fn (ProjectLink $link): array => [$link->id => $record->id])->all(),
+            ])
+            ->schema(fn (Project $record): array => [...self::fields(), self::linkFields($record)])
             ->extraModalFooterActions([self::archiveAction()])
-            ->action(function (Project $record, array $data, UpdateProject $updateProject): void {
-                $updateProject->handle(self::actor(), $record, $data['name'], $data['color'], $data['repo']);
+            ->action(function (Project $record, array $data, BoardTransaction $board, UpdateProject $updateProject, MoveProjectLink $moveLink, RemoveProjectLink $removeLink): void {
+                $board->run(function () use ($record, $data, $updateProject, $moveLink, $removeLink): void {
+                    $updateProject->handle(self::actor(), $record, $data['name'], $data['color'], $data['repo']);
+
+                    foreach ($record->links()->findMany(array_keys($data['links'] ?? [])) as $link) {
+                        $projectId = $data['links'][$link->id];
+
+                        if ($projectId === null) {
+                            $removeLink->handle(self::actor(), $link);
+                        } elseif ((int) $projectId !== $record->id) {
+                            $moveLink->handle(self::actor(), $link, Project::query()->findOrFail((int) $projectId));
+                        }
+                    }
+                });
                 self::notifyDone('Project saved');
             });
     }

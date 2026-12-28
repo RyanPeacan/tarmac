@@ -91,6 +91,24 @@ class Project extends Model
     }
 
     /**
+     * The same project in other apps.
+     *
+     * @return HasMany<ProjectLink, $this>
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(ProjectLink::class)->orderBy('id');
+    }
+
+    /**
+     * @return list<array{app: string, machine_id: string, machine: string, project_id: string}>
+     */
+    public function describeLinks(): array
+    {
+        return array_values($this->links->map(fn (ProjectLink $link): array => $link->describe())->all());
+    }
+
+    /**
      * @param  Builder<$this>  $query
      */
     #[Scope]
