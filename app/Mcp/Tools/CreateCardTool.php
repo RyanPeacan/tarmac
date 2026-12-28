@@ -73,7 +73,7 @@ class CreateCardTool extends ChangeTool
                 return $card;
             });
 
-            return ['card' => $this->answers->summary($this->lookup->card($card?->key))];
+            return ['card' => $this->answers->summary($this->lookup->card($card->key))];
         });
     }
 }

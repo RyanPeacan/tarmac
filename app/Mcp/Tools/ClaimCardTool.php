@@ -43,7 +43,7 @@ class ClaimCardTool extends CardChangeTool
     {
         return $this->changeCard($request, function (Agent|User $actor, Card $card) use ($request, $claimCard, $handleOnce): void {
             $agent = $this->agent($actor);
-            $this->once($handleOnce, $request, $agent, fn (): Card => $claimCard->handle($agent, $card));
+            $this->once($handleOnce, $request, $agent, fn (): Card => $claimCard->handle($agent, $card), claims: true);
         });
     }
 }
