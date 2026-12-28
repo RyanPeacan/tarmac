@@ -349,7 +349,9 @@ describe('access', function () {
         $first = connectApp($this->user);
         $second = connectApp($this->user, name: 'ChatGPT');
         [$client, $token] = makeToken([Agent::factory()->create()]);
-        expect($client->id)->toBe($first['app']->id);
+        // An app and a token with the same number are still counted apart.
+        $second['app']->forceFill(['id' => $client->id + 1000])->save();
+        $first['app']->forceFill(['id' => $client->id])->save();
 
         callMcp($first['access'])->assertOk();
         callMcp($first['access'])->assertTooManyRequests();
