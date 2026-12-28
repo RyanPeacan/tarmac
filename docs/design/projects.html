@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects — Tarmac</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script>
+(() => {
+  const t = new URLSearchParams(location.search).get('theme');
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+<div class="app-shell">
+  
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <a href="board.html" class="brand">
+        <span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="board.html" class="nav-link">Board</a><a href="projects.html" class="nav-link" aria-current="page">Projects</a><a href="labels.html" class="nav-link">Labels</a>
+        <span class="nav-divider" data-admin-only="true" aria-hidden="true"></span>
+        <a href="lists.html" class="nav-link is-secondary" data-admin-only="true">Lists</a><a href="agents.html" class="nav-link is-secondary" data-admin-only="true">Agents</a><a href="tokens.html" class="nav-link is-secondary" data-admin-only="true">Tokens</a><a href="webhooks.html" class="nav-link is-secondary" data-admin-only="true">Webhooks</a><a href="users.html" class="nav-link is-secondary" data-admin-only="true">Users</a><a href="activity.html" class="nav-link is-secondary" data-admin-only="true">Activity</a>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="account-btn" id="accountBtn" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">
+        <span class="avatar" id="accountAvatar" aria-hidden="true">S</span>
+        <span id="accountNameShort">Sam</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="account-menu" id="accountMenu" role="dialog" aria-label="Account and appearance">
+        <div class="account-menu-head">
+          <div>
+            <div class="account-menu-name" id="accountFullName">Sam Rivera</div>
+            <div class="account-menu-email" id="accountEmail">sam@example.com</div>
+          </div>
+          <span class="badge is-agent" id="accountRoleBadge">Admin</span>
+        </div>
+        <div class="account-menu-section">
+          <span class="account-menu-label">Appearance</span>
+          
+    <div class="theme-switch" role="group" aria-label="Appearance">
+      <button type="button" class="theme-opt" data-theme-choice="system" aria-pressed="true" id="desk-theme-system">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.2" width="10.8" height="7.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 11.8h4.4M7 9.6v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>System</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false" id="desk-theme-light">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false" id="desk-theme-dark">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 8.6A4.8 4.8 0 015.4 2.5a4.8 4.8 0 106.1 6.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+        </div>
+        <div class="account-menu-section">
+          <a href="connect-app.html?state=connected" class="menu-item">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 1.8v2.8M9 1.8v2.8M3.4 4.6h7.2v2.1a3.6 3.6 0 01-7.2 0V4.6ZM7 10.3v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connected apps</span></span>
+          </a>
+          <a href="sign-in.html?state=setup" class="menu-item">
+            <span class="menu-item-left"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8L2.5 4v4c0 3.3 2.3 5.4 5.5 6.3 3.2-.9 5.5-3 5.5-6.3V4L8 1.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg><span>Two-factor login</span></span>
+          </a>
+        </div>
+        <div class="account-menu-section">
+          <a href="sign-in.html" class="menu-item is-danger">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.5 2.2H3a1 1 0 00-1 1v7.6a1 1 0 001 1h2.5M9.2 9.6L11.8 7 9.2 4.4M11.8 7H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></span>
+          </a>
+        </div>
+      </div>
+
+      
+    </div>
+  </header>
+  
+  <main class="fi-main">
+    <header class="fi-header">
+      <div>
+        <h1 class="fi-title">Projects</h1>
+        <p class="fi-subtitle" id="projectsSubtitle">What cards can belong to.</p>
+      </div>
+      <div class="fi-header-actions" data-admin-only="true">
+        <a href="projects.html?state=edit" class="btn btn-primary"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>New project</span></a>
+      </div>
+    </header>
+
+    <div class="fi-tabs" role="tablist" aria-label="Filter projects by status">
+      <button type="button" class="fi-tab" role="tab" aria-selected="true">All <span class="fi-tab-count" id="tabAllCount">4</span></button>
+      <button type="button" class="fi-tab" role="tab" aria-selected="false">Active <span class="fi-tab-count" id="tabActiveCount">3</span></button>
+      <button type="button" class="fi-tab" role="tab" aria-selected="false">Archived <span class="fi-tab-count" id="tabArchivedCount">1</span></button>
+    </div>
+
+    <div class="fi-table-card">
+      <div class="fi-table-toolbar">
+        <div class="fi-table-filters">
+          <div class="search-wrap" style="max-width:280px;flex:1;">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.2 9.2L12.3 12.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <label class="sr-only" for="searchProjects">Search projects</label>
+            <input class="search-input" id="searchProjects" type="search" placeholder="Search projects or repos…" style="width:100%;">
+          </div>
+        </div>
+        <span class="text-muted" style="font-size:12.5px;" id="projectCountNote">4 projects</span>
+      </div>
+
+      <table class="fi-table">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Repository</th>
+            <th>Cards</th>
+            <th>Status</th>
+            <th class="is-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Project">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="swatch-dot" style="background:var(--swatch-harbor);"></span>
+                <div>
+                  <span class="cell-primary">Harbor Booking</span>
+                  <span class="cell-sub">In 2 other apps</span>
+                </div>
+              </div>
+            </td>
+            <td data-label="Repository"><span class="mono" style="font-size:12.5px;">tarmac-demo/harbor-booking</span></td>
+            <td data-label="Cards"><span class="mono">5</span></td>
+            <td data-label="Status"><span class="badge is-done">Active</span></td>
+            <td class="cell-actions is-right">
+              <a href="board.html?state=filtered" class="btn btn-ghost btn-sm">View cards</a>
+              <a href="projects.html?state=edit" class="btn btn-secondary btn-sm" data-admin-only="true">Edit</a>
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Project">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="swatch-dot" style="background:var(--swatch-fieldnotes);"></span>
+                <div>
+                  <span class="cell-primary">Fieldnotes</span>
+                  <span class="cell-sub">In 2 other apps</span>
+                </div>
+              </div>
+            </td>
+            <td data-label="Repository"><span class="mono" style="font-size:12.5px;">tarmac-demo/fieldnotes</span></td>
+            <td data-label="Cards"><span class="mono">4</span></td>
+            <td data-label="Status"><span class="badge is-done">Active</span></td>
+            <td class="cell-actions is-right">
+              <a href="board.html" class="btn btn-ghost btn-sm">View cards</a>
+              <a href="projects.html?state=edit" class="btn btn-secondary btn-sm" data-admin-only="true">Edit</a>
+            </td>
+          </tr>
+          <tr id="paperRouteRow">
+            <td data-label="Project">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="swatch-dot" style="background:var(--swatch-paperroute);"></span>
+                <div>
+                  <span class="cell-primary">Paper Route API</span>
+                  <span class="cell-sub">In 2 other apps</span>
+                </div>
+              </div>
+            </td>
+            <td data-label="Repository"><span class="mono" style="font-size:12.5px;">tarmac-demo/paper-route-api</span></td>
+            <td data-label="Cards"><span class="mono">5</span></td>
+            <td data-label="Status"><span class="badge is-done">Active</span></td>
+            <td class="cell-actions is-right">
+              <a href="board.html" class="btn btn-ghost btn-sm">View cards</a>
+              <a href="projects.html?state=edit" class="btn btn-secondary btn-sm" data-admin-only="true">Edit</a>
+            </td>
+          </tr>
+          <tr class="is-muted" id="legacyProjectRow">
+            <td data-label="Project">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="swatch-dot" style="background:var(--swatch-legacy);"></span>
+                <div>
+                  <span class="cell-primary" style="color:var(--text-secondary);">Dockyard Legacy</span>
+                  <span class="cell-sub">Archived Sep 14, 2026</span>
+                </div>
+              </div>
+            </td>
+            <td data-label="Repository"><span class="mono" style="font-size:12.5px;">tarmac-demo/dockyard-v1</span></td>
+            <td data-label="Cards"><span class="mono">18</span></td>
+            <td data-label="Status"><span class="badge">Archived</span></td>
+            <td class="cell-actions is-right">
+              <button type="button" class="btn btn-ghost btn-sm" data-admin-only="true">Restore</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- ?state=edit modal -->
+  <div class="modal-backdrop" id="editProjectModal" hidden>
+    <div class="modal is-lg" role="dialog" aria-modal="true" aria-labelledby="editProjTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="editProjTitle">Edit project</h2>
+          <p class="modal-desc">Harbor Booking · 5 active cards</p>
+        </div>
+        <a href="projects.html" class="btn btn-ghost btn-icon btn-sm" aria-label="Close modal"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+      </div>
+      <form class="modal-body">
+        <div class="field">
+          <label class="field-label" for="projName">Name <span class="field-req">*</span></label>
+          <input class="input" id="projName" type="text" value="Harbor Booking">
+        </div>
+
+        <div class="field">
+          <span class="field-label">Colour</span>
+          <div class="swatch-row" role="group" aria-label="Colour"><button type="button" class="swatch-opt" aria-label="Gray" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-gray);"></span></button><button type="button" class="swatch-opt" aria-label="Red" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-red);"></span></button><button type="button" class="swatch-opt" aria-label="Orange" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-orange);"></span></button><button type="button" class="swatch-opt" aria-label="Yellow" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-yellow);"></span></button><button type="button" class="swatch-opt" aria-label="Green" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-green);"></span></button><button type="button" class="swatch-opt" aria-label="Teal" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-teal);"></span></button><button type="button" class="swatch-opt" aria-label="Blue" aria-pressed="true"><span class="swatch-opt-fill" style="background:var(--pick-blue);"></span></button><button type="button" class="swatch-opt" aria-label="Purple" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-purple);"></span></button><button type="button" class="swatch-opt" aria-label="Pink" aria-pressed="false"><span class="swatch-opt-fill" style="background:var(--pick-pink);"></span></button></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="projRepo">Repository</label>
+          <input class="input mono" id="projRepo" type="url" value="https://git.example.com/tarmac-demo/harbor-booking" style="font-size:13px;">
+        </div>
+
+        <div class="field" style="padding-top:var(--space-2);border-top:1px solid var(--border-soft);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="field-label">The same project in other apps</span>
+            <button type="button" class="btn btn-ghost btn-sm"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Add link</span></button>
+          </div>
+          <p class="field-hint">The app and computer, then the project's ID there.</p>
+          <div class="repeater-list" style="margin-top:4px;">
+            <div class="repeater-row">
+              <input class="input" type="text" value="Agent runner" aria-label="App and computer">
+              <input class="input mono" type="text" value="proj_example_7f21" aria-label="Project ID" style="font-size:12.5px;">
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Remove link"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 4h9M5.2 4V2.6h3.6V4M3.8 4l.6 7.5h5.2l.6-7.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="repeater-row">
+              <input class="input" type="text" value="Agent runner 2" aria-label="App and computer">
+              <input class="input mono" type="text" value="proj_example_c480" aria-label="Project ID" style="font-size:12.5px;">
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Remove link"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 4h9M5.2 4V2.6h3.6V4M3.8 4l.6 7.5h5.2l.6-7.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <a href="projects.html" class="btn btn-danger-outline" style="margin-right:auto;">Archive project</a>
+        <a href="projects.html" class="btn btn-secondary">Cancel</a>
+        <a href="projects.html" class="btn btn-primary">Save changes</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Navigation menu">
+    <div class="mobile-drawer-panel">
+      <div class="mobile-drawer-head">
+        <span class="brand"><span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span></span>
+        <button type="button" class="mobile-menu-btn" id="closeDrawerBtn" aria-label="Close navigation">
+          <svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
+        <a href="board.html" class="mobile-drawer-link">Board</a><a href="projects.html" class="mobile-drawer-link" aria-current="page">Projects</a><a href="labels.html" class="mobile-drawer-link">Labels</a>
+        <div class="mobile-drawer-divider" data-admin-only="true" aria-hidden="true"></div>
+        <a href="lists.html" class="mobile-drawer-link" data-admin-only="true">Lists</a><a href="agents.html" class="mobile-drawer-link" data-admin-only="true">Agents</a><a href="tokens.html" class="mobile-drawer-link" data-admin-only="true">Tokens</a><a href="webhooks.html" class="mobile-drawer-link" data-admin-only="true">Webhooks</a><a href="users.html" class="mobile-drawer-link" data-admin-only="true">Users</a><a href="activity.html" class="mobile-drawer-link" data-admin-only="true">Activity</a>
+      </nav>
+      <div class="mobile-drawer-account">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span class="avatar is-lg" id="drawerAvatar" aria-hidden="true">S</span>
+            <div style="min-width:0;">
+              <div class="account-menu-name" id="drawerFullName">Sam Rivera</div>
+              <div class="account-menu-email" id="drawerEmail">sam@example.com</div>
+            </div>
+          </div>
+          <span class="badge is-agent" id="drawerRoleBadge">Admin</span>
+        </div>
+        <div>
+          <span class="account-menu-label" style="padding-left:0;">Appearance</span>
+          
+    <div class="theme-switch" role="group" aria-label="Appearance">
+      <button type="button" class="theme-opt" data-theme-choice="system" aria-pressed="true" id="mob-theme-system">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.2" width="10.8" height="7.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 11.8h4.4M7 9.6v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>System</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false" id="mob-theme-light">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false" id="mob-theme-dark">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 8.6A4.8 4.8 0 015.4 2.5a4.8 4.8 0 106.1 6.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <a href="connect-app.html?state=connected" class="menu-item">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 1.8v2.8M9 1.8v2.8M3.4 4.6h7.2v2.1a3.6 3.6 0 01-7.2 0V4.6ZM7 10.3v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connected apps</span></span>
+          </a>
+          <a href="sign-in.html" class="menu-item is-danger">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.5 2.2H3a1 1 0 00-1 1v7.6a1 1 0 001 1h2.5M9.2 9.6L11.8 7 9.2 4.4M11.8 7H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const themeParam = params.get('theme');
+    const stateParam = params.get('state') || '';
+
+    function syncThemeButtons(mode) {
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === mode));
+      });
+    }
+
+    function applyTheme(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        document.documentElement.setAttribute('data-theme', mode);
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      syncThemeButtons(mode);
+    }
+
+    // System is the default in the account switch; URL ?theme= forces light/dark for review
+    // while keeping System highlighted on ?state=account so the default state is clearly shown.
+    if (themeParam === 'light' || themeParam === 'dark') {
+      document.documentElement.setAttribute('data-theme', themeParam);
+    }
+    syncThemeButtons('system');
+
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    const accBtn = document.getElementById('accountBtn');
+    const accMenu = document.getElementById('accountMenu');
+    if (accBtn && accMenu) {
+      accBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = accMenu.classList.toggle('is-open');
+        accBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (!accMenu.contains(e.target) && e.target !== accBtn) {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const drawer = document.getElementById('mobileDrawer');
+    const openDrawerBtn = document.getElementById('mobileMenuBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    if (drawer && openDrawerBtn) {
+      openDrawerBtn.addEventListener('click', () => {
+        drawer.classList.add('is-open');
+        openDrawerBtn.setAttribute('aria-expanded', 'true');
+      });
+      if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener('click', () => {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+      drawer.addEventListener('click', (e) => {
+        if (e.target === drawer) {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy-text]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const original = btn.innerHTML;
+        if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.copyText).catch(() => {});
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.innerHTML = original; }, 1600);
+      });
+    });
+
+    // Member mode helper (used on projects.html?state=member)
+    if (stateParam === 'member') {
+      document.querySelectorAll('[data-admin-only="true"]').forEach(el => { el.style.display = 'none'; });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('accountAvatar', 'P');
+      setTxt('drawerAvatar', 'P');
+      setTxt('accountNameShort', 'Priya');
+      setTxt('accountFullName', 'Priya Nair');
+      setTxt('drawerFullName', 'Priya Nair');
+      setTxt('accountEmail', 'priya@example.com');
+      setTxt('drawerEmail', 'priya@example.com');
+      setTxt('accountRoleBadge', 'Member');
+      setTxt('drawerRoleBadge', 'Member');
+    }
+  })();
+  </script>
+
+<script>
+(() => {
+  const state = new URLSearchParams(location.search).get('state') || '';
+  if (state === 'edit') {
+    document.getElementById('editProjectModal').hidden = false;
+  } else if (state === 'member') {
+    document.getElementById('projectsSubtitle').textContent = 'Projects you have access to in Tarmac (limited by your administrator).';
+    document.getElementById('paperRouteRow').hidden = true;
+    document.getElementById('legacyProjectRow').hidden = true;
+    document.getElementById('projectCountNote').textContent = '2 projects visible';
+    document.getElementById('tabAllCount').textContent = '2';
+    document.getElementById('tabActiveCount').textContent = '2';
+    document.getElementById('tabArchivedCount').textContent = '0';
+  }
+})();
+</script>
+</body>
+</html>

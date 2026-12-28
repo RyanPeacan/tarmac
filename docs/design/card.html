@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAR-49 — Tarmac</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script>
+(() => {
+  const t = new URLSearchParams(location.search).get('theme');
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+<div class="app-shell">
+  
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <a href="board.html" class="brand">
+        <span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="board.html" class="nav-link" aria-current="page">Board</a><a href="projects.html" class="nav-link">Projects</a><a href="labels.html" class="nav-link">Labels</a>
+        <span class="nav-divider" data-admin-only="true" aria-hidden="true"></span>
+        <a href="lists.html" class="nav-link is-secondary" data-admin-only="true">Lists</a><a href="agents.html" class="nav-link is-secondary" data-admin-only="true">Agents</a><a href="tokens.html" class="nav-link is-secondary" data-admin-only="true">Tokens</a><a href="webhooks.html" class="nav-link is-secondary" data-admin-only="true">Webhooks</a><a href="users.html" class="nav-link is-secondary" data-admin-only="true">Users</a><a href="activity.html" class="nav-link is-secondary" data-admin-only="true">Activity</a>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="account-btn" id="accountBtn" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">
+        <span class="avatar" id="accountAvatar" aria-hidden="true">S</span>
+        <span id="accountNameShort">Sam</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="account-menu" id="accountMenu" role="dialog" aria-label="Account and appearance">
+        <div class="account-menu-head">
+          <div>
+            <div class="account-menu-name" id="accountFullName">Sam Rivera</div>
+            <div class="account-menu-email" id="accountEmail">sam@example.com</div>
+          </div>
+          <span class="badge is-agent" id="accountRoleBadge">Admin</span>
+        </div>
+        <div class="account-menu-section">
+          <span class="account-menu-label">Appearance</span>
+          
+    <div class="theme-switch" role="group" aria-label="Appearance">
+      <button type="button" class="theme-opt" data-theme-choice="system" aria-pressed="true" id="desk-theme-system">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.2" width="10.8" height="7.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 11.8h4.4M7 9.6v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>System</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false" id="desk-theme-light">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false" id="desk-theme-dark">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 8.6A4.8 4.8 0 015.4 2.5a4.8 4.8 0 106.1 6.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+        </div>
+        <div class="account-menu-section">
+          <a href="connect-app.html?state=connected" class="menu-item">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 1.8v2.8M9 1.8v2.8M3.4 4.6h7.2v2.1a3.6 3.6 0 01-7.2 0V4.6ZM7 10.3v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connected apps</span></span>
+          </a>
+          <a href="sign-in.html?state=setup" class="menu-item">
+            <span class="menu-item-left"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8L2.5 4v4c0 3.3 2.3 5.4 5.5 6.3 3.2-.9 5.5-3 5.5-6.3V4L8 1.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg><span>Two-factor login</span></span>
+          </a>
+        </div>
+        <div class="account-menu-section">
+          <a href="sign-in.html" class="menu-item is-danger">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.5 2.2H3a1 1 0 00-1 1v7.6a1 1 0 001 1h2.5M9.2 9.6L11.8 7 9.2 4.4M11.8 7H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></span>
+          </a>
+        </div>
+      </div>
+
+      
+    </div>
+  </header>
+  
+  <main class="fi-main" id="cardMain">
+    <nav class="fi-breadcrumbs" aria-label="Breadcrumb">
+      <a href="board.html" style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11 7H3M6.5 3.5L3 7l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Board</span></a>
+      <span aria-hidden="true">/</span>
+      <span id="crumbList">In progress</span>
+      <span aria-hidden="true">/</span>
+      <span class="mono" id="crumbKey">TAR-49</span>
+    </nav>
+
+    <div id="cardStateBanner" style="margin-bottom:var(--space-4);"></div>
+
+    <div class="card-page-grid">
+      <div class="card-main">
+        <section class="card-surface" aria-label="Card details">
+          <!-- Header & Title -->
+          <div id="titleView">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="mono" style="font-size:13px;font-weight:600;color:var(--text-muted);" id="cardKey">TAR-49</span>
+                <span class="badge is-agent" id="cardListBadge"><span class="swatch-dot" style="background:var(--list-inprogress);"></span>In progress</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;" id="cardTopActions">
+                <button type="button" class="btn btn-secondary btn-sm" id="editCardBtn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9.6 2.4l2 2L5 11H3V9l6.6-6.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Edit</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="archiveCardBtn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.8" y="2.5" width="10.4" height="2.6" rx="0.8" stroke="currentColor" stroke-width="1.3"/><path d="M2.8 5.1v6a1 1 0 001 1h6.4a1 1 0 001-1v-6M5.5 7.8h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Archive</span></button>
+              </div>
+            </div>
+            <h1 class="fi-title" id="cardTitle">Cache tide data for an hour so the booking page still loads when the tide service is down</h1>
+          </div>
+
+          <!-- Inline Edit Mode (toggled on Edit or ?state=conflict) -->
+          <div id="titleEditForm" hidden style="display:flex;flex-direction:column;gap:var(--space-4);">
+            <div class="field">
+              <label class="field-label" for="editTitleInput">Title</label>
+              <input class="input" id="editTitleInput" type="text" value="Cache tide data for an hour so the booking page still loads when the tide service is down">
+            </div>
+            <div class="field">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <label class="field-label" for="editDescInput">Description</label>
+                <span class="field-hint">Markdown supported</span>
+              </div>
+              <textarea class="textarea mono" id="editDescInput" rows="8" style="font-size:13px;">### Caching rules
+
+Store the latest NOAA station response per harbour for **60 minutes**, and serve stale data up to 6 hours if the upstream service returns a 5xx error.
+
+- Cache key format: `tides:{station_id}:{date}`
+- Show a quiet timestamp ("Updated 42 min ago") whenever serving stale data
+- Never block checkout if the tide lookup times out after 1.5 s
+
+See the [station response format](https://tides.example.com/v2/stations) for retry headers.</textarea>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;" id="editFormActions">
+              <button type="button" class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+              <button type="button" class="btn btn-primary" id="saveEditBtn">Save changes</button>
+            </div>
+          </div>
+
+          <!-- Rendered Markdown Description -->
+          <div id="descView">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <h2 style="margin:0;font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">Description</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="editDescInlineBtn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M9.6 2.4l2 2L5 11H3V9l6.6-6.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Edit description</span></button>
+            </div>
+            <div class="md-prose" id="cardDescription">
+              <h3>Caching rules</h3>
+              <p>Store the latest station tide response per harbour for <strong>60 minutes</strong>, and serve stale data for up to 6 hours if the upstream service is unreachable or returns a 5xx status.</p>
+              <ul>
+                <li>Key each entry by station and UTC date: <code>tides:{station_id}:{date}</code></li>
+                <li>Display a quiet “Updated 42 min ago” note when serving stale tide data</li>
+                <li>Never block the booking checkout flow if the tide fetch exceeds 1.5 s</li>
+              </ul>
+              <pre><code>Cache::flexible("tides:{$stationId}:{$date}", [3600, 21600], function () use ($stationId) {
+    return TideClient::fetchStation($stationId, timeout: 1.5);
+});</code></pre>
+              <p>Reference schema: <a href="https://tides.example.com/v2/stations">tides.example.com/v2/stations</a>.</p>
+            </div>
+          </div>
+
+          <!-- Checklist -->
+          <section id="checklistSection" aria-label="Checklist" style="padding-top:var(--space-4);border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h2 style="margin:0;font-family:var(--font-serif);font-size:17px;font-weight:600;">Checklist</h2>
+              <span class="mono text-muted" style="font-size:12.5px;" id="checklistCount">3 of 5 done</span>
+            </div>
+            <div class="checklist-bar" aria-hidden="true"><div class="checklist-bar-fill" id="checklistBar" style="width:60%;"></div></div>
+            <div class="checklist-items" id="checklistItems">
+              <label class="checklist-item is-done"><input type="checkbox" class="checkbox" checked><span>Wrap station fetch in a 60-minute cache with 6-hour stale fallback</span></label>
+              <label class="checklist-item is-done"><input type="checkbox" class="checkbox" checked><span>Set a 1.5-second HTTP timeout so slow responses never stall bookings</span></label>
+              <label class="checklist-item is-done"><input type="checkbox" class="checkbox" checked><span>Add stale-cache timestamp pill to the harbour summary header</span></label>
+              <label class="checklist-item"><input type="checkbox" class="checkbox"><span>Add automated test simulating a 503 outage with warm cache</span></label>
+              <label class="checklist-item"><input type="checkbox" class="checkbox"><span>Log cache misses and stale fallbacks to metrics</span></label>
+            </div>
+            <div class="input-inline">
+              <label class="sr-only" for="newCheckItem">Add checklist item</label>
+              <input class="input" id="newCheckItem" type="text" placeholder="Add a checklist item…">
+              <button type="button" class="btn btn-secondary">Add</button>
+            </div>
+          </section>
+
+          <!-- Attachments -->
+          <section id="attachmentsSection" aria-label="Attachments" style="padding-top:var(--space-4);border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h2 style="margin:0;font-family:var(--font-serif);font-size:17px;font-weight:600;">Attachments <span class="mono text-muted" style="font-size:13px;font-weight:400;">2</span></h2>
+              <button type="button" class="btn btn-secondary btn-sm"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M8.5 4.2L5 7.7a1.5 1.5 0 01-2.1-2.1l4.2-4.2a2.5 2.5 0 013.5 3.5L6.2 9.3a3.5 3.5 0 01-5-5l3.6-3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Attach file</span></button>
+            </div>
+            <div class="attachment-grid">
+              <div class="attachment-card">
+                <div class="attachment-preview" style="color:var(--text-secondary);"><svg width="240" height="92" viewBox="0 0 240 92" fill="none" role="img" aria-label="Wireframe preview of tide fallback banner">
+    <rect x="12" y="10" width="216" height="72" rx="6" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
+    <rect x="24" y="22" width="90" height="8" rx="3" fill="currentColor" opacity="0.32"/>
+    <rect x="24" y="37" width="192" height="18" rx="4" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" opacity="0.7"/>
+    <circle cx="36" cy="46" r="4" fill="currentColor" opacity="0.65"/>
+    <rect x="46" y="43" width="120" height="6" rx="2" fill="currentColor" opacity="0.5"/>
+    <rect x="24" y="63" width="60" height="8" rx="3" fill="currentColor" opacity="0.22"/>
+    <rect x="92" y="63" width="60" height="8" rx="3" fill="currentColor" opacity="0.22"/>
+  </svg></div>
+                <div class="attachment-meta">
+                  <div style="min-width:0;">
+                    <div class="cell-primary" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">tide-fallback-wireframe.png</div>
+                    <div class="cell-sub">PNG image · 148 KB · Sam Rivera</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm">Open</button>
+                </div>
+              </div>
+              <div class="attachment-card">
+                <div class="attachment-preview" style="color:var(--sig-human);flex-direction:column;gap:4px;">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h8l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                  <span class="mono" style="font-size:11px;font-weight:600;">PDF · 4 pages</span>
+                </div>
+                <div class="attachment-meta">
+                  <div style="min-width:0;">
+                    <div class="cell-primary" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">noaa-station-response.pdf</div>
+                    <div class="cell-sub">PDF document · 84 KB · Builder</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm">Download</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- Comments & Activity -->
+        <section class="fi-section" aria-label="Comments and activity">
+          <div class="fi-section-head" style="flex-wrap:wrap;">
+            <h2 class="fi-section-title">Comments &amp; activity</h2>
+            <div class="fi-tabs" style="margin-bottom:0;" role="tablist" aria-label="Timeline filter">
+              <button type="button" class="fi-tab" role="tab" aria-selected="true" data-tl-tab="all">All <span class="fi-tab-count">7</span></button>
+              <button type="button" class="fi-tab" role="tab" aria-selected="false" data-tl-tab="comments">Comments <span class="fi-tab-count">4</span></button>
+              <button type="button" class="fi-tab" role="tab" aria-selected="false" data-tl-tab="activity">Activity <span class="fi-tab-count">3</span></button>
+            </div>
+          </div>
+
+          <div class="fi-section-body">
+            <div class="timeline" id="cardTimeline">
+              <div class="activity-line" data-tl-kind="activity">
+                <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="1.6" fill="currentColor"/></svg>
+                <span><strong>Builder</strong> claimed this card and moved it from <strong>To do</strong> to <strong>In progress</strong></span>
+                <span class="mono text-muted" style="margin-left:auto;font-size:11.5px;">24 min ago</span>
+              </div>
+
+              <article class="comment-card is-agent" data-tl-kind="comment">
+                <div class="comment-head">
+                  <div class="comment-author">
+                    <span class="avatar is-agent" aria-hidden="true">B</span>
+                    <span>Builder</span>
+                    <span class="badge is-agent">Agent</span>
+                  </div>
+                  <span class="mono text-muted" style="font-size:12px;">19 min ago · via Builder CI</span>
+                </div>
+                <p style="margin:0;">Implemented <code>Cache::flexible</code> with a 60-minute fresh window and 6-hour stale grace period. I also added a 1.5 s request timeout and verified the stale timestamp pill renders when upstream returns 503.</p>
+              </article>
+
+              <article class="comment-card" data-tl-kind="comment">
+                <div class="comment-head">
+                  <div class="comment-author">
+                    <span class="avatar" aria-hidden="true">S</span>
+                    <span>Sam Rivera</span>
+                  </div>
+                  <span class="mono text-muted" style="font-size:12px;">14 min ago</span>
+                </div>
+                <p style="margin:0;">Looks right. Make sure the stale banner still keeps plain wording — say “Tide times last updated 42 min ago” rather than exposing cache internals.</p>
+              </article>
+
+              <div class="activity-line" data-tl-kind="activity">
+                <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="1.8" y="1.8" width="8.4" height="8.4" rx="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M4 6.1l1.3 1.3 2.7-2.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span><strong>Builder</strong> checked off 3 items in the checklist</span>
+                <span class="mono text-muted" style="margin-left:auto;font-size:11.5px;">9 min ago</span>
+              </div>
+
+              <article class="comment-card is-agent" data-tl-kind="comment">
+                <div class="comment-head">
+                  <div class="comment-author">
+                    <span class="avatar is-agent" aria-hidden="true">B</span>
+                    <span>Builder</span>
+                    <span class="badge is-agent">Agent</span>
+                  </div>
+                  <span class="mono text-muted" style="font-size:12px;">6 min ago · via Builder CI</span>
+                </div>
+                <p style="margin:0;">Updated the wording to match. Running the outage simulation test next, then I will move this to Review so <strong>TAR-54</strong> can proceed.</p>
+              </article>
+
+              <div class="activity-line" data-tl-kind="activity">
+                <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M8.5 4.2L5 7.7a1.5 1.5 0 01-2.1-2.1l4.2-4.2a2.5 2.5 0 013.5 3.5L6.2 9.3a3.5 3.5 0 01-5-5l3.6-3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                <span><strong>Builder</strong> attached <code>noaa-station-response.pdf</code></span>
+                <span class="mono text-muted" style="margin-left:auto;font-size:11.5px;">5 min ago</span>
+              </div>
+            </div>
+
+            <!-- Comment Composer -->
+            <form id="commentForm" style="padding-top:var(--space-4);border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:10px;">
+              <label class="field-label" for="commentInput">Add a comment</label>
+              <textarea class="textarea" id="commentInput" rows="3" placeholder="Write a note for people or agents… (Markdown supported)"></textarea>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <span class="field-hint">Agents watching this list receive comments via webhook.</span>
+                <button type="submit" class="btn btn-primary" id="postCommentBtn">Post comment</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <!-- Quiet Metadata Sidebar -->
+      <aside class="card-sidebar" aria-label="Card metadata">
+        <div class="meta-block" id="claimMetaBlock">
+          <span class="meta-label">Claimed by</span>
+          <div class="claim-box">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="avatar is-agent" aria-hidden="true">B</span>
+              <div style="min-width:0;">
+                <div style="font-weight:600;color:var(--sig-agent);line-height:1.25;">Builder</div>
+                <div class="mono" style="font-size:11.5px;color:var(--sig-agent);">24 min</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="releaseBtn">Release</button>
+          </div>
+        </div>
+
+        <div class="meta-block">
+          <label class="meta-label" for="metaList">List</label>
+          <select class="select" id="metaList">
+            <option>Backlog</option>
+            <option>To do</option>
+            <option selected>In progress</option>
+            <option>Review</option>
+            <option>Needs a person</option>
+            <option>On hold</option>
+            <option>Done</option>
+          </select>
+        </div>
+
+        <div class="meta-block">
+          <label class="meta-label" for="metaProject">Project</label>
+          <select class="select" id="metaProject">
+            <option selected>Harbor Booking</option>
+            <option>Fieldnotes</option>
+            <option>Paper Route API</option>
+            <option>No project</option>
+          </select>
+        </div>
+
+        <div class="meta-block">
+          <span class="meta-label">Labels</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="metaLabels">
+            <span class="label-pill">feature</span>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:0 8px;"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Add</span></button>
+          </div>
+        </div>
+
+        <div class="meta-block" id="blockersMetaBlock">
+          <span class="meta-label">Blockers</span>
+          <div style="display:flex;flex-direction:column;gap:6px;" id="metaBlockersList">
+            <a href="card.html?state=blocked" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:var(--bg-elevated);border:1px solid var(--border-card);border-radius:var(--radius-sm);text-decoration:none;color:var(--text-primary);font-size:13px;">
+              <span><span class="mono text-muted" style="font-size:11.5px;">Blocks</span> <strong>TAR-54</strong></span>
+              <span class="badge">To do</span>
+            </a>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" style="align-self:flex-start;padding:0 6px;"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Add blocker</span></button>
+        </div>
+
+        <div class="meta-block">
+          <span class="meta-label">Links</span>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <a href="https://git.example.com/tarmac-demo/harbor-booking/pull/142" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M6 8l2-2M4.8 9.2l-1.4 1.4a2 2 0 01-2.8-2.8l1.4-1.4M9.2 4.8l1.4-1.4a2 2 0 112.8 2.8L12 7.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>harbor-booking#142 (PR)</span></a>
+            <a href="https://tides.example.com/v2/stations" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M6 8l2-2M4.8 9.2l-1.4 1.4a2 2 0 01-2.8-2.8l1.4-1.4M9.2 4.8l1.4-1.4a2 2 0 112.8 2.8L12 7.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Tide API station docs</span></a>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" style="align-self:flex-start;padding:0 6px;"><svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Add link</span></button>
+        </div>
+
+        <div class="meta-block">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="meta-label">Watchers</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
+            <span class="badge">Reviewer</span>
+            <span class="badge">Tester</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+  <div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Navigation menu">
+    <div class="mobile-drawer-panel">
+      <div class="mobile-drawer-head">
+        <span class="brand"><span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span></span>
+        <button type="button" class="mobile-menu-btn" id="closeDrawerBtn" aria-label="Close navigation">
+          <svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
+        <a href="board.html" class="mobile-drawer-link" aria-current="page">Board</a><a href="projects.html" class="mobile-drawer-link">Projects</a><a href="labels.html" class="mobile-drawer-link">Labels</a>
+        <div class="mobile-drawer-divider" data-admin-only="true" aria-hidden="true"></div>
+        <a href="lists.html" class="mobile-drawer-link" data-admin-only="true">Lists</a><a href="agents.html" class="mobile-drawer-link" data-admin-only="true">Agents</a><a href="tokens.html" class="mobile-drawer-link" data-admin-only="true">Tokens</a><a href="webhooks.html" class="mobile-drawer-link" data-admin-only="true">Webhooks</a><a href="users.html" class="mobile-drawer-link" data-admin-only="true">Users</a><a href="activity.html" class="mobile-drawer-link" data-admin-only="true">Activity</a>
+      </nav>
+      <div class="mobile-drawer-account">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span class="avatar is-lg" id="drawerAvatar" aria-hidden="true">S</span>
+            <div style="min-width:0;">
+              <div class="account-menu-name" id="drawerFullName">Sam Rivera</div>
+              <div class="account-menu-email" id="drawerEmail">sam@example.com</div>
+            </div>
+          </div>
+          <span class="badge is-agent" id="drawerRoleBadge">Admin</span>
+        </div>
+        <div>
+          <span class="account-menu-label" style="padding-left:0;">Appearance</span>
+          
+    <div class="theme-switch" role="group" aria-label="Appearance">
+      <button type="button" class="theme-opt" data-theme-choice="system" aria-pressed="true" id="mob-theme-system">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.2" width="10.8" height="7.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 11.8h4.4M7 9.6v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>System</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false" id="mob-theme-light">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false" id="mob-theme-dark">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 8.6A4.8 4.8 0 015.4 2.5a4.8 4.8 0 106.1 6.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <a href="connect-app.html?state=connected" class="menu-item">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 1.8v2.8M9 1.8v2.8M3.4 4.6h7.2v2.1a3.6 3.6 0 01-7.2 0V4.6ZM7 10.3v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connected apps</span></span>
+          </a>
+          <a href="sign-in.html" class="menu-item is-danger">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.5 2.2H3a1 1 0 00-1 1v7.6a1 1 0 001 1h2.5M9.2 9.6L11.8 7 9.2 4.4M11.8 7H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const themeParam = params.get('theme');
+    const stateParam = params.get('state') || '';
+
+    function syncThemeButtons(mode) {
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === mode));
+      });
+    }
+
+    function applyTheme(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        document.documentElement.setAttribute('data-theme', mode);
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      syncThemeButtons(mode);
+    }
+
+    // System is the default in the account switch; URL ?theme= forces light/dark for review
+    // while keeping System highlighted on ?state=account so the default state is clearly shown.
+    if (themeParam === 'light' || themeParam === 'dark') {
+      document.documentElement.setAttribute('data-theme', themeParam);
+    }
+    syncThemeButtons('system');
+
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    const accBtn = document.getElementById('accountBtn');
+    const accMenu = document.getElementById('accountMenu');
+    if (accBtn && accMenu) {
+      accBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = accMenu.classList.toggle('is-open');
+        accBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (!accMenu.contains(e.target) && e.target !== accBtn) {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const drawer = document.getElementById('mobileDrawer');
+    const openDrawerBtn = document.getElementById('mobileMenuBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    if (drawer && openDrawerBtn) {
+      openDrawerBtn.addEventListener('click', () => {
+        drawer.classList.add('is-open');
+        openDrawerBtn.setAttribute('aria-expanded', 'true');
+      });
+      if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener('click', () => {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+      drawer.addEventListener('click', (e) => {
+        if (e.target === drawer) {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy-text]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const original = btn.innerHTML;
+        if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.copyText).catch(() => {});
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.innerHTML = original; }, 1600);
+      });
+    });
+
+    // Member mode helper (used on projects.html?state=member)
+    if (stateParam === 'member') {
+      document.querySelectorAll('[data-admin-only="true"]').forEach(el => { el.style.display = 'none'; });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('accountAvatar', 'P');
+      setTxt('drawerAvatar', 'P');
+      setTxt('accountNameShort', 'Priya');
+      setTxt('accountFullName', 'Priya Nair');
+      setTxt('drawerFullName', 'Priya Nair');
+      setTxt('accountEmail', 'priya@example.com');
+      setTxt('drawerEmail', 'priya@example.com');
+      setTxt('accountRoleBadge', 'Member');
+      setTxt('drawerRoleBadge', 'Member');
+    }
+  })();
+  </script>
+
+<script>
+(() => {
+  const state = new URLSearchParams(location.search).get('state') || '';
+  const banner = document.getElementById('cardStateBanner');
+  const titleView = document.getElementById('titleView');
+  const descView = document.getElementById('descView');
+  const editForm = document.getElementById('titleEditForm');
+
+  function openEditor() {
+    titleView.hidden = true;
+    descView.hidden = true;
+    editForm.hidden = false;
+  }
+  function closeEditor() {
+    titleView.hidden = false;
+    descView.hidden = false;
+    editForm.hidden = true;
+  }
+
+  document.getElementById('editCardBtn').addEventListener('click', openEditor);
+  document.getElementById('editDescInlineBtn').addEventListener('click', openEditor);
+  document.getElementById('cancelEditBtn').addEventListener('click', closeEditor);
+  document.getElementById('saveEditBtn').addEventListener('click', () => {
+    document.getElementById('cardTitle').textContent = document.getElementById('editTitleInput').value;
+    closeEditor();
+  });
+
+  // Timeline tabs
+  document.querySelectorAll('[data-tl-tab]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('[data-tl-tab]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      const mode = tab.dataset.tlTab;
+      document.querySelectorAll('[data-tl-kind]').forEach(el => {
+        el.hidden = mode !== 'all' && !((mode === 'comments' && el.dataset.tlKind === 'comment') || (mode === 'activity' && el.dataset.tlKind === 'activity'));
+      });
+    });
+  });
+
+  if (state === 'blocked') {
+    document.title = 'TAR-54 — Tarmac';
+    document.getElementById('crumbList').textContent = 'To do';
+    document.getElementById('crumbKey').textContent = 'TAR-54';
+    document.getElementById('cardKey').textContent = 'TAR-54';
+    document.getElementById('cardListBadge').className = 'badge is-wake';
+    document.getElementById('cardListBadge').innerHTML = '<span class="swatch-dot" style="background:var(--list-todo);"></span>To do';
+    document.getElementById('cardTitle').textContent = 'Show tide times on the booking page';
+    document.getElementById('metaList').value = 'To do';
+    document.getElementById('claimMetaBlock').innerHTML = '<span class="meta-label">Claimed by</span><div class="signal-note is-human"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2.4 2.4"/></svg><span>Waiting on TAR-49 before an agent picks this up.</span></div>';
+    document.getElementById('metaBlockersList').innerHTML = '<a href="card.html" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--sig-danger-bg);border:1px solid var(--sig-danger-border);border-radius:var(--radius-sm);text-decoration:none;color:var(--sig-danger);font-size:13px;"><span><strong>Blocked by TAR-49</strong></span><span class="badge is-agent">In progress</span></a>';
+    document.getElementById('cardDescription').innerHTML = '<h3>Display requirements</h3><p>Render today’s high and low tide times alongside the departure picker on each harbour booking page.</p><ul><li>Use cached station responses from <code>TAR-49</code></li><li>Format times in the harbour’s local timezone</li><li>Hide the widget quietly if no station is configured for the route</li></ul>';
+    document.getElementById('checklistSection').hidden = true;
+    document.getElementById('attachmentsSection').hidden = true;
+    banner.innerHTML = '<div class="alert-banner is-problem" role="status"><span class="alert-icon"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.35"/><path d="M3.4 10.6l7.2-7.2" stroke="currentColor" stroke-width="1.35"/></svg></span><div class="alert-body"><p class="alert-title">Blocked by TAR-49</p><p class="alert-text">Agents will skip this card until <a href="card.html">TAR-49 (Cache tide data for an hour…)</a> reaches Done. Builder is working on TAR-49 right now (24 min).</p><div class="alert-actions"><a href="card.html" class="btn btn-secondary btn-sm">Open TAR-49</a><button type="button" class="btn btn-ghost btn-sm">Remove blocker</button></div></div></div>';
+  } else if (state === 'conflict') {
+    openEditor();
+    banner.innerHTML = '<div class="alert-banner is-warning" role="alert"><span class="alert-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2L14.2 13H1.8L8 2.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.3v3.2M8 11.2v.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><div class="alert-body"><p class="alert-title">Builder changed this card while you were editing</p><p class="alert-text">Builder updated the description 2 minutes ago (added the 6-hour stale fallback rule). Saving now would overwrite their change.</p><div class="alert-actions"><button type="button" class="btn btn-secondary btn-sm">Compare changes</button><button type="button" class="btn btn-danger-outline btn-sm">Keep my version</button><button type="button" class="btn btn-primary btn-sm">Discard and reload</button></div></div></div>';
+  } else if (state === 'archived') {
+    document.title = 'TAR-31 (Archived) — Tarmac';
+    document.getElementById('crumbList').textContent = 'Archived';
+    document.getElementById('crumbKey').textContent = 'TAR-31';
+    document.getElementById('cardKey').textContent = 'TAR-31';
+    document.getElementById('cardListBadge').className = 'badge';
+    document.getElementById('cardListBadge').innerHTML = 'Archived';
+    document.getElementById('cardTitle').textContent = 'Migrate legacy webhook signatures to HMAC-SHA256';
+    document.getElementById('cardTopActions').innerHTML = '<button type="button" class="btn btn-primary btn-sm"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 7a4.5 4.5 0 11-1.3-3.2L11.8 5M11.8 2.2V5H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Restore</span></button>';
+    document.getElementById('editDescInlineBtn').hidden = true;
+    document.getElementById('metaList').value = 'Done';
+    document.getElementById('metaList').disabled = true;
+    document.getElementById('metaProject').value = 'Paper Route API';
+    document.getElementById('metaProject').disabled = true;
+    document.getElementById('metaLabels').innerHTML = '<span class="label-pill lbl-security">security</span>';
+    document.getElementById('claimMetaBlock').innerHTML = '<span class="meta-label">Status</span><span class="badge">Archived · Dec 19, 2026</span>';
+    document.getElementById('cardDescription').innerHTML = '<h3>Summary</h3><p>Replaced SHA-1 delivery signatures with <code>X-Tarmac-Signature-256</code> across all active webhook endpoints and verified rotation with staging consumers.</p>';
+    document.getElementById('checklistSection').hidden = true;
+    document.getElementById('attachmentsSection').hidden = true;
+    document.getElementById('commentInput').disabled = true;
+    document.getElementById('commentInput').placeholder = 'Restore this card to post new comments.';
+    document.getElementById('postCommentBtn').disabled = true;
+    banner.innerHTML = '<div class="alert-banner is-note" role="status"><span class="alert-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.8" y="2.5" width="10.4" height="2.6" rx="0.8" stroke="currentColor" stroke-width="1.3"/><path d="M2.8 5.1v6a1 1 0 001 1h6.4a1 1 0 001-1v-6M5.5 7.8h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span><div class="alert-body"><p class="alert-title">This card is archived</p><p class="alert-text">Archived by Sam Rivera on Dec 19, 2026. It is hidden from the board and read-only until restored.</p><div class="alert-actions"><button type="button" class="btn btn-primary btn-sm"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 7a4.5 4.5 0 11-1.3-3.2L11.8 5M11.8 2.2V5H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Restore to Done</span></button></div></div></div>';
+  }
+})();
+</script>
+</body>
+</html>

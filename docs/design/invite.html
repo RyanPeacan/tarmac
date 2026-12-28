@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invitation — Tarmac</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script>
+(() => {
+  const t = new URLSearchParams(location.search).get('theme');
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+
+  <main class="auth-shell">
+    <div class="auth-header">
+      <a href="board.html" class="brand" style="font-size:26px;">
+        <span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span>
+      </a>
+    </div>
+
+    <section class="auth-card" id="inviteFormPanel" aria-labelledby="inviteHeading">
+      <div>
+        <span class="badge is-wake" style="margin-bottom:8px;">Invitation</span>
+        <h1 class="auth-title" id="inviteHeading">You've been invited to Tarmac</h1>
+        <p class="auth-copy">Sam Rivera invited <strong>devon@example.com</strong> to join as a Member. Finish setting up your account below.</p>
+      </div>
+
+      <form action="board.html" style="display:flex;flex-direction:column;gap:var(--space-4);">
+        <div class="field">
+          <label class="field-label" for="inviteName">Your name</label>
+          <input class="input" id="inviteName" type="text" placeholder="Devon Ortiz" value="Devon Ortiz" autocomplete="name" required>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="invitePass">Password</label>
+          <input class="input" id="invitePass" type="password" placeholder="At least 12 characters" autocomplete="new-password" required>
+          <p class="field-hint">Use at least 12 characters. A passphrase works well.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="invitePassConfirm">Confirm password</label>
+          <input class="input" id="invitePassConfirm" type="password" placeholder="Re-enter your password" autocomplete="new-password" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create account</button>
+      </form>
+    </section>
+
+    <section class="auth-card" id="inviteExpiredPanel" hidden aria-labelledby="expiredHeading">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <span class="badge is-danger" style="align-self:flex-start;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2L14.2 13H1.8L8 2.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.3v3.2M8 11.2v.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Link expired</span></span>
+        <h1 class="auth-title" id="expiredHeading">This invitation has expired</h1>
+        <p class="auth-copy">Invite links work for 72 hours. Ask an admin to send a new one to <strong>devon@example.com</strong>.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;padding-top:var(--space-2);">
+        <a href="sign-in.html" class="btn btn-primary" style="width:100%;">Go to sign in</a>
+      </div>
+    </section>
+
+    <p class="auth-footer">Already have an account? <a href="sign-in.html">Sign in</a></p>
+  </main>
+
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const themeParam = params.get('theme');
+    const stateParam = params.get('state') || '';
+
+    function syncThemeButtons(mode) {
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === mode));
+      });
+    }
+
+    function applyTheme(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        document.documentElement.setAttribute('data-theme', mode);
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      syncThemeButtons(mode);
+    }
+
+    // System is the default in the account switch; URL ?theme= forces light/dark for review
+    // while keeping System highlighted on ?state=account so the default state is clearly shown.
+    if (themeParam === 'light' || themeParam === 'dark') {
+      document.documentElement.setAttribute('data-theme', themeParam);
+    }
+    syncThemeButtons('system');
+
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    const accBtn = document.getElementById('accountBtn');
+    const accMenu = document.getElementById('accountMenu');
+    if (accBtn && accMenu) {
+      accBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = accMenu.classList.toggle('is-open');
+        accBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (!accMenu.contains(e.target) && e.target !== accBtn) {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const drawer = document.getElementById('mobileDrawer');
+    const openDrawerBtn = document.getElementById('mobileMenuBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    if (drawer && openDrawerBtn) {
+      openDrawerBtn.addEventListener('click', () => {
+        drawer.classList.add('is-open');
+        openDrawerBtn.setAttribute('aria-expanded', 'true');
+      });
+      if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener('click', () => {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+      drawer.addEventListener('click', (e) => {
+        if (e.target === drawer) {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy-text]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const original = btn.innerHTML;
+        if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.copyText).catch(() => {});
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.innerHTML = original; }, 1600);
+      });
+    });
+
+    // Member mode helper (used on projects.html?state=member)
+    if (stateParam === 'member') {
+      document.querySelectorAll('[data-admin-only="true"]').forEach(el => { el.style.display = 'none'; });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('accountAvatar', 'P');
+      setTxt('drawerAvatar', 'P');
+      setTxt('accountNameShort', 'Priya');
+      setTxt('accountFullName', 'Priya Nair');
+      setTxt('drawerFullName', 'Priya Nair');
+      setTxt('accountEmail', 'priya@example.com');
+      setTxt('drawerEmail', 'priya@example.com');
+      setTxt('accountRoleBadge', 'Member');
+      setTxt('drawerRoleBadge', 'Member');
+    }
+  })();
+  </script>
+
+<script>
+(() => {
+  const state = new URLSearchParams(location.search).get('state') || '';
+  if (state === 'expired') {
+    document.getElementById('inviteFormPanel').hidden = true;
+    document.getElementById('inviteExpiredPanel').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

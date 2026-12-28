@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board — Tarmac</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<script>
+(() => {
+  const t = new URLSearchParams(location.search).get('theme');
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body class="is-board-page">
+<div class="app-shell">
+  
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <a href="board.html" class="brand">
+        <span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="board.html" class="nav-link" aria-current="page">Board</a><a href="projects.html" class="nav-link">Projects</a><a href="labels.html" class="nav-link">Labels</a>
+        <span class="nav-divider" data-admin-only="true" aria-hidden="true"></span>
+        <a href="lists.html" class="nav-link is-secondary" data-admin-only="true">Lists</a><a href="agents.html" class="nav-link is-secondary" data-admin-only="true">Agents</a><a href="tokens.html" class="nav-link is-secondary" data-admin-only="true">Tokens</a><a href="webhooks.html" class="nav-link is-secondary" data-admin-only="true">Webhooks</a><a href="users.html" class="nav-link is-secondary" data-admin-only="true">Users</a><a href="activity.html" class="nav-link is-secondary" data-admin-only="true">Activity</a>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="account-btn" id="accountBtn" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">
+        <span class="avatar" id="accountAvatar" aria-hidden="true">S</span>
+        <span id="accountNameShort">Sam</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="account-menu" id="accountMenu" role="dialog" aria-label="Account and appearance">
+        <div class="account-menu-head">
+          <div>
+            <div class="account-menu-name" id="accountFullName">Sam Rivera</div>
+            <div class="account-menu-email" id="accountEmail">sam@example.com</div>
+          </div>
+          <span class="badge is-agent" id="accountRoleBadge">Admin</span>
+        </div>
+        <div class="account-menu-section">
+          <span class="account-menu-label">Appearance</span>
+          
+    <div class="theme-switch" role="group" aria-label="Appearance">
+      <button type="button" class="theme-opt" data-theme-choice="system" aria-pressed="true" id="desk-theme-system">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.2" width="10.8" height="7.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 11.8h4.4M7 9.6v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>System</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false" id="desk-theme-light">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false" id="desk-theme-dark">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 8.6A4.8 4.8 0 015.4 2.5a4.8 4.8 0 106.1 6.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+        </div>
+        <div class="account-menu-section">
+          <a href="connect-app.html?state=connected" class="menu-item">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 1.8v2.8M9 1.8v2.8M3.4 4.6h7.2v2.1a3.6 3.6 0 01-7.2 0V4.6ZM7 10.3v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connected apps</span></span>
+          </a>
+          <a href="sign-in.html?state=setup" class="menu-item">
+            <span class="menu-item-left"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8L2.5 4v4c0 3.3 2.3 5.4 5.5 6.3 3.2-.9 5.5-3 5.5-6.3V4L8 1.8Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg><span>Two-factor login</span></span>
+          </a>
+        </div>
+        <div class="account-menu-section">
+          <a href="sign-in.html" class="menu-item is-danger">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.5 2.2H3a1 1 0 00-1 1v7.6a1 1 0 001 1h2.5M9.2 9.6L11.8 7 9.2 4.4M11.8 7H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></span>
+          </a>
+        </div>
+      </div>
+
+      
+      <button type="button" class="mobile-filter-btn" id="mobileFilterBtn" aria-expanded="false" aria-controls="toolbar">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 3.5h12L9.5 8.5v4l-3 1.5v-5.5L2 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span id="mobileFilterLabel">Filters</span>
+      </button>
+      <a href="card.html" class="mobile-new-btn">
+        <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>New</span>
+      </a>
+    </div>
+  </header>
+  
+  <section class="toolbar" id="toolbar" aria-label="Board filters and status">
+    <div class="toolbar-main">
+      <div class="filters-group">
+        <label class="sr-only" for="filterProject">Filter by project</label>
+        <select class="filter-select" id="filterProject">
+          <option value="">All projects</option>
+          <option value="Harbor Booking">Harbor Booking</option>
+          <option value="Fieldnotes">Fieldnotes</option>
+          <option value="Paper Route API">Paper Route API</option>
+        </select>
+
+        <label class="sr-only" for="filterLabel">Filter by label</label>
+        <select class="filter-select" id="filterLabel">
+          <option value="">All labels</option>
+          <option value="bug">bug</option>
+          <option value="feature">feature</option>
+          <option value="docs">docs</option>
+          <option value="security">security</option>
+        </select>
+
+        <label class="sr-only" for="filterAgent">Filter by agent</label>
+        <select class="filter-select" id="filterAgent">
+          <option value="">All agents</option>
+          <option value="Builder">Builder</option>
+          <option value="Reviewer">Reviewer</option>
+          <option value="Tester">Tester</option>
+        </select>
+
+        <div class="search-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.2 9.2L12.3 12.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <label class="sr-only" for="searchCards">Search cards</label>
+          <input class="search-input" id="searchCards" type="search" placeholder="Search board…">
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="quiet-pulse" id="quietPulse" aria-label="Summary of what needs attention">
+          <span class="pulse-callout is-agent">
+            <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="1.6" fill="currentColor"/></svg>
+            3 agents running (4 cards)
+          </span>
+          <span aria-hidden="true">·</span>
+          <span class="pulse-callout is-human">
+            <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="3.8" r="2" stroke="currentColor" stroke-width="1.25"/><path d="M2.5 10.5c.6-2 1.9-3 3.5-3s2.9 1 3.5 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+            2 waiting for a person
+          </span>
+        </div>
+        <button type="button" class="btn btn-primary" id="newCardBtn">
+          <svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.2v7.6M2.2 6h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>New card</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="active-filters-bar" id="activeFiltersBar" aria-live="polite">
+    <div class="active-filters-left" id="activeFiltersChips"></div>
+    <button type="button" class="btn btn-ghost btn-sm" id="clearFiltersBtn">Clear all filters</button>
+  </div>
+
+  <div class="mobile-list-bar" id="mobileListBar" role="tablist" aria-label="Board lists"></div>
+
+  <main class="board-viewport" id="boardViewport" aria-label="Kanban board"></main>
+
+  <div class="toast-stack" id="boardToastStack" aria-live="assertive"></div>
+  <div class="move-menu-backdrop" id="moveMenuBackdrop"></div>
+  <div class="move-menu" id="moveMenu" role="dialog" aria-modal="true" aria-labelledby="moveMenuHeading"></div>
+</div>
+
+  <div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Navigation menu">
+    <div class="mobile-drawer-panel">
+      <div class="mobile-drawer-head">
+        <span class="brand"><span>Tarmac</span><span class="brand-dot" aria-hidden="true"></span></span>
+        <button type="button" class="mobile-menu-btn" id="closeDrawerBtn" aria-label="Close navigation">
+          <svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
+        <a href="board.html" class="mobile-drawer-link" aria-current="page">Board</a><a href="projects.html" class="mobile-drawer-link">Projects</a><a href="labels.html" class="mobile-drawer-link">Labels</a>
+        <div class="mobile-drawer-divider" data-admin-only="true" aria-hidden="true"></div>
+        <a href="lists.html" class="mobile-drawer-link" data-admin-only="true">Lists</a><a href="agents.html" class="mobile-drawer-link" data-admin-only="true">Agents</a><a href="tokens.html" class="mobile-drawer-link" data-admin-only="true">Tokens</a><a href="webhooks.html" class="mobile-drawer-link" data-admin-only="true">Webhooks</a><a href="users.html" class="mobile-drawer-link" data-admin-only="true">Users</a><a href="activity.html" class="mobile-drawer-link" data-admin-only="true">Activity</a>
+      </nav>
+      <div class="mobile-drawer-account">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span class="avatar is-lg" id="drawerAvatar" aria-hidden="true">S</span>
+            <div style="min-width:0;">
+              <div class="account-menu-name" id="drawerFullName">Sam Rivera</div>
+              <div class="account-menu-email" id="drawerEmail">sam@example.com</div>
+            </div>
+          </div>
+          <span class="badge is-agent" id="drawerRoleBadge">Admin</span>
+        </div>
+        <div>
+          <span class="account-menu-label" style="padding-left:0;">Appearance</span>
+          
+    <div class="theme-switch" role="group" aria-label="Appearance">
+      <button type="button" class="theme-opt" data-theme-choice="system" aria-pressed="true" id="mob-theme-system">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.2" width="10.8" height="7.4" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 11.8h4.4M7 9.6v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>System</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false" id="mob-theme-light">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false" id="mob-theme-dark">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M11.5 8.6A4.8 4.8 0 015.4 2.5a4.8 4.8 0 106.1 6.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <a href="connect-app.html?state=connected" class="menu-item">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 1.8v2.8M9 1.8v2.8M3.4 4.6h7.2v2.1a3.6 3.6 0 01-7.2 0V4.6ZM7 10.3v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connected apps</span></span>
+          </a>
+          <a href="sign-in.html" class="menu-item is-danger">
+            <span class="menu-item-left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5.5 2.2H3a1 1 0 00-1 1v7.6a1 1 0 001 1h2.5M9.2 9.6L11.8 7 9.2 4.4M11.8 7H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const themeParam = params.get('theme');
+    const stateParam = params.get('state') || '';
+
+    function syncThemeButtons(mode) {
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === mode));
+      });
+    }
+
+    function applyTheme(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        document.documentElement.setAttribute('data-theme', mode);
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      syncThemeButtons(mode);
+    }
+
+    // System is the default in the account switch; URL ?theme= forces light/dark for review
+    // while keeping System highlighted on ?state=account so the default state is clearly shown.
+    if (themeParam === 'light' || themeParam === 'dark') {
+      document.documentElement.setAttribute('data-theme', themeParam);
+    }
+    syncThemeButtons('system');
+
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
+    });
+
+    const accBtn = document.getElementById('accountBtn');
+    const accMenu = document.getElementById('accountMenu');
+    if (accBtn && accMenu) {
+      accBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = accMenu.classList.toggle('is-open');
+        accBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (!accMenu.contains(e.target) && e.target !== accBtn) {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          accMenu.classList.remove('is-open');
+          accBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const drawer = document.getElementById('mobileDrawer');
+    const openDrawerBtn = document.getElementById('mobileMenuBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    if (drawer && openDrawerBtn) {
+      openDrawerBtn.addEventListener('click', () => {
+        drawer.classList.add('is-open');
+        openDrawerBtn.setAttribute('aria-expanded', 'true');
+      });
+      if (closeDrawerBtn) {
+        closeDrawerBtn.addEventListener('click', () => {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+      drawer.addEventListener('click', (e) => {
+        if (e.target === drawer) {
+          drawer.classList.remove('is-open');
+          openDrawerBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy-text]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const original = btn.innerHTML;
+        if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.copyText).catch(() => {});
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.innerHTML = original; }, 1600);
+      });
+    });
+
+    // Member mode helper (used on projects.html?state=member)
+    if (stateParam === 'member') {
+      document.querySelectorAll('[data-admin-only="true"]').forEach(el => { el.style.display = 'none'; });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('accountAvatar', 'P');
+      setTxt('drawerAvatar', 'P');
+      setTxt('accountNameShort', 'Priya');
+      setTxt('accountFullName', 'Priya Nair');
+      setTxt('drawerFullName', 'Priya Nair');
+      setTxt('accountEmail', 'priya@example.com');
+      setTxt('drawerEmail', 'priya@example.com');
+      setTxt('accountRoleBadge', 'Member');
+      setTxt('drawerRoleBadge', 'Member');
+    }
+  })();
+  </script>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const urlState = params.get('state') || '';
+
+  const LISTS = [
+    {
+      id: 'backlog', name: 'Backlog', count: 38, colorVar: '--list-backlog',
+      quietList: true, moreCount: 34,
+      cards: [
+        { key: 'TAR-61', title: 'Let customers move a booking without calling the office', project: 'Harbor Booking', labels: ['feature'] },
+        { key: 'TAR-60', title: 'Export field notes as Markdown', project: 'Fieldnotes', labels: ['feature'], comments: 1 },
+        { key: 'TAR-58', title: 'Decide which monitoring service to use', project: null, labels: [] },
+        { key: 'TAR-57', title: 'Write the upgrade guide for version 3', project: 'Paper Route API', labels: ['docs'], checklist: [0, 4] }
+      ]
+    },
+    {
+      id: 'todo', name: 'To do', count: 4, colorVar: '--list-todo',
+      wakesAgent: true,
+      cards: [
+        { key: 'TAR-55', title: 'Return 429 instead of 500 when a client sends too many requests', project: 'Paper Route API', labels: ['bug'], checklist: [0, 3] },
+        { key: 'TAR-54', title: 'Show tide times on the booking page', project: 'Harbor Booking', labels: ['feature'], blockedBy: 'TAR-49', comments: 2 },
+        { key: 'TAR-52', title: 'Search notes by tag', project: 'Fieldnotes', labels: ['feature'] },
+        { key: 'TAR-51', title: 'Rotate the signing keys, and document how to do it again next year', project: 'Paper Route API', labels: ['security', 'docs'], checklist: [0, 5], comments: 1 }
+      ]
+    },
+    {
+      id: 'in-progress', name: 'In progress', count: 3, colorVar: '--list-inprogress',
+      cards: [
+        { key: 'TAR-49', title: 'Cache tide data for an hour so the booking page still loads when the tide service is down', project: 'Harbor Booking', labels: ['feature'], agent: 'Builder', duration: '24 min', checklist: [3, 5], comments: 4 },
+        { key: 'TAR-48', title: 'Offline notes disappear after signing out', project: 'Fieldnotes', labels: ['bug'], agent: 'Builder', duration: '1 h 10 min', checklist: [1, 4], comments: 6, attachments: 2 },
+        { key: 'TAR-46', title: 'Add a test for deliveries that cross midnight', project: 'Paper Route API', labels: [], agent: 'Tester', duration: '3 min' }
+      ]
+    },
+    {
+      id: 'review', name: 'Review', count: 2, colorVar: '--list-review',
+      wakesAgent: true,
+      cards: [
+        { key: 'TAR-45', title: 'Email a receipt after payment', project: 'Harbor Booking', labels: ['feature'], agent: 'Reviewer', duration: '8 min', checklist: [6, 6], comments: 9, attachments: 1 },
+        { key: 'TAR-43', title: 'Check uploaded images by content, not by file name', project: 'Fieldnotes', labels: ['security'], unclaimed: true, comments: 3 }
+      ]
+    },
+    {
+      id: 'needs-person', name: 'Needs a person', count: 2, colorVar: '--list-person',
+      humanList: true,
+      cards: [
+        { key: 'TAR-42', title: 'Choose the refund rule for cancelled bookings', project: 'Harbor Booking', labels: [], comments: 5, quote: { author: 'Reviewer', ago: '12 min ago', text: 'Full refund up to 24 hours before, or 48?' } },
+        { key: 'TAR-40', title: 'Rename the delivery status codes', project: 'Paper Route API', labels: [], comments: 31, paused: 'Alerts are paused because this card woke agents 50 times in a day.' }
+      ]
+    },
+    {
+      id: 'on-hold', name: 'On hold', count: 0, colorVar: '--list-hold',
+      quietList: true,
+      cards: []
+    },
+    {
+      id: 'done', name: 'Done', count: 126, colorVar: '--list-done',
+      quietList: true, finished: true, moreCount: 123,
+      cards: [
+        { key: 'TAR-41', title: 'Fix the currency symbol on Canadian invoices', project: 'Harbor Booking', labels: ['bug'], checklist: [2, 2] },
+        { key: 'TAR-39', title: 'Speed up the notes list', project: 'Fieldnotes', labels: [] },
+        { key: 'TAR-38', title: 'Publish the API changelog', project: 'Paper Route API', labels: ['docs'] }
+      ]
+    }
+  ];
+
+  const ICONS = {
+    bolt: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><path d=\"M6.8 1L2.5 6.8h3.2L5.2 11l4.3-5.8H6.3L6.8 1Z\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linejoin=\"round\"/></svg>",
+    checkCircle: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M5.4 8.2l1.8 1.8 3.6-3.8\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+    person: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"3.8\" r=\"2\" stroke=\"currentColor\" stroke-width=\"1.25\"/><path d=\"M2.5 10.5c.6-2 1.9-3 3.5-3s2.9 1 3.5 3\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\"/></svg>",
+    pulse: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4\" stroke=\"currentColor\" stroke-width=\"1.3\"/><circle cx=\"6\" cy=\"6\" r=\"1.6\" fill=\"currentColor\"/></svg>",
+    blocked: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.2\" stroke=\"currentColor\" stroke-width=\"1.35\"/><path d=\"M3.4 10.6l7.2-7.2\" stroke=\"currentColor\" stroke-width=\"1.35\"/></svg>",
+    bellOff: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4.8 3.6A3 3 0 0110 5.8v2.4l1.2 1.5H6.4M2.2 2.2l9.6 9.6M5.2 11.4a1.8 1.8 0 003.6 0\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+    waiting: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.2\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-dasharray=\"2.4 2.4\"/></svg>",
+    checklist: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><rect x=\"1.8\" y=\"1.8\" width=\"8.4\" height=\"8.4\" rx=\"1.6\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M4 6.1l1.3 1.3 2.7-2.8\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+    comment: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2 2.5h8v5.5H5.2L3 10V8H2V2.5Z\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg>",
+    attach: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><path d=\"M8.5 4.2L5 7.7a1.5 1.5 0 01-2.1-2.1l4.2-4.2a2.5 2.5 0 013.5 3.5L6.2 9.3a3.5 3.5 0 01-5-5l3.6-3.6\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linecap=\"round\"/></svg>",
+    dots: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"3\" cy=\"7\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"7\" cy=\"7\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"11\" cy=\"7\" r=\"1.2\" fill=\"currentColor\"/></svg>",
+    move: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2 4h8M7.5 2L10 4l-2.5 2M10 8H2M4.5 6L2 8l2.5 2\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+    plus: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\"><path d=\"M6 2.2v7.6M2.2 6h7.6\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>",
+    close: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3.5 3.5l7 7M10.5 3.5l-7 7\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg>",
+    alert: "<svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M8 2.2L14.2 13H1.8L8 2.2Z\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M8 6.3v3.2M8 11.2v.4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg>",
+    filter: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2 3.5h12L9.5 8.5v4l-3 1.5v-5.5L2 3.5Z\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/></svg>"
+  };
+
+  let activeMobileList = urlState === 'filtered' ? 'needs-person' : 'in-progress';
+  let openMenuCardKey = null;
+  let draggingKey = null;
+  const filters = { project: '', label: '', agent: '', query: '' };
+
+  if (urlState === 'filtered') {
+    filters.project = 'Harbor Booking';
+    filters.label = 'feature';
+  } else if (urlState === 'empty') {
+    LISTS.forEach(l => { l.cards = []; l.count = 0; l.moreCount = 0; });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function hasActiveFilters() {
+    return Boolean(filters.project || filters.label || filters.agent || filters.query);
+  }
+
+  function cardMatchesFilters(card) {
+    if (filters.project && card.project !== filters.project) return false;
+    if (filters.label && !(card.labels || []).includes(filters.label)) return false;
+    if (filters.agent && card.agent !== filters.agent) return false;
+    if (filters.query) {
+      const q = filters.query.toLowerCase();
+      const hay = (card.key + ' ' + card.title + ' ' + (card.project || '') + ' ' + (card.labels || []).join(' ') + ' ' + (card.agent || '')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function syncFilterUI() {
+    const selProj = document.getElementById('filterProject');
+    const selLbl = document.getElementById('filterLabel');
+    const selAgent = document.getElementById('filterAgent');
+    const searchIn = document.getElementById('searchCards');
+    selProj.value = filters.project;
+    selLbl.value = filters.label;
+    selAgent.value = filters.agent;
+    searchIn.value = filters.query;
+    selProj.classList.toggle('is-active', Boolean(filters.project));
+    selLbl.classList.toggle('is-active', Boolean(filters.label));
+    selAgent.classList.toggle('is-active', Boolean(filters.agent));
+
+    const chips = [];
+    if (filters.project) chips.push({ key: 'project', label: 'Project: ' + filters.project });
+    if (filters.label) chips.push({ key: 'label', label: 'Label: ' + filters.label });
+    if (filters.agent) chips.push({ key: 'agent', label: 'Agent: ' + filters.agent });
+    if (filters.query) chips.push({ key: 'query', label: 'Search: “' + filters.query + '”' });
+
+    const bar = document.getElementById('activeFiltersBar');
+    const wrap = document.getElementById('activeFiltersChips');
+    const mobBtn = document.getElementById('mobileFilterBtn');
+    const mobLbl = document.getElementById('mobileFilterLabel');
+
+    if (chips.length > 0) {
+      const totalMatches = LISTS.reduce((sum, l) => sum + l.cards.filter(cardMatchesFilters).length, 0);
+      wrap.innerHTML = '<span class="active-filters-summary">Showing ' + totalMatches + ' matching ' + (totalMatches === 1 ? 'card' : 'cards') + '</span>' +
+        chips.map(c => '<span class="filter-chip"><span>' + escapeHtml(c.label) + '</span><button type="button" class="filter-chip-x" data-remove-filter="' + c.key + '" aria-label="Remove ' + escapeHtml(c.label) + '">' + ICONS.close + '</button></span>').join('');
+      bar.classList.add('is-visible');
+      mobBtn.classList.add('is-active');
+      mobLbl.textContent = 'Filters (' + chips.length + ')';
+      wrap.querySelectorAll('[data-remove-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          filters[btn.dataset.removeFilter] = '';
+          renderBoard();
+        });
+      });
+    } else {
+      bar.classList.remove('is-visible');
+      mobBtn.classList.remove('is-active');
+      mobLbl.textContent = 'Filters';
+    }
+  }
+
+  function renderCard(card, list, idx, extraClass = '') {
+    const isSignal = Boolean(card.agent || card.blockedBy || card.unclaimed || card.paused || card.quote);
+    const classes = ['card'];
+    if (list.finished) classes.push('tier-done');
+    else if (isSignal) classes.push('tier-signal');
+
+    if (card.quote) classes.push('sig-human');
+    else if (card.paused || card.blockedBy) classes.push('sig-danger');
+    else if (card.agent) classes.push('sig-agent');
+    else if (card.unclaimed) classes.push('sig-unclaimed');
+    if (urlState === 'error' && card.key === 'TAR-49') classes.push('is-error-highlight');
+    if (extraClass) classes.push(extraClass);
+
+    let eyebrowHtml = '';
+    if (card.agent) {
+      eyebrowHtml = '<div class="card-eyebrow eyebrow-agent"><span class="card-eyebrow-left">' + ICONS.pulse + '<span>' + escapeHtml(card.agent) + '</span></span><span class="eyebrow-time">' + escapeHtml(card.duration) + '</span></div>';
+    } else if (card.quote) {
+      eyebrowHtml = '<div class="card-eyebrow eyebrow-human"><span class="card-eyebrow-left">' + ICONS.person + '<span>Waiting for a decision</span></span><span class="eyebrow-time">' + escapeHtml(card.quote.ago) + '</span></div>';
+    } else if (card.paused) {
+      eyebrowHtml = '<div class="card-eyebrow eyebrow-danger"><span class="card-eyebrow-left">' + ICONS.bellOff + '<span>Alerts paused</span></span></div>';
+    } else if (list.wakesAgent && idx === 0 && !card.blockedBy && !card.unclaimed && !hasActiveFilters()) {
+      eyebrowHtml = '<div class="card-eyebrow eyebrow-wake"><span class="card-eyebrow-left">' + ICONS.bolt + '<span>Up next for agent</span></span></div>';
+    }
+
+    let detailHtml = '';
+    if (card.blockedBy) {
+      detailHtml = '<div class="signal-note is-danger">' + ICONS.blocked + '<span>Blocked by <strong>' + escapeHtml(card.blockedBy) + '</strong></span></div>';
+    } else if (card.unclaimed) {
+      detailHtml = '<div class="signal-note is-human">' + ICONS.waiting + '<span>Nobody is on it yet</span></div>';
+    } else if (card.paused) {
+      detailHtml = '<div class="signal-note is-danger">' + ICONS.bellOff + '<span>' + escapeHtml(card.paused) + '</span></div>';
+    } else if (card.quote) {
+      detailHtml = '<blockquote class="editorial-quote"><p class="editorial-quote-text">“' + escapeHtml(card.quote.text) + '”</p><div class="editorial-quote-by">— ' + escapeHtml(card.quote.author) + ', ' + escapeHtml(card.quote.ago) + '</div></blockquote>';
+    }
+
+    const showOrdinal = list.wakesAgent && idx > 0 && !hasActiveFilters();
+    const labelsHtml = (card.labels || []).map(l => '<span class="label-pill lbl-' + l + '">' + escapeHtml(l) + '</span>').join('');
+    const metrics = [];
+    if (card.checklist) {
+      const done = card.checklist[0] === card.checklist[1] && card.checklist[1] > 0;
+      metrics.push('<span class="metric ' + (done ? 'is-complete' : '') + '" title="Checklist ' + card.checklist[0] + ' of ' + card.checklist[1] + '">' + ICONS.checklist + '<span>' + card.checklist[0] + '/' + card.checklist[1] + '</span></span>');
+    }
+    if (card.comments) metrics.push('<span class="metric" title="' + card.comments + ' comments">' + ICONS.comment + '<span>' + card.comments + '</span></span>');
+    if (card.attachments) metrics.push('<span class="metric" title="' + card.attachments + ' attachments">' + ICONS.attach + '<span>' + card.attachments + '</span></span>');
+
+    const footerHtml = (labelsHtml || metrics.length)
+      ? '<div class="card-footer">' + (labelsHtml ? '<div class="card-labels">' + labelsHtml + '</div>' : '') + (metrics.length ? '<div class="card-metrics">' + metrics.join('') + '</div>' : '') + '</div>'
+      : '';
+
+    const cardHref = card.key === 'TAR-54' ? 'card.html?state=blocked' : 'card.html';
+
+    return '<article class="' + classes.join(' ') + '" data-card-key="' + card.key + '" data-list-id="' + list.id + '" tabindex="0" draggable="true">' +
+      eyebrowHtml +
+      '<div class="card-header-row"><div class="card-meta-top">' +
+      (showOrdinal ? '<span class="card-ordinal">#' + (idx + 1) + '</span>' : '') +
+      '<span class="card-key">' + escapeHtml(card.key) + '</span>' +
+      (card.project ? '<span class="card-project">' + escapeHtml(card.project) + '</span>' : '') +
+      '</div><button type="button" class="card-move-btn" data-move-trigger="' + card.key + '" aria-label="Move ' + card.key + ' to another list" aria-haspopup="dialog" aria-expanded="' + (openMenuCardKey === card.key ? 'true' : 'false') + '">' +
+      ICONS.move + '<span class="move-label">Move to…</span></button></div>' +
+      '<h3 class="card-title"><a href="' + cardHref + '">' + escapeHtml(card.title) + '</a></h3>' +
+      detailHtml + footerHtml + '</article>';
+  }
+
+  function renderSkeletonCards(count) {
+    let out = '';
+    for (let i = 0; i < count; i++) {
+      out += '<div class="card" aria-hidden="true">' +
+        '<div style="display:flex;gap:8px;align-items:center;"><span class="skel" style="width:48px;"></span><span class="skel" style="width:88px;"></span></div>' +
+        '<span class="skel is-title" style="width:' + (i % 2 === 0 ? '92%' : '76%') + ';"></span>' +
+        '<span class="skel" style="width:' + (i % 2 === 0 ? '64%' : '52%') + ';"></span>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><span class="skel is-pill" style="width:54px;"></span><span class="skel" style="width:36px;"></span></div>' +
+        '</div>';
+    }
+    return out;
+  }
+
+  function renderMobileListBar() {
+    const bar = document.getElementById('mobileListBar');
+    const filtered = hasActiveFilters();
+    bar.innerHTML = LISTS.map(list => {
+      const shownCount = urlState === 'loading' ? '…' : (filtered ? list.cards.filter(cardMatchesFilters).length : list.count);
+      return '<button type="button" class="mobile-list-tab" role="tab" aria-selected="' + (list.id === activeMobileList ? 'true' : 'false') + '" data-mobile-tab="' + list.id + '">' +
+        '<span class="list-dot" style="background:var(' + list.colorVar + ');" aria-hidden="true"></span>' +
+        '<span>' + escapeHtml(list.name) + '</span>' +
+        '<span class="mobile-tab-count">' + shownCount + '</span></button>';
+    }).join('');
+    const activeTab = bar.querySelector('[aria-selected="true"]');
+    if (activeTab && window.innerWidth <= 767) {
+      activeTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+  }
+
+  function renderBoard() {
+    syncFilterUI();
+    const viewport = document.getElementById('boardViewport');
+    const pulse = document.getElementById('quietPulse');
+    const isDragDemo = urlState === 'drag';
+    const isLoading = urlState === 'loading';
+    const isEmptyBoard = urlState === 'empty';
+    const filtered = hasActiveFilters();
+    const tar52 = LISTS.find(l => l.id === 'todo').cards.find(c => c.key === 'TAR-52');
+
+    if (isLoading) {
+      pulse.innerHTML = '<span class="pulse-callout text-muted">Loading board…</span>';
+    } else if (isEmptyBoard) {
+      pulse.innerHTML = '<span class="pulse-callout text-muted">No cards yet · Add your first card to get started</span>';
+    }
+
+    viewport.innerHTML = LISTS.map((list, listIdx) => {
+      const visibleCards = list.cards.filter(cardMatchesFilters);
+      let subHtml = '';
+      if (list.wakesAgent) subHtml = '<span class="list-cue is-wake">' + ICONS.bolt + '<span>Wakes an agent</span></span>';
+      else if (list.finished) subHtml = '<span class="list-cue is-done">' + ICONS.checkCircle + '<span>Finished</span></span>';
+      else if (list.humanList) subHtml = '<span class="list-cue is-human">' + ICONS.person + '<span>Needs attention</span></span>';
+      else if (list.id === 'in-progress') subHtml = isEmptyBoard ? '<span>No agents running</span>' : '<span>Builder (2 sessions), Tester</span>';
+      else if (list.id === 'backlog') subHtml = '<span>Top card moves first</span>';
+      else subHtml = '<span>Quiet</span>';
+
+      let bodyHtml = '';
+      if (isLoading) {
+        const skelCounts = [3, 3, 2, 2, 2, 1, 2];
+        bodyHtml = renderSkeletonCards(skelCounts[listIdx] || 2);
+      } else if (list.cards.length === 0) {
+        const emptyTitle = isEmptyBoard ? 'No cards yet' : 'Nothing on hold right now.';
+        const emptySub = isEmptyBoard
+          ? (list.wakesAgent ? 'Move a card here when it is ready for an agent.' : 'Add a card below or drag one here.')
+          : 'Drag a card here to pause it.';
+        bodyHtml = '<div class="empty-slot"><strong>' + emptyTitle + '</strong><span class="empty-slot-sub">' + emptySub + '</span></div>';
+      } else if (visibleCards.length === 0) {
+        bodyHtml = '<div class="empty-slot">' + ICONS.filter + '<strong>No cards match these filters</strong><span class="empty-slot-sub">' + list.count + (list.count === 1 ? ' card' : ' cards') + ' hidden by active filters.</span><button type="button" class="btn btn-secondary btn-sm" data-inline-clear="true" style="margin-top:4px;">Clear filters</button></div>';
+      } else {
+        visibleCards.forEach((card, idx) => {
+          const isOrigin = isDragDemo && list.id === 'todo' && card.key === 'TAR-52';
+          bodyHtml += renderCard(card, list, idx, isOrigin ? 'is-drag-origin' : '');
+          if (isDragDemo && list.id === 'in-progress' && card.key === 'TAR-49' && tar52) {
+            bodyHtml += '<div class="drop-target-slot" aria-label="Drop target between TAR-49 and TAR-48"><div class="drop-target-label">' + ICONS.move + '<span>Place here in In progress (2nd)</span></div>' + renderCard(tar52, list, 1, 'drag-ghost-card') + '</div>';
+          }
+        });
+      }
+
+      if (!isLoading && list.moreCount && !filtered) {
+        bodyHtml += '<button type="button" class="show-more-btn">Show ' + list.moreCount + ' more</button>';
+      }
+
+      const countText = isLoading ? '—' : (filtered ? (visibleCards.length + ' / ' + list.count) : String(list.count));
+
+      return '<section class="list-col ' + (list.quietList ? 'is-quiet-list' : '') + ' ' + (list.id === activeMobileList ? 'is-mobile-active' : '') + '" data-list="' + list.id + '" style="--list-color: var(' + list.colorVar + ');" aria-label="' + escapeHtml(list.name) + ' list">' +
+        '<header class="list-header"><div class="list-header-top"><div class="list-title-wrap"><h2 class="list-name">' + escapeHtml(list.name) + '</h2><span class="list-count">' + countText + '</span></div>' +
+        '<button type="button" class="list-menu-btn" aria-label="List menu for ' + escapeHtml(list.name) + '">' + ICONS.dots + '</button></div>' +
+        '<div class="list-subtitle">' + subHtml + '</div></header>' +
+        '<div class="list-body" data-drop-list="' + list.id + '">' + bodyHtml + '</div>' +
+        '<footer class="list-footer"><button type="button" class="add-card-btn">' + ICONS.plus + '<span>Add card</span></button></footer></section>';
+    }).join('');
+
+    renderMobileListBar();
+    attachCardListeners();
+  }
+
+  function clearAllFilters() {
+    filters.project = ''; filters.label = ''; filters.agent = ''; filters.query = '';
+    renderBoard();
+  }
+
+  function findCardLocation(cardKey) {
+    for (const list of LISTS) {
+      const idx = list.cards.findIndex(c => c.key === cardKey);
+      if (idx !== -1) return { list, idx, card: list.cards[idx] };
+    }
+    return null;
+  }
+
+  function openMoveMenu(cardKey, triggerEl) {
+    const loc = findCardLocation(cardKey);
+    if (!loc) return;
+    openMenuCardKey = cardKey;
+    const menu = document.getElementById('moveMenu');
+    const backdrop = document.getElementById('moveMenuBackdrop');
+
+    const listButtons = LISTS.map(l => {
+      const isCurr = l.id === loc.list.id;
+      const meta = l.wakesAgent ? 'Wakes' : (l.finished ? 'Finished' : '');
+      return '<button type="button" class="move-menu-item ' + (isCurr ? 'is-current' : '') + '" data-move-target="' + l.id + '">' +
+        '<span class="move-menu-left"><span class="list-dot" style="background:var(' + l.colorVar + ');" aria-hidden="true"></span><span>' + escapeHtml(l.name) + '</span></span>' +
+        '<span class="move-menu-meta">' + (meta ? '<span>' + meta + '</span>' : '') + '<span>' + l.count + '</span></span></button>';
+    }).join('');
+
+    menu.innerHTML = '<div class="move-menu-header"><div><div class="move-menu-title" id="moveMenuHeading">Move to…</div><div class="move-menu-key">' + escapeHtml(loc.card.key) + ' · ' + escapeHtml(loc.list.name) + '</div></div>' +
+      '<button type="button" class="move-menu-close" id="closeMoveMenu" aria-label="Close move menu">' + ICONS.close + '</button></div>' +
+      '<div class="move-menu-section"><div class="move-menu-label">Order in ' + escapeHtml(loc.list.name) + '</div>' +
+      '<button type="button" class="move-menu-item" data-move-pos="up"><span>Move up</span><span class="move-menu-meta">#' + Math.max(1, loc.idx) + '</span></button>' +
+      '<button type="button" class="move-menu-item" data-move-pos="down"><span>Move down</span><span class="move-menu-meta">#' + Math.min(loc.list.cards.length, loc.idx + 2) + '</span></button></div>' +
+      '<div class="move-menu-section"><div class="move-menu-label">Move to another list</div>' + listButtons + '</div>';
+
+    backdrop.classList.add('is-open');
+    menu.classList.add('is-open');
+
+    if (window.innerWidth > 767 && triggerEl) {
+      const rect = triggerEl.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - 280, Math.max(12, rect.left - 200));
+      const top = Math.min(window.innerHeight - 380, Math.max(60, rect.bottom + 6));
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+    }
+
+    menu.querySelector('#closeMoveMenu').addEventListener('click', closeMoveMenu);
+    menu.querySelectorAll('[data-move-target]').forEach(btn => {
+      btn.addEventListener('click', () => { moveCardToList(cardKey, btn.dataset.moveTarget); closeMoveMenu(); });
+    });
+    menu.querySelectorAll('[data-move-pos]').forEach(btn => {
+      btn.addEventListener('click', () => { reorderCard(cardKey, btn.dataset.movePos); closeMoveMenu(); });
+    });
+  }
+
+  function closeMoveMenu() {
+    openMenuCardKey = null;
+    document.getElementById('moveMenu').classList.remove('is-open');
+    document.getElementById('moveMenuBackdrop').classList.remove('is-open');
+  }
+
+  function moveCardToList(cardKey, targetListId) {
+    const loc = findCardLocation(cardKey);
+    const target = LISTS.find(l => l.id === targetListId);
+    if (!loc || !target || loc.list.id === target.id) return;
+    loc.list.cards.splice(loc.idx, 1);
+    loc.list.count = Math.max(0, loc.list.count - 1);
+    target.cards.unshift(loc.card);
+    target.count += 1;
+    renderBoard();
+  }
+
+  function reorderCard(cardKey, dir) {
+    const loc = findCardLocation(cardKey);
+    if (!loc) return;
+    const newIdx = dir === 'up' ? Math.max(0, loc.idx - 1) : Math.min(loc.list.cards.length - 1, loc.idx + 1);
+    if (newIdx === loc.idx) return;
+    const [item] = loc.list.cards.splice(loc.idx, 1);
+    loc.list.cards.splice(newIdx, 0, item);
+    renderBoard();
+  }
+
+  function attachCardListeners() {
+    document.querySelectorAll('[data-move-trigger]').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); openMoveMenu(btn.dataset.moveTrigger, btn); });
+    });
+    document.querySelectorAll('[data-mobile-tab]').forEach(tab => {
+      tab.addEventListener('click', () => { activeMobileList = tab.dataset.mobileTab; renderBoard(); });
+    });
+    document.querySelectorAll('[data-inline-clear]').forEach(btn => {
+      btn.addEventListener('click', clearAllFilters);
+    });
+    document.querySelectorAll('.card[draggable="true"]').forEach(cardEl => {
+      cardEl.addEventListener('dragstart', () => { draggingKey = cardEl.dataset.cardKey; cardEl.classList.add('is-drag-origin'); });
+      cardEl.addEventListener('dragend', () => { draggingKey = null; cardEl.classList.remove('is-drag-origin'); });
+    });
+    document.querySelectorAll('[data-drop-list]').forEach(zone => {
+      zone.addEventListener('dragover', (e) => e.preventDefault());
+      zone.addEventListener('drop', (e) => { e.preventDefault(); if (draggingKey) moveCardToList(draggingKey, zone.dataset.dropList); });
+    });
+  }
+
+  document.getElementById('filterProject').addEventListener('change', (e) => { filters.project = e.target.value; renderBoard(); });
+  document.getElementById('filterLabel').addEventListener('change', (e) => { filters.label = e.target.value; renderBoard(); });
+  document.getElementById('filterAgent').addEventListener('change', (e) => { filters.agent = e.target.value; renderBoard(); });
+  document.getElementById('searchCards').addEventListener('input', (e) => { filters.query = e.target.value.trim(); renderBoard(); });
+  document.getElementById('clearFiltersBtn').addEventListener('click', clearAllFilters);
+  document.getElementById('mobileFilterBtn').addEventListener('click', (e) => {
+    const open = document.getElementById('toolbar').classList.toggle('is-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
+  document.getElementById('moveMenuBackdrop').addEventListener('click', closeMoveMenu);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoveMenu(); });
+
+  renderBoard();
+
+  if (urlState === 'menu') {
+    const trigger = document.querySelector('[data-move-trigger="TAR-49"]');
+    openMoveMenu('TAR-49', trigger);
+  } else if (urlState === 'account') {
+    if (window.innerWidth <= 767) {
+      const drawer = document.getElementById('mobileDrawer');
+      if (drawer) drawer.classList.add('is-open');
+    } else {
+      const accMenu = document.getElementById('accountMenu');
+      const accBtn = document.getElementById('accountBtn');
+      if (accMenu && accBtn) {
+        accMenu.classList.add('is-open');
+        accBtn.setAttribute('aria-expanded', 'true');
+      }
+    }
+  } else if (urlState === 'error') {
+    const stack = document.getElementById('boardToastStack');
+    stack.innerHTML = '<div class="toast is-problem" role="alert"><span class="alert-icon">' + ICONS.alert + '</span><div class="alert-body"><p class="alert-title">Could not move TAR-49 to Review</p><p class="alert-text">Builder updated this card 8 seconds ago. Your move was cancelled so nothing is overwritten.</p><div class="alert-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="location.reload()">Reload board</button><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest(\'.toast\').remove()">Dismiss</button></div></div></div>';
+  }
+})();
+</script>
+</body>
+</html>
