@@ -15,9 +15,11 @@ As a user who can use `sudo`:
 ```bash
 sudo add-apt-repository -y ppa:ondrej/php
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-sudo apt-get install -y nginx mysql-server git unzip nodejs composer \
+sudo apt-get install -y nginx mysql-server git unzip nodejs \
   php8.4-cli php8.4-fpm php8.4-mysql php8.4-curl php8.4-intl php8.4-mbstring php8.4-xml php8.4-zip
 sudo update-alternatives --set php /usr/bin/php8.4
+sudo curl -fsSL https://getcomposer.org/download/latest-stable/composer.phar -o /usr/local/bin/composer
+sudo chmod 755 /usr/local/bin/composer
 ```
 
 `php -v` must say 8.4, and `node -v` 22.12 or newer.
@@ -145,12 +147,9 @@ server {
         include fastcgi_params;
     }
 
-    location ~ /\. {
+    # Chat apps find out how to sign in at /.well-known/.
+    location ~ /\.(?!well-known/) {
         deny all;
-    }
-
-    location ~ ^/\.well-known/ {
-        try_files $uri /index.php?$query_string;
     }
 }
 ```

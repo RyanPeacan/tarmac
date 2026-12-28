@@ -49,11 +49,11 @@ class DoctorCommand extends Command
         $this->check('Scheduler', $this->scheduler(...));
         $this->check('Email', $this->email(...), config()->boolean('tarmac.sends_email')
             ? null
-            : 'Off. Admins copy invite links by hand, and people can\'t reset their own password. Set MAIL_MAILER in .env to change that.');
+            : 'Admins copy invite links by hand, and people can\'t reset their own password. Set MAIL_MAILER in .env to change that.');
         $this->check('Storage', fn (): ?string => $this->storage($files));
         $this->check('Backups', fn (): ?string => $this->backups($backups), $backups->areOn()
             ? null
-            : 'Off. Set TARMAC_BACKUP_DISK in .env, unless something else backs up this server.');
+            : 'Set TARMAC_BACKUP_DISK in .env, unless something else backs up this server.');
 
         if ($this->foundProblem) {
             $this->components->error('Fix the problems above, and run "php artisan optimize && php artisan queue:restart" after changing .env.');
