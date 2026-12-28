@@ -48,6 +48,10 @@ class Activity extends Model
     {
         $value = fn (string $name): string => (string) ($this->properties[$name] ?? '');
 
+        if ($this->subject_type === 'admin_token') {
+            return $this->adminTokenDetail();
+        }
+
         $detail = match ($this->event) {
             ActivityEvent::AppConnected => "{$value('app')} · {$value('access')}",
             ActivityEvent::AppDisconnected => $value('app'),
@@ -102,5 +106,18 @@ class Activity extends Model
         };
 
         return $detail === '' ? null : $detail;
+    }
+
+    private function adminTokenDetail(): string
+    {
+        $value = fn (string $name): string => (string) ($this->properties[$name] ?? '');
+
+        return $this->event === ActivityEvent::AdminToolCalled
+            ? "{$value('tool')} · from {$value('ip')}"
+            : implode(' · ', array_filter([
+                'Admin token',
+                in_array($value('previous_name'), ['', $this->subject_name], true) ? null : "Was {$value('previous_name')}",
+                $value('allowed_ips') ?: 'Any IP address',
+            ]));
     }
 }

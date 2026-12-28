@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AdminToken;
 use App\Models\McpClient;
 use App\Models\User;
 
@@ -49,6 +50,10 @@ return [
             'driver' => 'sanctum',
             'provider' => 'mcp_clients',
         ],
+        'mcp-admin' => [
+            'driver' => 'sanctum',
+            'provider' => 'admin_tokens',
+        ],
         // Used by the guard below, never on a route.
         'passport' => [
             'driver' => 'passport',
@@ -84,6 +89,10 @@ return [
         'mcp_clients' => [
             'driver' => 'eloquent',
             'model' => McpClient::class,
+        ],
+        'admin_tokens' => [
+            'driver' => 'eloquent',
+            'model' => AdminToken::class,
         ],
 
         // 'users' => [

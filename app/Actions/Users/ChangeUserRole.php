@@ -37,6 +37,7 @@ class ChangeUserRole
             }
 
             $previous = $user->role;
+            $user->revokeAdminTokens();
             $user->revokeSessions()->forceFill(['role' => $role])->save();
 
             $this->recordActivity->handle(ActivityEvent::UserRoleChanged, $user, $actor, [

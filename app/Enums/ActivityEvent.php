@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 
 enum ActivityEvent: string implements HasLabel
 {
+    case AdminToolCalled = 'token.admin_tool_called';
     case AgentCreated = 'agent.created';
     case AgentEdited = 'agent.edited';
     case AppConnected = 'user.app_connected';
@@ -83,6 +84,7 @@ enum ActivityEvent: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
+            self::AdminToolCalled => 'Used an admin tool',
             self::AgentCreated => 'Created agent',
             self::AgentEdited => 'Edited agent',
             self::AppConnected => 'Connected an app',

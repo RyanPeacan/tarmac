@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string $key
  * @property string $arguments
  * @property string|null $claim_id
- * @property-read Card|Comment|CardLink|Project|null $result
+ * @property-read Card|Comment|CardLink|Project|BoardList|Webhook|null $result
  */
 #[Fillable(['key', 'arguments', 'claim_id'])]
 class HandledRequest extends Model

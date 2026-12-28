@@ -33,6 +33,11 @@ class CreateWebhook
     public function handle(User $actor, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, bool $includesText = false): Webhook
     {
         Gate::forUser($actor)->authorize('create', Webhook::class);
+
+        if ($includesText) {
+            Gate::forUser($actor)->authorize('includeText', Webhook::class);
+        }
+
         $this->webhookAddress->check($address);
 
         return $this->board->run(function () use ($actor, $name, $address, $listIds, $agentIds, $projectIds, $includesText): Webhook {

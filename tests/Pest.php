@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Actions\AdminTokens\CreateAdminToken;
 use App\Actions\Tokens\CreateToken;
 use App\Actions\Users\SetProjectLimits;
+use App\Enums\AdminTokenLifetime;
 use App\Enums\TokenLifetime;
+use App\Models\AdminToken;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\ConnectedApp;
@@ -190,6 +193,42 @@ function toolAnswer(string $secret, string $tool, array $arguments = []): array
 function toolError(string $secret, string $tool, array $arguments = []): string
 {
     return callTool($secret, $tool, $arguments)->assertOk()->assertJsonPath('result.isError', true)->json('result.content.0.text');
+}
+
+/**
+ * @param  list<string>  $allowedIps
+ * @return array{AdminToken, string} The token and its secret.
+ */
+function makeAdminToken(?User $admin = null, array $allowedIps = []): array
+{
+    $secret = app(CreateAdminToken::class)->handle($admin ?? User::factory()->admin()->create(), 'Ops', $allowedIps, AdminTokenLifetime::Month);
+
+    return [AdminToken::query()->latest('id')->firstOrFail(), $secret];
+}
+
+/**
+ * @param  array<string, mixed>  $arguments
+ */
+function callAdminTool(string $secret, string $tool, array $arguments = []): TestResponse
+{
+    return callMcp($secret, 'tools/call', ['name' => $tool, 'arguments' => (object) $arguments], path: '/mcp/admin');
+}
+
+/**
+ * @param  array<string, mixed>  $arguments
+ * @return array<string, mixed>
+ */
+function adminAnswer(string $secret, string $tool, array $arguments = []): array
+{
+    return callAdminTool($secret, $tool, $arguments)->assertOk()->assertJsonPath('result.isError', false)->json('result.structuredContent');
+}
+
+/**
+ * @param  array<string, mixed>  $arguments
+ */
+function adminError(string $secret, string $tool, array $arguments = []): string
+{
+    return callAdminTool($secret, $tool, $arguments)->assertOk()->assertJsonPath('result.isError', true)->json('result.content.0.text');
 }
 
 /**

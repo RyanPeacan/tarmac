@@ -22,7 +22,8 @@ return [
     'expiration' => null,
 
     /*
-    | Lets people and secret scanners recognise a leaked token.
+    | Lets people and secret scanners recognise a leaked token. Admin tokens have
+    | their own prefix, in the AdminToken model.
     */
 
     'token_prefix' => 'tarmac_agent_',

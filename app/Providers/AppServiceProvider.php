@@ -10,6 +10,7 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\ThrottleFailedTokens;
 use App\Http\Responses\ApprovalPage;
 use App\Mcp\FindConnectedApp;
+use App\Models\AdminToken;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -39,6 +40,8 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
 use Laravel\Sanctum\Events\TokenAuthenticated;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -62,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         Auth::viaRequest('connected-app', app(FindConnectedApp::class));
 
         Relation::enforceMorphMap([
+            'admin_token' => AdminToken::class,
             'agent' => Agent::class,
             'app' => ConnectedApp::class,
             'card' => Card::class,
@@ -80,6 +84,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', fn (Request $request): Limit => Limit::perMinute(config()->integer('tarmac.mcp_calls_per_minute'))
             ->by($request->user() === null ? '' : $request->user()::class.$request->user()->getAuthIdentifier())
             ->response(fn (Request $request, array $headers) => ThrottleFailedTokens::tooMany('Too many calls.', (int) $headers['Retry-After'])));
+
+        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid
+            && (! $token->tokenable instanceof AdminToken || $token->tokenable->worksFrom(request()->ip())));
 
         Event::listen(function (TokenAuthenticated $event): void {
             // Sanctum saves the token right after this, with the time it was used.

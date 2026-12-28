@@ -24,6 +24,7 @@ class RecoverUser
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
 
             $user->disconnectApps();
+            $user->revokeAdminTokens();
             $user->revokeSessions()->forceFill([
                 'password' => $password,
                 'app_authentication_secret' => null,

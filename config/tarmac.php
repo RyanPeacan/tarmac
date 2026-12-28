@@ -17,10 +17,17 @@ return [
     'claim_minutes' => max(1, (int) env('TARMAC_CLAIM_MINUTES') ?: 120),
 
     /*
-    | How many calls to /mcp each token can make in a minute.
+    | How many calls each token can make in a minute, to /mcp or /mcp/admin.
     */
 
     'mcp_calls_per_minute' => max(1, (int) env('TARMAC_MCP_CALLS_PER_MINUTE') ?: 120),
+
+    /*
+    | Whether agents with an admin token can manage members, lists and webhooks at
+    | /mcp/admin. While it is off, that address doesn't exist.
+    */
+
+    'admin_mcp' => filter_var(env('TARMAC_ADMIN_MCP'), FILTER_VALIDATE_BOOL),
 
     /*
     | Whether webhooks can go to private and local network addresses. Anyone who can
