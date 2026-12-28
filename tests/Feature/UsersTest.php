@@ -210,12 +210,12 @@ it('escapes names in notifications', function () {
         ->assertNotified(e("{$user->name} can't sign in any more"));
 });
 
-it('never opens the invite link dialog from a link', function () {
+it('never opens the invite link dialog from a link', function (string $action) {
     actingAs(User::factory()->admin()->create());
 
-    $page = Livewire::withQueryParams(['action' => 'secret', 'actionArguments' => ['link' => 'https://evil.example.com/invite/x']])
+    $page = Livewire::withQueryParams(['action' => $action, 'actionArguments' => ['link' => 'https://evil.example.com/invite/x']])
         ->test(ListUsers::class)
         ->call('mountDefaultActions');
 
     expect($page->get('mountedActions'))->toBe([]);
-});
+})->with(['secret', 'inviteLink']);
