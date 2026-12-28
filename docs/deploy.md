@@ -28,7 +28,7 @@ To use SQLite, leave out `mysql-server` and `php8.4-mysql`, and install `php8.4-
 
 ## 2. Make a user and a database
 
-Tarmac runs as its own user, so other sites on the server can't read its files:
+Tarmac runs as its own user, so other sites on the server can't read its files. That only works when no other PHP site runs as `www-data`, because nginx does too. Give every other site a PHP pool with its own user, or keep this server for Tarmac.
 
 ```bash
 sudo adduser --system --group --home /srv/tarmac --shell /bin/bash tarmac
@@ -56,6 +56,7 @@ git clone <address of this repo> app
 cd app
 cp .env.example .env
 chmod 600 .env
+chmod 700 storage bootstrap/cache
 nano .env
 ```
 
@@ -122,6 +123,12 @@ pm.max_spare_servers = 3
 php_admin_value[memory_limit] = 256M
 php_admin_value[upload_max_filesize] = 30M
 php_admin_value[post_max_size] = 30M
+```
+
+If no other site uses PHP's own pool, which runs as `www-data`, switch it off:
+
+```bash
+sudo mv /etc/php/8.4/fpm/pool.d/www.conf /etc/php/8.4/fpm/pool.d/www.conf.off
 ```
 
 Create `/etc/nginx/sites-available/tarmac`, with your own domain:
@@ -256,7 +263,7 @@ php artisan tarmac:backup
 - **Where to put them:** `local` doesn't help when the server is lost, so copy those files somewhere else. Whoever can change the server can also delete backups in the bucket, unless you turn on versioning or object lock there.
 - **How much space:** each backup is complete. Attachments of 5 GB, kept for 14 days, take up to 70 GB. The server needs free space for one more while it makes a backup.
 
-A backup is an ordinary ZIP file with AES-256 encryption, so programs such as 7-Zip open it too.
+A backup is an ordinary ZIP file with AES-256 encryption, so programs such as 7-Zip open it too. `tarmac:restore` also checks that nobody changed it. While Tarmac makes or restores a backup, the database is unencrypted in `storage/app/backup-temp` or `storage/app/restore-temp`. If that is interrupted, delete the folder.
 
 ## Restore a backup
 
@@ -289,11 +296,13 @@ A backup only goes into an empty database, so a mistake can't overwrite a board.
    bin/deploy.sh
    ```
 
-   Then start the workers again, or on a new server go on with step 4.
+   Then start the workers again with `sudo systemctl start tarmac-worker@1 tarmac-worker@2`, or on a new server go on with step 4 of the installation.
 
-4. Run `php artisan tarmac:doctor`, and sign in with your old password and authenticator app.
+4. Run `php artisan tarmac:doctor`, and sign in with the password and authenticator app you had when the backup was made.
 
-A restore brings back the board as it was, and also what you ended since then. Revoke those tokens, chat apps and people again. Webhooks that were waiting when the backup was made are sent again, with the same id.
+On RunCloud, stop and start the Supervisor job instead of the workers, and use `/RunCloud/Packages/php84rc/bin/php` in place of `php`.
+
+A restore brings back the board as it was, and also what you ended or replaced since then: tokens, chat apps, people, roles, passwords, two-factor logins and webhook secrets. End or replace those again, above all after a break-in. [When something leaks](security.md#when-something-leaks) says how. Webhooks that were waiting when the backup was made are sent again, with the same id.
 
 Try a restore once before you need it.
 
@@ -312,7 +321,7 @@ RunCloud sets up nginx, PHP and certificates, so its steps replace some of the a
    DEPLOY
    ```
 
-5. **First deploy:** it gets the code and then fails, because there is no `.env` yet. Over SSH, as the system user, do step 3 from `cp .env.example .env` on. Use `/RunCloud/Packages/php84rc/bin/php` in place of `php`, also for Composer: `/RunCloud/Packages/php84rc/bin/php $(command -v composer) install --no-dev`, and `PHP=/RunCloud/Packages/php84rc/bin/php bin/deploy.sh`.
+5. **First deploy:** it gets the code and then stops, because there is no `APP_KEY` yet. Over SSH, as the system user, do step 3 from `cp .env.example .env` on. Use `/RunCloud/Packages/php84rc/bin/php` in place of `php`, also for Composer: `/RunCloud/Packages/php84rc/bin/php $(command -v composer) install --no-dev`, and `PHP=/RunCloud/Packages/php84rc/bin/php bin/deploy.sh`.
 6. **Supervisor job:** 2 processes, as the system user, with autorestart: `/RunCloud/Packages/php84rc/bin/php /home/<user>/webapps/<app>/artisan queue:work --sleep=3 --tries=3 --timeout=60 --max-time=3600`.
 7. **Cron job:** every minute, as the system user: `/RunCloud/Packages/php84rc/bin/php /home/<user>/webapps/<app>/artisan schedule:run`.
 8. Go on with [step 6](#6-check-it).

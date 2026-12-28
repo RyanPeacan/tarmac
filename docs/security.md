@@ -102,7 +102,7 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 | Rule | Checked by |
 |---|---|
 | Production uses HTTPS without debug pages. Every page has a content security policy, and can't be framed or indexed | `ProductionSafeguardsTest` |
-| A backup is always encrypted, and never holds `.env`. Only an encrypted one, made with the same password, is restored, and only into an empty database | `BackupsTest`: "encrypts everything in a backup", "makes no backup without a long password or a disk", "restores nothing from a file it can't trust", "restores nothing into a database that is not empty" |
+| A backup is always encrypted, and never holds `.env`. Only one that Tarmac made with the same password, and that nobody changed, is restored, and only into an empty database | `BackupsTest`: "encrypts everything in a backup", "makes no backup without a long password or a disk", "keeps the database private while it makes a backup", "restores nothing from a file it can't trust", "restores nothing into a database that is not empty", "makes no backup of a SQLite database that it can't read" |
 | A server that is set up unsafely is noticed | `DoctorTest`: "finds a problem and says how to fix it" |
 | The repo holds no secrets or personal details | CI scans the whole history for secrets with gitleaks. No test can recognise a personal detail, so reviews check that |
 | Dependencies have no known holes | CI runs `composer audit` and `npm audit` |

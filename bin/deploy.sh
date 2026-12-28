@@ -8,12 +8,24 @@ cd "$(dirname "$0")/.."
 PHP=$(command -v "${PHP:-php}")
 PATH=$(dirname "$PHP"):$PATH
 
-trap 'echo "Deploy stopped at: $BASH_COMMAND" >&2; echo "The site stays in maintenance mode. Fix the problem and run bin/deploy.sh again." >&2' ERR
+stopped() {
+    echo "Deploy stopped at: $1" >&2
+    if [ -f storage/framework/down ]; then
+        echo "The site stays in maintenance mode. Fix the problem and run bin/deploy.sh again." >&2
+    fi
+}
+trap 'stopped "$BASH_COMMAND"' ERR
+
+if [ -z "${APP_KEY:-}" ] && ! grep -qs '^APP_KEY=.' .env; then
+    echo "There is no APP_KEY in .env yet. Follow step 3 of docs/deploy.md first." >&2
+    exit 1
+fi
 
 echo "Deploying $(git rev-parse --short HEAD)"
 
-# This can only fail before the first deploy, or after one that broke off.
-"$PHP" artisan down --retry=30 || true
+if ! "$PHP" artisan down --retry=30; then
+    echo "Maintenance mode didn't go on, so visitors can see errors until this is done." >&2
+fi
 
 "$PHP" "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction --no-progress
 npm ci --no-audit --no-fund
