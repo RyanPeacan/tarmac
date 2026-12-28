@@ -803,7 +803,8 @@
 }
 
 /* The names of computers and IDs from other apps can be long and have no spaces. */
-.project-links {
+.project-links,
+.project-links .fi-sc-text {
     overflow-wrap: anywhere;
 }
 
