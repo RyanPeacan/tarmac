@@ -25,7 +25,9 @@
                 <x-board-icon name="filter" />
                 Filters{{ $isFiltered ? ' ('.count($filters).')' : '' }}
             </button>
-            {{ $this->newCardAction }}
+            @if ($canAddCards)
+                {{ $this->newCardAction }}
+            @endif
         </div>
 
         <div class="board-toolbar" x-bind:class="{ 'is-open': filtersOpen }">
@@ -54,7 +56,9 @@
                         ({{ trans_choice('{1} :count card|[2,*] :count cards', $working->count()) }})
                     </p>
                 @endif
-                {{ $this->newCardAction }}
+                @if ($canAddCards)
+                    {{ $this->newCardAction }}
+                @endif
             </div>
         </div>
 
@@ -102,7 +106,7 @@
                     <section class="board-list" wire:key="list-{{ $list->id }}" data-list="{{ $list->id }}" data-name="{{ $list->name }}" data-color="{{ $list->color->value }}" aria-labelledby="list-name-{{ $list->id }}">
                         <header class="board-list-head">
                             <h2 id="list-name-{{ $list->id }}">{{ $list->name }}</h2>
-                            <span class="board-list-count">{{ $isFiltered ? "{$matching} / {$total}" : $total }}<span class="fi-sr-only"> cards</span></span>
+                            <span class="board-list-count">{{ $isFiltered ? "{$matching} / {$total}" : $total }}<span class="fi-sr-only"> {{ Str::plural('card', $total) }}</span></span>
                             @if ($canManageLists)
                                 <x-filament::dropdown placement="bottom-end" wire:key="list-menu-{{ $list->id }}" class="board-list-menu">
                                     <x-slot name="trigger">
@@ -144,6 +148,7 @@
                                         <x-board-icon name="filter" />
                                         <strong>No cards match these filters</strong>
                                         <span>{{ trans_choice('{1} :count card is hidden.|[2,*] :count cards are hidden.', $total) }}</span>
+                                        <button type="button" class="board-btn" wire:click="clearFilters">Clear filters</button>
                                     @else
                                         <strong>No cards here</strong>
                                         <span>{{ $canAddCards ? 'Add a card below or drag one here.' : 'Drag a card here.' }}</span>
@@ -151,7 +156,7 @@
                                 </div>
                             @elseif ($matching > $listCards->count())
                                 <button type="button" class="board-more" wire:key="more-{{ $list->id }}" wire:click="showMore({{ $list->id }})">
-                                    Show {{ min(50, $matching - $listCards->count()) }} more
+                                    Show {{ min($cardsAtATime, $matching - $listCards->count()) }} more
                                     <span class="fi-sr-only">cards in {{ $list->name }}</span>
                                 </button>
                             @endif

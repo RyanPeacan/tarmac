@@ -38,6 +38,8 @@ class Board extends Page
 {
     private const int CARDS_AT_A_TIME = 50;
 
+    private const string BOARD_CHANGED = 'The board has changed since you last saw it. You now see the latest version.';
+
     protected string $view = 'filament.pages.board';
 
     protected static ?string $title = 'Board';
@@ -100,13 +102,21 @@ class Board extends Page
      */
     public function moveCard(MoveCard $moveCard, int $cardId, int $listId, CardPlace $place = CardPlace::Bottom, ?int $anchorId = null): bool
     {
-        return $this->attempt('The card could not be moved', fn (): Card => $moveCard->handle(
-            BoardListResource::actor(),
-            $this->visibleCards()->findOrFail($cardId),
-            BoardList::query()->findOrFail($listId),
-            $place,
-            $anchorId === null ? null : $this->visibleCards()->findOrFail($anchorId),
-        ));
+        return $this->attempt('The card could not be moved', function () use ($moveCard, $cardId, $listId, $place, $anchorId): void {
+            $card = $moveCard->handle(
+                BoardListResource::actor(),
+                $this->visibleCards()->findOrFail($cardId),
+                BoardList::query()->findOrFail($listId),
+                $place,
+                $anchorId === null ? null : $this->visibleCards()->findOrFail($anchorId),
+            );
+
+            if ($anchorId !== null) {
+                $this->shown[$listId] = max($this->limit($listId), $this->rank($card));
+            }
+
+            $this->explainHiddenCard($card, 'moved');
+        });
     }
 
     public function addCard(CreateCard $createCard, int $listId, string $title, ?int $projectId = null): bool
@@ -127,7 +137,7 @@ class Board extends Page
                 project: $this->findProject($projectId),
             );
 
-            $this->explainHiddenCard($card);
+            $this->explainHiddenCard($card, 'added');
         });
     }
 
@@ -182,7 +192,9 @@ class Board extends Page
                         return $card;
                     });
 
-                    BoardListResource::notifyDone("{$card->key} added to {$list->name}");
+                    if (! $this->explainHiddenCard($card, 'added')) {
+                        BoardListResource::notifyDone("{$card->key} added to {$list->name}");
+                    }
                 });
 
                 if (! $isAdded) {
@@ -193,20 +205,26 @@ class Board extends Page
 
     public function editListAction(): Action
     {
-        return BoardListResource::editAction()->name('editList')->record($this->listFromArguments(...));
+        return $this->forList(BoardListResource::editAction()->name('editList'));
     }
 
     public function deleteListAction(): Action
     {
-        return BoardListResource::deleteAction()->name('deleteList')->record($this->listFromArguments(...));
+        return $this->forList(BoardListResource::deleteAction()->name('deleteList'));
     }
 
-    /**
-     * @param  array<string, mixed>  $arguments
-     */
-    private function listFromArguments(array $arguments): BoardList
+    private function forList(Action $action): Action
     {
-        return BoardList::query()->findOrFail((int) ($arguments['list'] ?? 0));
+        return $action
+            ->record(fn (array $arguments): ?BoardList => BoardList::query()->find((int) ($arguments['list'] ?? 0)))
+            ->visible(function (?BoardList $record): bool {
+                if ($record === null) {
+                    BoardListResource::notifyProblem('That list is gone', self::BOARD_CHANGED);
+                    $this->dispatch('sync-action-modals', id: $this->getId(), newActionNestingIndex: null);
+                }
+
+                return $record !== null;
+            });
     }
 
     /**
@@ -233,7 +251,8 @@ class Board extends Page
             'agents' => $agents,
             'filters' => $this->describeFilters($projects->pluck('name', 'id'), $labels, $agents),
             'access' => BoardListResource::actor()->projectAccess(),
-            'canAddCards' => $this->canAddCards(),
+            'canAddCards' => $lists->isNotEmpty() && $this->canAddCards(),
+            'cardsAtATime' => self::CARDS_AT_A_TIME,
             'canManageLists' => BoardListResource::canAccess(),
             'projectForNewCards' => $this->projectForNewCards(),
         ];
@@ -366,13 +385,34 @@ class Board extends Page
         return BoardListResource::actor()->projectAccess()->isLimited() ? $projects->first()?->id : null;
     }
 
-    private function explainHiddenCard(Card $card): void
+    private function explainHiddenCard(Card $card, string $change): bool
     {
         if ($this->matchingCards()->whereKey($card->id)->doesntExist()) {
-            BoardListResource::notifyDone("{$card->key} added, but the filters hide it");
-        } elseif ($this->matchingCards()->where('list_id', $card->list_id)->count() > $this->limit($card->list_id)) {
-            BoardListResource::notifyDone("{$card->key} added to the bottom of {$card->list->name}");
+            BoardListResource::notifyDone("{$card->key} {$change}, but the filters hide it");
+
+            return true;
         }
+
+        if ($this->rank($card) > $this->limit($card->list_id)) {
+            BoardListResource::notifyDone("{$card->key} {$change} to {$card->list->name}, below the cards shown");
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Where the card comes among the matching cards of its list, from 1.
+     */
+    private function rank(Card $card): int
+    {
+        return 1 + $this->matchingCards()
+            ->where('list_id', $card->list_id)
+            ->where(fn (Builder $above) => $above
+                ->where('cards.position', '<', $card->position)
+                ->orWhere(fn (Builder $same) => $same->where('cards.position', $card->position)->where('cards.id', '<', $card->id)))
+            ->count();
     }
 
     /**
@@ -387,7 +427,7 @@ class Board extends Page
 
             return true;
         } catch (InvalidPlaceException|ModelNotFoundException|AuthorizationException) {
-            BoardListResource::notifyProblem($problem, 'The board has changed since you last saw it. You now see the latest version.');
+            BoardListResource::notifyProblem($problem, self::BOARD_CHANGED);
 
             return false;
         }

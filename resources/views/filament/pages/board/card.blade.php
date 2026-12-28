@@ -28,7 +28,7 @@
         @if ($card->project)
             <span class="board-card-project" data-color="{{ $card->project->color->value }}">{{ $card->project->name }}</span>
         @endif
-        <button type="button" class="board-move-btn" wire:sort:ignore x-on:click="openMenu($el)" aria-haspopup="dialog" aria-label="Move {{ $card->key }}">
+        <button type="button" class="board-move-btn" wire:sort:ignore x-on:click="openMenu($el)" aria-haspopup="dialog" aria-label="Move to… {{ $card->key }}">
             <x-board-icon name="move" />
             <span class="board-phone-only">Move to…</span>
         </button>

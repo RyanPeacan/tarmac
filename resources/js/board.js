@@ -28,10 +28,16 @@ const board = () => {
             const timer = setInterval(refresh, REFRESH_EVERY);
             document.addEventListener('visibilitychange', refresh);
 
-            const stopIntercepting = this.$wire.$interceptMessage(({ message, onSuccess, onFinish }) => {
+            const stopIntercepting = this.$wire.$interceptMessage(({ message, onSuccess, onError, onFinish }) => {
                 if (message.getActions().every((action) => action.name === '$refresh')) {
                     refreshes.add(message);
                     onFinish(() => refreshes.delete(message));
+                    onError(({ response, preventDefault }) => {
+                        // The next refresh tries again, so a short outage doesn't cover the board.
+                        if (response.status >= 500) {
+                            preventDefault();
+                        }
+                    });
                 }
 
                 onSuccess(({ onMorph }) => onMorph(() => dropped));
@@ -119,22 +125,59 @@ const board = () => {
             });
         },
 
+        announce(text) {
+            this.announcement = '';
+            this.$nextTick(() => (this.announcement = text));
+        },
+
+        // The board keeps refreshing under the menu, so its card may have gone elsewhere.
+        takeMenuCard() {
+            const { id, listId } = this.menu;
+            const card = this.card(id);
+
+            this.menu = null;
+
+            if (Number(card?.closest('[data-list]').dataset.list) === listId) {
+                return card;
+            }
+
+            this.explainChange();
+            this.focusCard(id, listId);
+
+            return null;
+        },
+
+        explainChange() {
+            new window.FilamentNotification()
+                .title('The card was not moved')
+                .body('The board has changed since you opened the menu.')
+                .danger()
+                .send();
+        },
+
         async move(where) {
             const { id, key, listId, listName } = this.menu;
+            const card = this.takeMenuCard();
+
+            if (!card) {
+                return;
+            }
+
             const sibling = {
                 up: ['before', 'previousElementSibling'],
                 down: ['after', 'nextElementSibling'],
             }[where];
-            const anchor = sibling ? cardBeside(this.card(id), sibling[1]) : null;
-
-            this.menu = null;
+            const anchor = sibling ? cardBeside(card, sibling[1]) : null;
 
             if (sibling && !anchor) {
+                this.explainChange();
+                this.focusCard(id, listId);
+
                 return;
             }
 
             if (await this.moveCard(id, listId, sibling?.[0] ?? where, anchor)) {
-                this.announcement = `${key} moved ${sibling ? where : `to the ${where}`} in ${listName}`;
+                this.announce(`${key} moved ${sibling ? where : `to the ${where}`} in ${listName}`);
             }
 
             this.focusCard(id, listId);
@@ -142,14 +185,17 @@ const board = () => {
 
         async moveToList(listId, listName) {
             const { id, key, listId: from } = this.menu;
-            const card = this.card(id);
+            const card = this.takeMenuCard();
+
+            if (!card) {
+                return;
+            }
+
             const neighbour = cardBeside(card, 'nextElementSibling') ?? cardBeside(card, 'previousElementSibling');
             const neighbourId = neighbour?.dataset.card;
 
-            this.menu = null;
-
             if (await this.moveCard(id, listId)) {
-                this.announcement = `${key} moved to ${listName}`;
+                this.announce(`${key} moved to ${listName}`);
             }
 
             this.focusCard(neighbourId, from);

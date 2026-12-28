@@ -99,6 +99,26 @@ it('explains a move that no longer fits the board', function (Closure $change) {
     'its new neighbour was deleted' => [fn (Card $card, Card $anchor) => $anchor->delete()],
 ]);
 
+it('says where a moved card went when it is no longer on screen', function () {
+    [$first, $second] = Card::factory()->count(2)->for($this->todo, 'list')->create();
+    $first->forceFill(['claimed_by' => Agent::factory()->create()->id, 'claim_active_at' => now()])->save();
+    Card::factory()->count(50)->for($this->review, 'list')->create();
+    $lastShown = cardOrder($this->review)[49];
+
+    livewire(Board::class)
+        ->call('moveCard', $second->id, $this->review->id)
+        ->assertNotified("{$second->key} moved to Review, below the cards shown")
+        ->assertDontSee($second->title);
+    livewire(Board::class)
+        ->call('moveCard', $second->id, $this->review->id, 'after', $lastShown)
+        ->assertNotNotified()
+        ->assertSee($second->title);
+    livewire(Board::class)
+        ->set('agent', (string) $first->claimed_by)
+        ->call('moveCard', $first->id, $this->review->id)
+        ->assertNotified("{$first->key} moved, but the filters hide it");
+});
+
 it('shows a card an agent moved after a refresh', function () {
     $card = Card::factory()->for($this->todo, 'list')->create();
     $other = Card::factory()->for($this->review, 'list')->create();
@@ -188,6 +208,12 @@ it('says so when the filters hide a new card', function () {
         ->assertNotified(Card::sole()->key.' added, but the filters hide it');
 });
 
+it('says so when the filters hide a card from the dialog', function () {
+    livewire(Board::class)->set('search', 'tides')
+        ->callAction('newCard', ['title' => 'Rotate the keys', 'list' => $this->todo->id])
+        ->assertNotified(Card::sole()->key.' added, but the filters hide it');
+});
+
 it('adds a card with everything from the dialog', function () {
     $project = Project::factory()->create();
     Label::factory()->create(['name' => 'bug']);
@@ -270,3 +296,19 @@ it('lets admins change lists from the board', function () {
 
     expect($card->fresh()->list_id)->toBe($this->review->id)->and(BoardList::count())->toBe(1);
 });
+
+it('closes the settings of a list that someone else deleted', function (string $action) {
+    actingAs(User::factory()->admin()->create());
+    $board = livewire(Board::class)->mountAction($action, ['list' => $this->todo->id])->assertActionMounted($action);
+    $this->todo->delete();
+
+    $board->set('mountedActions.0.data.name', 'Typed')
+        ->assertOk()
+        ->assertActionNotMounted()
+        ->assertNotified('That list is gone')
+        ->call('$refresh')
+        ->assertOk()
+        ->call('mountAction', $action, ['list' => $this->todo->id])
+        ->assertOk()
+        ->assertActionNotMounted();
+})->with(['editList', 'deleteList']);
