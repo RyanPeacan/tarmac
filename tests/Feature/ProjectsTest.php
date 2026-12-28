@@ -15,6 +15,7 @@ use App\Enums\ActivityEvent;
 use App\Enums\Color;
 use App\Events\CardFinished;
 use App\Events\CardLanded;
+use App\Exceptions\InvalidRepoException;
 use App\Models\Activity;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -51,8 +52,24 @@ it('stores every way of writing a repo the same way', function (?string $given, 
     ['https://github.com/example/app?token=secret', 'github.com/example/app'],
     ['git@github.com:example/app.git', 'github.com/example/app'],
     ['ssh://git@github.com:22/example/app.git', 'github.com/example/app'],
+    ['ssh://git@git.example.com:2222/example/app.git', 'git.example.com/example/app'],
+    ['git@github.com:1234/app.git', 'github.com/1234/app'],
+    ['https://ada:s3/cr#e?t@github.com/example/app', 'github.com/example/app'],
+    ['git clone https://ada:secret@github.com/example/app.git', 'github.com/example/app'],
     [' ', null],
     [null, null],
+]);
+
+it('refuses a repo that is not an address, without repeating it', function (string $given) {
+    expect(fn () => app(CreateProject::class)->handle($this->user, 'New', Color::Red, $given))
+        ->toThrow(fn (InvalidRepoException $exception) => expect($exception->getMessage())->not->toContain('secret'));
+
+    expect(Project::count())->toBe(0);
+})->with([
+    'origin https://ada:secret@github.com/example/app.git (fetch)',
+    'https://https://github.com/example/secret',
+    'secret',
+    'https://secret@github.com',
 ]);
 
 it('hides the cards of an archived project and brings them back in place', function () {

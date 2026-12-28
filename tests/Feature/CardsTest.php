@@ -150,23 +150,38 @@ it('counts archiving or deleting an open card as finishing it', function (string
 it('announces nothing until the change is saved', function () {
     $list = BoardList::factory()->create();
     $landed = 0;
+    $finished = 0;
     Event::listen(function (CardLanded $event) use (&$landed): void {
         $landed++;
     });
-
-    DB::transaction(function () use ($list, &$landed): void {
-        app(CreateCard::class)->handle($this->user, $list, 'New');
-        expect($landed)->toBe(0);
+    Event::listen(function (CardFinished $event) use (&$finished): void {
+        $finished++;
     });
-    expect($landed)->toBe(1);
+
+    $change = function () use ($list): void {
+        app(ArchiveCard::class)->handle($this->user, app(CreateCard::class)->handle($this->user, $list, 'New'));
+    };
+
+    DB::transaction(function () use ($change, &$landed, &$finished): void {
+        $change();
+        expect([$landed, $finished])->toBe([0, 0]);
+    });
+    expect([$landed, $finished])->toBe([1, 1]);
 
     try {
-        DB::transaction(function () use ($list): void {
-            app(CreateCard::class)->handle($this->user, $list, 'Undone');
+        DB::transaction(function () use ($change): void {
+            $change();
             throw new RuntimeException;
         });
     } catch (RuntimeException) {
     }
 
-    expect($landed)->toBe(1)->and(Card::count())->toBe(1);
+    expect([$landed, $finished])->toBe([1, 1])->and(Card::count())->toBe(1);
 });
+
+it('keeps passwords out of queued events', function (string $event) {
+    $card = Card::factory()->create();
+    $arguments = $event === CardLanded::class ? [$card, $card->list, LandingReason::Created, $this->user] : [$card, $this->user];
+
+    expect(serialize(new $event(...$arguments)))->not->toContain($this->user->password);
+})->with([CardLanded::class, CardFinished::class]);

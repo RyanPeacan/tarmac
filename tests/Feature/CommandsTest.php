@@ -8,6 +8,8 @@ use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -34,12 +36,16 @@ it('creates the first admin', function () {
         ]);
 });
 
-it('refuses to install twice', function () {
+it('refuses to install twice, but adds the starting lists when there are none', function () {
     User::factory()->admin()->deactivated()->create();
 
     artisan('tarmac:install')->assertFailed();
 
-    expect(User::count())->toBe(1);
+    expect(User::count())->toBe(1)->and(BoardList::count())->toBe(5);
+
+    artisan('tarmac:install')->assertFailed();
+
+    expect(BoardList::count())->toBe(5);
 });
 
 it('lets a locked-out person back in', function () {
@@ -91,4 +97,12 @@ it('adds demo data on a local site only', function () {
 
     expect(BoardList::count())->toBe(5)->and(Card::count())->toBe(8);
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
+});
+
+it('cleans up the trash every day', function () {
+    artisan('schedule:list')->assertSuccessful();
+
+    $event = collect(app(Schedule::class)->events())->sole(fn (ScheduledEvent $event): bool => str_contains((string) $event->command, 'tarmac:purge-trash'));
+
+    expect($event->expression)->toBe('0 0 * * *');
 });

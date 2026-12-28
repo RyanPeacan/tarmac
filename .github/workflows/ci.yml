@@ -65,6 +65,11 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: composer test
+      # Two processes can't share the in-memory database, so these need a file.
+      - if: matrix.database == 'sqlite'
+        run: touch "$DB_DATABASE" && vendor/bin/pest tests/Concurrency
+        env:
+          DB_DATABASE: ${{ github.workspace }}/database/concurrency.sqlite
 
   assets:
     name: Asset build

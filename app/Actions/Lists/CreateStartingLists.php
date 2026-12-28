@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Actions\Lists;
 
+use App\Actions\Board\BoardTransaction;
 use App\Enums\Color;
 use App\Models\BoardList;
 
 class CreateStartingLists
 {
+    public function __construct(private BoardTransaction $board) {}
+
     public function handle(): void
+    {
+        $this->board->run($this->createLists(...));
+    }
+
+    private function createLists(): void
     {
         if (BoardList::query()->exists()) {
             return;

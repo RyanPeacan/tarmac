@@ -22,6 +22,8 @@ class InstallCommand extends Command
 {
     public function handle(CreateFirstAdmin $createFirstAdmin, CreateStartingLists $createStartingLists): int
     {
+        $createStartingLists->handle();
+
         if (User::query()->where('role', Role::Admin)->exists()) {
             $this->components->error('Tarmac already has an admin. Invite other people from the Users screen.');
 
@@ -33,8 +35,6 @@ class InstallCommand extends Command
             email: text('Your email address', required: true, validate: ['email' => ['email', 'max:255', 'unique:users']]),
             password: password('Choose a password', required: true, validate: ['password' => [Password::default()]]),
         );
-
-        $createStartingLists->handle();
 
         $this->components->info('Sign in at '.route('filament.app.auth.login').' to set up two-factor login.');
 
