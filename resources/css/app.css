@@ -1275,6 +1275,50 @@
         padding-inline: 10px;
     }
 
+    /* Search is an icon that opens over the top bar. */
+    .fi-topbar .fi-global-search-field {
+        width: 44px;
+        height: 44px;
+
+        & .fi-input-wrp {
+            position: relative;
+            align-items: center;
+            height: 100%;
+        }
+
+        /* The input covers the icon, so a tap on the icon starts typing. */
+        & .fi-input {
+            position: absolute;
+            inset: -1px;
+            width: auto;
+            padding-inline: 40px 0;
+            /* iPhones zoom in on a field with smaller text. */
+            font-size: 16px;
+        }
+    }
+
+    .fi-topbar .fi-global-search:not(:focus-within) .fi-global-search-field {
+        & .fi-input-wrp {
+            background: none;
+            border-color: transparent;
+        }
+
+        & .fi-input {
+            opacity: 0;
+        }
+    }
+
+    .fi-topbar .fi-global-search:focus-within .fi-input-wrp {
+        position: absolute;
+        inset: 4px 10px auto;
+        z-index: 1;
+        height: 46px;
+
+        & .fi-input {
+            padding-inline-end: 12px;
+        }
+    }
+
     .fi-header .fi-btn,
     .fi-ta-search-field,
     .fi-ta-header-toolbar > *,
