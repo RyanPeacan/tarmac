@@ -135,6 +135,13 @@ it('limits a member to some projects and lifts the limits', function () {
     expect($member->fresh()->projectAccess()->isLimited())->toBeFalse();
 });
 
+it('says when a member sees no projects', function () {
+    actingAs(User::factory()->admin()->create());
+    app(SetProjectLimits::class)->handle(auth()->user(), User::factory()->create(), []);
+
+    livewire(ListUsers::class)->assertSee('No projects');
+});
+
 it('offers no project limits for admins, who see everything', function () {
     actingAs($admin = User::factory()->admin()->create());
 

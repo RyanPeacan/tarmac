@@ -60,11 +60,11 @@ class UserResource extends Resource
                     ->label('User')
                     ->weight(FontWeight::SemiBold)
                     ->description(fn (User $record): string => $record->email.(self::isLimited($record)
-                        ? ' · Only '.Str::plural('project', (int) $record->getAttribute('limited_projects_count'), prependCount: true)
+                        ? ' · '.self::limitSummary((int) $record->getAttribute('limited_projects_count'))
                         : ''))
                     ->extraAttributes(fn (User $record): array => [
                         'class' => 'has-initial',
-                        'data-initial' => Str::upper(Str::substr($record->name, 0, 1)),
+                        'data-initial' => e(Str::upper(Str::substr($record->name, 0, 1))),
                     ])
                     ->searchable(['name', 'email'])
                     ->sortable(),
@@ -212,6 +212,11 @@ class UserResource extends Resource
                 );
                 self::notifyDone('Project limits saved');
             });
+    }
+
+    private static function limitSummary(int $projects): string
+    {
+        return $projects === 0 ? 'No projects' : 'Only '.Str::plural('project', $projects, prependCount: true);
     }
 
     private static function isLimited(User $user): bool

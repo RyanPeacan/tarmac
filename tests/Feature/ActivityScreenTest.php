@@ -81,6 +81,9 @@ it('filters by who, kind and date', function () {
 
     livewire(ListActivities::class)->assertCanSeeTableRecords([$byAdmin])->assertCanNotSeeTableRecords([$old]);
     $page('since', null, [$old, $byAdmin], []);
+    $byAgent->forceFill(['created_at' => now()->subHours(23)])->save();
+    $byServer->forceFill(['created_at' => now()->subHours(25)])->save();
+    $page('since', '1', [$byAdmin, $byAgent], [$byServer, $old]);
     $page('since', '30', [$old, $byAdmin], []);
     $page('who', "user:{$admin->id}", [$byAdmin, $old], [$byAgent, $byServer]);
     $page('who', "agent:{$agent->id}", [$byAgent], [$byAdmin, $byServer]);

@@ -376,13 +376,50 @@
     text-decoration: underline;
     text-underline-offset: 2px;
 
+    & > .fi-link-label {
+        align-self: center;
+    }
+
     &.fi-ac-link-action {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .fi-ta-actions & {
         color: var(--text-secondary);
         text-decoration: none;
 
         &:hover {
             text-decoration: underline;
         }
+    }
+}
+
+/* The link back sits under the button. */
+.fi-simple-main .fi-ac:has(> .fi-link) {
+    grid-template-columns: 1fr;
+    justify-items: center;
+
+    & > .fi-btn {
+        width: 100%;
+    }
+}
+
+/* The one thing to do on the page that asks for two-factor login. */
+.fi-simple-main .fi-section .fi-ac-link-action {
+    min-height: 36px;
+    padding: 0 15px;
+    background: var(--ink-action);
+    border-radius: 5px;
+    color: var(--text-on-ink);
+    text-decoration: none;
+
+    &:hover {
+        background: var(--ink-action-hover);
+    }
+
+    & > .fi-icon {
+        color: inherit;
     }
 }
 
@@ -690,8 +727,13 @@
     width: 280px;
 }
 
+/* It holds a second way to reset the filters, which would be a hidden tab stop. */
+.fi-ta-filters .fi-ta-filters-header {
+    display: none;
+}
+
 /* The placeholder says what a filter is for, so its label is for screen readers. */
-.fi-ta-filters :is(.fi-ta-filters-header, .fi-fo-field-label-col) {
+.fi-ta-filters .fi-fo-field-label-col {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -732,6 +774,19 @@
 .fi-ta-text,
 .fi-ta-cell .fi-ta-actions {
     padding: 13px 16px;
+}
+
+.fi-ta-table > tbody,
+.fi-ta-text.fi-wrapped,
+.fi-ta-text .fi-ta-text-item,
+[data-color] :is(.fi-badge, .fi-badge-label) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Long names break, but not into columns of single letters. */
+.fi-ta-table > tbody .fi-ta-text {
+    min-width: 7.5rem;
 }
 
 .fi-ta-text-item {
@@ -891,6 +946,24 @@
             margin-inline-end: auto;
         }
     }
+
+    /* A question to confirm. Filament centers it and puts Cancel first. */
+    &.fi-align-center {
+        & > .fi-modal-header {
+            align-items: start;
+            text-align: start;
+        }
+
+        & .fi-modal-icon-ctn {
+            display: none;
+        }
+
+        & .fi-modal-footer-actions {
+            display: flex;
+            flex-direction: row;
+            justify-content: end;
+        }
+    }
 }
 
 .fi-no-notification {
@@ -898,6 +971,22 @@
     border: 1px solid var(--border-popover);
     border-radius: 8px;
     box-shadow: var(--shadow-popover);
+
+    & .fi-no-notification-icon {
+        color: var(--text-secondary);
+    }
+
+    &.fi-status-success .fi-no-notification-icon {
+        color: var(--sig-done);
+    }
+
+    &.fi-status-danger .fi-no-notification-icon {
+        color: var(--sig-danger);
+    }
+
+    &.fi-status-warning .fi-no-notification-icon {
+        color: var(--sig-human);
+    }
 
     &.fi-status-success {
         background: var(--sig-done-bg);
@@ -1036,6 +1125,7 @@
     .fi-btn,
     .fi-btn.fi-size-sm,
     .fi-link,
+    .fi-simple-main .fi-section .fi-ac-link-action,
     .fi-icon-btn,
     .fi-user-menu-trigger,
     .fi-dropdown-list-item,
@@ -1074,10 +1164,6 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-
-        & > .fi-link-label {
-            align-self: center;
-        }
 
         /* A link inside a sentence stays part of it. */
         .fi-modal-description & {
@@ -1123,6 +1209,10 @@
                 & > * {
                     width: 100%;
                 }
+            }
+
+            &.fi-align-center .fi-modal-footer-actions {
+                flex-direction: column-reverse;
             }
         }
     }

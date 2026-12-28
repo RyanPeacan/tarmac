@@ -24,6 +24,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class LabelResource extends Resource
 {
@@ -92,11 +93,10 @@ class LabelResource extends Resource
             TextInput::make('name')
                 ->required()
                 ->maxLength(255)
-                ->rule(fn (?Label $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                    $existing = is_string($value) ? Label::named($value) : null;
-
-                    if ($existing !== null && ! $existing->is($record)) {
-                        $fail((new LabelExistsException)->getMessage());
+                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    // Some invisible characters pass "required", but labels drop them.
+                    if (is_string($value) && Label::normalize($value) === '') {
+                        $fail('Give the label a name.');
                     }
                 }),
             ColorPicker::make(),
@@ -116,7 +116,7 @@ class LabelResource extends Resource
             ->fillForm(fn (Label $record): array => $record->only(['name', 'color']))
             ->schema(self::fields())
             ->action(function (Label $record, array $data, UpdateLabel $updateLabel): void {
-                $updateLabel->handle(self::actor(), $record, $data['name'], $data['color']);
+                self::explainTakenName(fn () => $updateLabel->handle(self::actor(), $record, $data['name'], $data['color']));
                 self::notifyDone('Label saved');
             });
     }
@@ -135,6 +135,18 @@ class LabelResource extends Resource
                 $deleteLabel->handle(self::actor(), $record);
                 self::notifyDone('Label deleted');
             });
+    }
+
+    /**
+     * @param  Closure(): mixed  $save
+     */
+    public static function explainTakenName(Closure $save): void
+    {
+        try {
+            $save();
+        } catch (LabelExistsException $exception) {
+            throw ValidationException::withMessages(['mountedActions.0.data.name' => $exception->getMessage()]);
+        }
     }
 
     private static function cardCount(Label $label): string

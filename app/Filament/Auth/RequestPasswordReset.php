@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Auth;
 
+use Filament\Actions\Action;
 use Filament\Auth\Pages\PasswordReset\RequestPasswordReset as BaseRequestPasswordReset;
 use Filament\Notifications\Notification;
 use Filament\Support\Components\Attributes\Exposed;
+use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use SensitiveParameter;
@@ -28,6 +30,35 @@ class RequestPasswordReset extends BaseRequestPasswordReset
         }
 
         parent::request();
+    }
+
+    #[Unexposed]
+    public function getHeading(): string
+    {
+        return 'Reset your password';
+    }
+
+    #[Unexposed]
+    public function getSubheading(): string
+    {
+        return "Enter your email address and we'll send you a link to choose a new password.";
+    }
+
+    #[Unexposed]
+    public function loginAction(): Action
+    {
+        return parent::loginAction()->label('Back to sign in')->icon(null);
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getRequestFormAction()->label('Send reset link'),
+            $this->loginAction(),
+        ];
     }
 
     protected function getFailureNotification(string $status): ?Notification

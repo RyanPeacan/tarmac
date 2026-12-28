@@ -8,7 +8,10 @@ use App\Models\User;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Forms\Components\Checkbox;
+use Filament\Schemas\Components\Component;
 use Filament\Support\Components\Attributes\Exposed;
+use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Support\Htmlable;
@@ -22,6 +25,7 @@ class Login extends BaseLogin
 
     private const int WRONG_PASSWORDS_DECAY_SECONDS = 15 * 60;
 
+    #[Unexposed]
     public function getHeading(): string|Htmlable|null
     {
         return filled($this->userUndertakingMultiFactorAuthentication)
@@ -29,6 +33,7 @@ class Login extends BaseLogin
             : 'Sign in to Tarmac';
     }
 
+    #[Unexposed]
     public function getSubheading(): string|Htmlable|null
     {
         return filled($this->userUndertakingMultiFactorAuthentication)
@@ -61,6 +66,11 @@ class Login extends BaseLogin
         }
 
         return $response;
+    }
+
+    protected function getRememberFormComponent(): Component
+    {
+        return Checkbox::make('remember')->label('Keep me signed in on this device');
     }
 
     /**

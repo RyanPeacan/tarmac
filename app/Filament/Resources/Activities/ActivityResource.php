@@ -44,7 +44,7 @@ class ActivityResource extends Resource
                 TextColumn::make('created_at')
                     ->label('When')
                     ->since()
-                    ->description(fn (Activity $record): string => $record->created_at->format('M j, H:i')),
+                    ->description(fn (Activity $record): string => $record->created_at->format('M j, H:i').' UTC'),
                 TextColumn::make('actor_name')
                     ->label('Who')
                     ->state(fn (Activity $record): string => $record->actor_name ?? 'Server')
@@ -76,11 +76,11 @@ class ActivityResource extends Resource
                     )),
                 SelectFilter::make('since')
                     ->placeholder('All time')
-                    ->options(['1' => 'Today', '7' => 'Last 7 days', '30' => 'Last 30 days'])
+                    ->options(['1' => 'Last 24 hours', '7' => 'Last 7 days', '30' => 'Last 30 days'])
                     ->default('7')
                     ->query(fn (Builder $query, array $data) => $query->when(
                         (int) $data['value'],
-                        fn (Builder $query, int $days) => $query->where('created_at', '>=', today()->subDays($days - 1)),
+                        fn (Builder $query, int $days) => $query->where('created_at', '>=', now()->subDays($days)),
                     )),
             ], layout: FiltersLayout::AboveContent)
             ->filtersFormColumns(3)

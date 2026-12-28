@@ -47,6 +47,16 @@ it('explains a name that is taken', function () {
     expect(Label::count())->toBe(2)->and($label->fresh()->name)->toBe('bug');
 });
 
+it('refuses a name of invisible characters', function () {
+    actingAs(User::factory()->create());
+
+    livewire(ListLabels::class)
+        ->callAction('create', ['name' => "\u{200B}\u{3164}", 'color' => 'red'])
+        ->assertHasFormErrors(['name']);
+
+    expect(Label::count())->toBe(0);
+});
+
 it('counts only the cards a limited person can see, and keeps labels as they are', function () {
     $label = Label::factory()->create();
     $mine = Project::factory()->create();
