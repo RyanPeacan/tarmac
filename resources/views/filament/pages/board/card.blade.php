@@ -34,7 +34,9 @@
         </button>
     </div>
 
-    <h3 class="board-card-title">{{ $card->title }}</h3>
+    <h3 class="board-card-title">
+        <a href="{{ \App\Filament\Pages\ShowCard::getUrl(['cardKey' => $card->key]) }}" draggable="false" x-on:click="rememberFilters()">{{ $card->title }}</a>
+    </h3>
 
     @if ($blockerNames->isNotEmpty())
         <p class="board-card-blocked">

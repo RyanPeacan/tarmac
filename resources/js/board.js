@@ -1,4 +1,4 @@
-const REFRESH_EVERY = 10_000;
+import { isRefresh, refreshRegularly } from './refresh.js';
 
 const cardBeside = (card, direction) => {
     let sibling = card[direction];
@@ -21,31 +21,21 @@ const board = () => {
         activeList: 0,
         announcement: '',
         isDragging: false,
-        isRefreshing: false,
 
         init() {
-            const refresh = () => this.refresh();
-            const timer = setInterval(refresh, REFRESH_EVERY);
-            document.addEventListener('visibilitychange', refresh);
+            const stopRefreshing = refreshRegularly(this.$wire, () => this.isDragging);
 
-            const stopIntercepting = this.$wire.$interceptMessage(({ message, onSuccess, onError, onFinish }) => {
-                if (message.getActions().every((action) => action.name === '$refresh')) {
+            const stopIntercepting = this.$wire.$interceptMessage(({ message, onSuccess, onFinish }) => {
+                if (isRefresh(message)) {
                     refreshes.add(message);
                     onFinish(() => refreshes.delete(message));
-                    onError(({ response, preventDefault }) => {
-                        // The next refresh tries again, so a short outage doesn't cover the board.
-                        if (response.status >= 500) {
-                            preventDefault();
-                        }
-                    });
                 }
 
                 onSuccess(({ onMorph }) => onMorph(() => dropped));
             });
 
             this.destroy = () => {
-                clearInterval(timer);
-                document.removeEventListener('visibilitychange', refresh);
+                stopRefreshing();
                 stopIntercepting();
             };
         },
@@ -62,20 +52,9 @@ const board = () => {
             releaseUpdates();
         },
 
-        async refresh() {
-            if (document.hidden || this.isDragging || this.isRefreshing || !navigator.onLine) {
-                return;
-            }
-
-            this.isRefreshing = true;
-
-            try {
-                await this.$wire.$refresh();
-            } catch {
-                // Livewire reports failures itself, and a drag cancels a refresh on purpose.
-            } finally {
-                this.isRefreshing = false;
-            }
+        // The link back from a card uses them.
+        rememberFilters() {
+            sessionStorage.setItem('board-filters', window.location.search);
         },
 
         card(id) {

@@ -75,6 +75,14 @@ class Board extends Page
         return '/';
     }
 
+    /**
+     * @return list<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): array
+    {
+        return [static::getRouteName(), ShowCard::getRouteName()];
+    }
+
     public function getHeading(): string
     {
         return '';
@@ -320,9 +328,7 @@ class Board extends Page
             ->when($this->project !== '', fn (Builder $cards) => $cards->where('cards.project_id', (int) $this->project))
             ->when($this->label !== '', fn (Builder $cards) => $cards->whereRelation('labels', 'labels.id', (int) $this->label))
             ->when($this->agent !== '', fn (Builder $cards) => $cards->claimed()->where('cards.claimed_by', (int) $this->agent))
-            ->when($search !== '', fn (Builder $cards) => $cards->where(fn (Builder $either) => $either
-                ->whereRaw('instr(lower(cards.title), lower(?)) > 0', [$search])
-                ->orWhere(fn (Builder $byKey) => $byKey->whereCardKey($search))));
+            ->when($search !== '', fn (Builder $cards) => $cards->whereTitleOrKey($search));
     }
 
     private function isFiltered(): bool

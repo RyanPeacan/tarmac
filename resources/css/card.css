@@ -1,0 +1,1003 @@
+/* The card page. Its look comes from docs/design/card.html. */
+
+.card-page {
+    min-width: 0;
+    color: var(--text-primary);
+
+    & :is(button, select, input, textarea, a, [tabindex]):focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 1px;
+    }
+
+    & button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    & .board-btn:disabled {
+        background: var(--bg-recessed);
+        border-color: var(--border-card);
+        color: var(--text-disabled);
+    }
+
+    & .board-select {
+        width: 100%;
+        max-width: none;
+        height: 38px;
+        font-size: 14px;
+
+        &:disabled {
+            background-color: var(--bg-recessed);
+            background-image: none;
+            border-color: var(--border-card);
+            color: var(--text-disabled);
+            opacity: 1;
+        }
+    }
+}
+
+.fi-page-header-main-ctn:has(.card-page) {
+    padding-block: 24px 48px;
+}
+
+.card-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+
+    & a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--text-secondary);
+
+        &:hover {
+            color: var(--text-primary);
+            text-decoration: underline;
+        }
+    }
+}
+
+/* Banners */
+
+.card-banner {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1px solid;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+
+    & > .board-icon {
+        width: 15px;
+        height: 15px;
+        margin-top: 2px;
+    }
+
+    & > div {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    & a {
+        color: var(--sig-agent);
+        text-decoration: underline;
+    }
+
+    &.is-problem {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+
+        & > .board-icon {
+            color: var(--sig-danger);
+        }
+    }
+
+    &.is-warning {
+        background: var(--sig-human-bg);
+        border-color: var(--sig-human-border);
+
+        & > .board-icon {
+            color: var(--sig-human);
+        }
+    }
+
+    &.is-note {
+        background: var(--sig-agent-bg);
+        border-color: var(--sig-agent-border);
+
+        & > .board-icon {
+            color: var(--sig-agent);
+        }
+    }
+}
+
+.card-banner-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.card-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.board-btn.is-danger {
+    background: var(--sig-danger-bg);
+    border-color: var(--sig-danger-border);
+    color: var(--sig-danger);
+}
+
+.card-their-text {
+    max-height: 16rem;
+    margin-top: 8px;
+    padding: 10px 12px;
+    overflow: auto;
+    background: var(--bg-input);
+    border: 1px solid var(--border-card);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    color: var(--text-primary);
+}
+
+/* Layout */
+
+.card-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    gap: 24px;
+    align-items: start;
+}
+
+.card-main {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+.card-surface {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    padding: 24px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+    box-shadow: var(--shadow-signal);
+
+    & > * {
+        min-width: 0;
+    }
+}
+
+.card-head {
+    & h1 {
+        font-family: var(--font-serif);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+    }
+
+    & .board-card-key {
+        font-size: 13px;
+    }
+}
+
+.card-head-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.card-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+}
+
+.card-heading {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.card-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.card-label-row + :is(.card-prose, .card-quiet) {
+    margin-top: 8px;
+}
+
+.card-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.card-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.card-quiet {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 1px 9px;
+    background: var(--lbl-bg);
+    border: 1px solid var(--lbl-border);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    color: var(--lbl-fg);
+
+    &.is-agent {
+        background: var(--sig-agent-bg);
+        border-color: var(--sig-agent-border);
+        color: var(--sig-agent);
+    }
+}
+
+.card-avatar {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: var(--ink-action);
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-on-ink);
+
+    &.is-agent {
+        background: var(--sig-agent-bg);
+        border: 1px solid var(--sig-agent-border);
+        color: var(--sig-agent);
+    }
+}
+
+/* Fields */
+
+.card-form,
+.card-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+
+    & label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    & small {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--text-muted);
+    }
+}
+
+.card-form {
+    gap: 14px;
+}
+
+.card-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: 8px;
+
+    & small {
+        margin-inline-end: auto;
+    }
+
+    & .board-btn {
+        min-height: 36px;
+    }
+}
+
+.card-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-meaningful);
+    border-radius: 5px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+
+    &::placeholder {
+        color: var(--text-muted);
+    }
+
+    &[aria-invalid] {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+    }
+
+    &:read-only {
+        background: var(--bg-recessed);
+        border-color: var(--border-card);
+    }
+
+    &.is-code {
+        font-family: var(--font-mono);
+        font-size: 13px;
+    }
+}
+
+/* Grows with its text. A height set by hand would be lost at the next refresh. */
+textarea.card-input {
+    min-height: 84px;
+    max-height: 70dvh;
+    field-sizing: content;
+    resize: none;
+
+    &.is-code {
+        min-height: 220px;
+    }
+
+    @supports not (field-sizing: content) {
+        resize: vertical;
+    }
+}
+
+.card-error {
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+    color: var(--sig-danger);
+}
+
+.card-inline-form {
+    display: flex;
+    gap: 8px;
+
+    & .board-btn {
+        flex-shrink: 0;
+        min-height: 38px;
+    }
+}
+
+/* Checklist */
+
+.card-checklist {
+    display: grid;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+
+    & ul:not([hidden]) {
+        display: grid;
+        gap: 8px;
+    }
+
+    & li {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+        padding-inline-end: 6px;
+        background: var(--bg-quiet);
+        border: 1px solid var(--border-soft);
+        border-radius: 5px;
+
+        &:has(.card-item-form) {
+            padding: 8px;
+        }
+    }
+}
+
+.card-progress {
+    height: 6px;
+    overflow: hidden;
+    background: var(--bg-recessed);
+    border-radius: 999px;
+
+    & div {
+        height: 100%;
+        background: var(--sig-agent);
+        border-radius: 999px;
+    }
+
+    &.is-complete div {
+        background: var(--sig-done);
+    }
+}
+
+.card-check {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 14px;
+    text-align: start;
+
+    &.is-done .card-check-text {
+        text-decoration: line-through;
+        color: var(--text-muted);
+    }
+}
+
+.card-check-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.card-check-box {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-meaningful);
+    border-radius: 4px;
+    color: transparent;
+
+    .is-done > & {
+        background: var(--ink-action);
+        border-color: var(--ink-action);
+        color: var(--text-on-ink);
+    }
+}
+
+.card-item-form {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* Comments and activity */
+
+.card-timeline {
+    min-width: 0;
+    background: var(--bg-quiet);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+
+    & > header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border-soft);
+    }
+
+    & ol {
+        display: grid;
+        gap: 12px;
+    }
+
+    & li {
+        min-width: 0;
+    }
+}
+
+.card-timeline-body {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+}
+
+.card-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-card);
+    border-radius: 8px;
+
+    & button {
+        min-height: 30px;
+        padding: 0 11px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        font-size: 13px;
+        color: var(--text-secondary);
+
+        &[aria-pressed='true'] {
+            background: var(--bg-elevated);
+            border-color: var(--border-card);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+    }
+
+    & span {
+        margin-inline-start: 4px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 400;
+    }
+}
+
+.card-event {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 2px 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+
+    & > .board-icon {
+        align-self: flex-start;
+        margin-top: 3px;
+    }
+
+    & > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    & strong {
+        font-weight: 600;
+    }
+
+    & time {
+        flex-shrink: 0;
+        margin-inline-start: auto;
+        font-size: 11.5px;
+    }
+}
+
+.card-comment {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-card);
+    border-radius: 8px;
+
+    &.is-agent {
+        border-inline-start: 3px solid var(--sig-agent);
+    }
+}
+
+.card-comment-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+
+    & strong {
+        min-width: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    & .card-mono {
+        margin-inline-start: auto;
+    }
+}
+
+.card-comment-actions {
+    display: flex;
+    gap: 4px;
+    margin-inline-start: -10px;
+    margin-block-end: -8px;
+}
+
+.card-composer {
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+}
+
+/* Text written in Markdown */
+
+.card-prose {
+    min-width: 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    & > * + * {
+        margin-top: 12px;
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6) {
+        margin-top: 18px;
+        font-family: var(--font-serif);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    & > :first-child {
+        margin-top: 0;
+    }
+
+    & h1 {
+        font-size: 21px;
+    }
+
+    & h2 {
+        font-size: 19px;
+    }
+
+    & :is(h4, h5, h6) {
+        font-size: 15px;
+    }
+
+    & .is-plain {
+        white-space: pre-wrap;
+    }
+
+    & strong {
+        font-weight: 600;
+    }
+
+    & a {
+        color: var(--sig-agent);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    & :is(ul, ol) {
+        padding-inline-start: 22px;
+    }
+
+    & ul {
+        list-style: disc;
+    }
+
+    & ol {
+        display: block;
+        list-style: decimal;
+    }
+
+    & li + li {
+        margin-top: 4px;
+    }
+
+    & li:has(> input[type='checkbox']) {
+        margin-inline-start: -20px;
+        list-style: none;
+    }
+
+    & blockquote {
+        padding-inline-start: 14px;
+        border-inline-start: 3px solid var(--border-card);
+        color: var(--text-secondary);
+    }
+
+    & code {
+        padding: 1px 5px;
+        background: var(--bg-code);
+        border: 1px solid var(--border-soft);
+        border-radius: 3px;
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+    }
+
+    & pre {
+        padding: 12px 14px;
+        overflow-x: auto;
+        background: var(--bg-code);
+        border: 1px solid var(--border-card);
+        border-radius: 8px;
+        font-size: 12.5px;
+        line-height: 1.55;
+
+        & code {
+            padding: 0;
+            background: none;
+            border: 0;
+            overflow-wrap: normal;
+        }
+    }
+
+    & table {
+        display: block;
+        overflow-x: auto;
+        font-size: 13.5px;
+    }
+
+    & :is(th, td) {
+        padding: 6px 10px;
+        border: 1px solid var(--border-card);
+        text-align: start;
+        overflow-wrap: normal;
+    }
+
+    & th {
+        background: var(--bg-recessed);
+        font-weight: 600;
+    }
+
+    & hr {
+        border-color: var(--border-card);
+    }
+}
+
+/* Details */
+
+.card-side {
+    min-width: 0;
+    padding: 16px 20px;
+    background: var(--bg-quiet);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+
+    & > section {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+
+        & + section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-soft);
+        }
+    }
+
+    & > section > .board-text-btn {
+        justify-self: start;
+        margin-inline-start: -10px;
+    }
+}
+
+.card-claim {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--sig-agent-bg);
+    border: 1px solid var(--sig-agent-border);
+    border-radius: 8px;
+    color: var(--sig-agent);
+
+    & p {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        font-size: 13.5px;
+    }
+
+    & strong {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    & .card-mono {
+        font-size: 11.5px;
+        color: inherit;
+    }
+}
+
+.card-waiting {
+    display: flex;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--sig-human-bg);
+    border: 1px dashed var(--sig-human-border);
+    border-radius: 5px;
+    font-size: 12.5px;
+    color: var(--sig-human);
+
+    & .board-icon {
+        margin-top: 2px;
+    }
+}
+
+.card-labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+
+    & .board-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    & .board-label button {
+        position: relative;
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 3px;
+
+        &:hover {
+            background: var(--bg-hover);
+        }
+
+        & .board-icon {
+            width: 10px;
+            height: 10px;
+        }
+    }
+}
+
+.card-others,
+.card-links {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+
+    & li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    & :is(a, li > span:first-child) {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.card-others {
+    & li {
+        min-height: 36px;
+        padding: 3px 4px 3px 10px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-card);
+        border-radius: 5px;
+
+        &.is-blocking {
+            background: var(--sig-danger-bg);
+            border-color: var(--sig-danger-border);
+            color: var(--sig-danger);
+        }
+    }
+
+    & li:not(:has(button)) {
+        padding-inline-end: 10px;
+    }
+
+    & strong {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    & a:hover {
+        text-decoration: underline;
+    }
+}
+
+.card-links {
+    gap: 0;
+
+    & a {
+        color: var(--sig-agent);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    & > li > .board-icon {
+        color: var(--text-muted);
+    }
+}
+
+.board-card-title a:hover {
+    text-decoration: underline;
+}
+
+@media (width < 1024px) {
+    .card-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+}
+
+@media (width < 768px) {
+    /* Room for a finger without moving the rest of the card. */
+    .board-card-title a {
+        display: block;
+        margin-block: -5px -21px;
+        padding-block: 5px 21px;
+    }
+
+    .fi-page-header-main-ctn:has(.card-page) {
+        padding-block: 12px 32px;
+    }
+
+    .card-surface {
+        padding: 16px;
+    }
+
+    .card-head h1 {
+        font-size: 22px;
+    }
+
+    .card-timeline-body {
+        padding: 16px;
+    }
+
+    .card-timeline > header {
+        padding: 14px 16px;
+    }
+
+    .card-page :is(.board-btn, .board-text-btn, .board-more, .board-select, input.card-input, .card-tabs button, .card-crumbs a, .card-check) {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .card-page .card-form-actions .board-btn {
+        min-height: 44px;
+    }
+
+    .card-check {
+        padding-block: 11px;
+    }
+
+    .card-links a,
+    .card-others a {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+    }
+
+    .card-labels .board-label {
+        padding-block: 0;
+
+        & button {
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            margin-inline-end: -7px;
+        }
+    }
+
+    .card-labels .board-label button .board-icon {
+        width: 12px;
+        height: 12px;
+    }
+
+    .card-item-form .card-inline-form {
+        flex-wrap: wrap;
+
+        & .card-input {
+            flex-basis: 100%;
+        }
+    }
+}

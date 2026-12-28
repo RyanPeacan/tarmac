@@ -36,6 +36,7 @@ enum ActivityEvent: string implements HasLabel
     case LabelDeleted = 'label.deleted';
     case LabelEdited = 'label.edited';
     case LinkAdded = 'card.link_added';
+    case LinkEdited = 'card.link_edited';
     case LinkRemoved = 'card.link_removed';
     case ListCreated = 'list.created';
     case ListDeleted = 'list.deleted';
@@ -90,6 +91,7 @@ enum ActivityEvent: string implements HasLabel
             self::LabelDeleted => 'Deleted label',
             self::LabelEdited => 'Edited label',
             self::LinkAdded => 'Added a link',
+            self::LinkEdited => 'Changed a link',
             self::LinkRemoved => 'Removed a link',
             self::ListCreated => 'Created list',
             self::ListDeleted => 'Deleted list',

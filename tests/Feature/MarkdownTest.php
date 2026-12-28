@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Support\Markdown;
+use App\Support\MarkdownPage;
+use Illuminate\Support\Facades\Cache;
 
 it('shows ordinary Markdown', function () {
     $html = Markdown::toHtml("# Title\n\n**Bold** and `code`\n\n- [x] Done\n\n| A |\n|---|\n| B |")->toHtml();
@@ -73,3 +75,31 @@ it('stays quick with text made to be slow', function (string $markdown) {
     'emphasis' => str_repeat('*a _b ', 10_000),
     'nested images' => str_repeat('![', 5_000).'x'.str_repeat('](https://example.com)', 5_000),
 ]);
+
+it('renders a long text once a day', function () {
+    $text = str_repeat('**long** ', 300);
+    (new MarkdownPage)->toHtml($text);
+    $key = 'markdown:'.Markdown::VERSION.':'.hash('sha256', $text);
+
+    expect(Cache::get($key))->toContain('<strong>long</strong>');
+    Cache::put($key, '<p>cached</p>');
+    expect((new MarkdownPage)->toHtml($text)->toHtml())->toBe('<p>cached</p>');
+});
+
+it('shows the start of a text that does not fit on the page', function () {
+    $page = new MarkdownPage;
+    $quotes = str_repeat(str_repeat('>', 49)."<b>\n\n", 400);
+    $html = collect(range(1, 5))->map(fn (int $number): string => $page->toHtml($number.$quotes)->toHtml());
+
+    expect($html->first())->toContain('<blockquote>')
+        ->and($html->last())->toStartWith('<p class="is-plain">5')->toContain('Only the start is shown')->not->toContain('<b>')
+        ->and(strlen($html->join('')))->toBeLessThan(1_100_000)
+        ->and($page->toHtml('**short**')->toHtml())->toContain('<strong>short</strong>');
+});
+
+it('shows the start of a text that never fits', function () {
+    $text = str_repeat(str_repeat('>', 49)."a\n\n", 1_000);
+
+    expect((new MarkdownPage)->toHtml($text)->toHtml())->toContain('Only the start is shown')
+        ->and((new MarkdownPage)->toHtml($text)->toHtml())->toContain('Only the start is shown');
+});

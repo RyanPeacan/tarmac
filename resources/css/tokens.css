@@ -12,6 +12,7 @@
     --bg-modal: #FFFFFF;
     --bg-modal-header: #FAF8F3;
     --bg-input: #FFFFFF;
+    --bg-code: #EEEAE0;
     --bg-hover: #E5DFD2;
     --bg-row-hover: #F2EEE4;
     --bg-scrim: rgba(31, 29, 26, 0.42);
@@ -85,6 +86,7 @@
     --bg-modal: #2C2822;
     --bg-modal-header: #23201B;
     --bg-input: #151310;
+    --bg-code: #161411;
     --bg-hover: #343028;
     --bg-row-hover: #25221D;
     --bg-scrim: rgba(7, 6, 5, 0.72);

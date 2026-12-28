@@ -17,6 +17,11 @@ use League\CommonMark\Node\Node;
 class Markdown
 {
     /**
+     * Raise it when the rendering changes, because pages cache the HTML.
+     */
+    public const int VERSION = 1;
+
+    /**
      * Turns text from people and agents into HTML that is safe to show on a page.
      */
     public static function toHtml(string $markdown): HtmlString
