@@ -13,9 +13,12 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\travel;
@@ -98,6 +101,8 @@ it('finds a problem and says how to fix it', function (Closure $cause, string $m
         Passport::loadKeysFrom('/missing');
     }, 'php artisan passport:keys'],
     'backup password' => [fn () => config(['backup.backup.password' => null]), 'TARMAC_BACKUP_PASSWORD'],
+    'unknown mailer' => [fn () => config(['mail.default' => 'smtpp']), 'Check the MAIL_* settings'],
+    'unreadable MAIL_URL' => [fn () => config(['mail.default' => 'smtp', 'mail.mailers.smtp.url' => 'smtp://name:pass#word@smtp.example.com:587']), 'Check the MAIL_* settings'],
     'backup address' => [fn () => config(['tarmac.backup_email' => 'ops']), 'TARMAC_BACKUP_EMAIL'],
     'backup address without email' => [fn () => config(['tarmac.backup_email' => 'ops@example.com', 'tarmac.sends_email' => false]), 'nothing sends email'],
     'old backup' => [function () {
@@ -114,6 +119,19 @@ it('accepts the time of the scheduler as text, which is what Redis returns', fun
 
     artisan('tarmac:doctor')->assertSuccessful();
 });
+
+it('never shows the login of the email service', function (array $settings, string $says) {
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp' => ['transport' => 'smtp', ...$settings]]);
+    Mail::shouldReceive('mailer->getSymfonyTransport')->andThrow(new RuntimeException('Refused "secret" with "secret-password".'));
+
+    Artisan::call('tarmac:doctor', [], $output = new BufferedOutput);
+
+    expect(Str::squish($output->fetch()))->toContain(rtrim("Check the MAIL_* settings in .env. {$says}", '. '))->not->toContain('secret', '-password');
+})->with([
+    'separate settings' => [['username' => 'secret', 'password' => 'secret-password'], 'Refused "[hidden]" with "[hidden]"'],
+    'one address' => [['url' => 'smtp://secret:secret-password@smtp.example.com'], ''],
+    'a mistyped address' => [['url' => 'secret:secret-password@smtp.example.com'], ''],
+]);
 
 it('accepts a server without email and backups', function () {
     config(['tarmac.sends_email' => false, 'tarmac.backup_disk' => null]);
