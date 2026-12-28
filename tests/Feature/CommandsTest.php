@@ -50,7 +50,10 @@ it('creates the keys that sign chat apps in, once', function () {
     expect(glob("{$folder}/*"))->toBe([]);
 
     config(['passport.private_key' => null]);
-    artisan('tarmac:install')->run();
+    touch("{$folder}/oauth-public.key");
+    artisan('tarmac:install')->expectsOutputToContain('could not be created')->assertFailed();
+    unlink("{$folder}/oauth-public.key");
+    artisan('tarmac:install')->expectsOutputToContain('Created the keys')->run();
     $key = file_get_contents("{$folder}/oauth-private.key");
     artisan('tarmac:install')->run();
 

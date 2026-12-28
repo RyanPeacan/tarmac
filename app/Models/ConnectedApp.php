@@ -24,13 +24,14 @@ use Laravel\Passport\Token;
  * this exists, so deleting it stops the app at once.
  *
  * @property bool $is_read_only
+ * @property string $redirect_uri
  * @property Carbon|null $last_used_at
  * @property Carbon $created_at
  * @property-read string $name
  * @property-read Client $client
  * @property-read User $user
  */
-#[Fillable(['client_id', 'is_read_only'])]
+#[Fillable(['client_id', 'is_read_only', 'redirect_uri'])]
 class ConnectedApp extends Model implements AuthenticatableContract
 {
     use Authenticatable;

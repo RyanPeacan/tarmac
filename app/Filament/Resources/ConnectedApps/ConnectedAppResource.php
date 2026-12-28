@@ -51,7 +51,7 @@ class ConnectedAppResource extends Resource
                     ->color(fn (ConnectedApp $record): string => $record->is_read_only ? 'gray' : 'warning'),
                 TextColumn::make('destination')
                     ->label('Sends you back to')
-                    ->state(fn (ConnectedApp $record): string => (string) parse_url($record->client->redirect_uris[0], PHP_URL_HOST))
+                    ->state(fn (ConnectedApp $record): string => (string) parse_url($record->redirect_uri, PHP_URL_HOST))
                     ->extraAttributes(['class' => 'is-mono']),
                 TextColumn::make('last_used_at')
                     ->label('Last used')

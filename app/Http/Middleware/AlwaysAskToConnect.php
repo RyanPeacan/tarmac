@@ -22,7 +22,7 @@ class AlwaysAskToConnect
         // Passport also accepts "plain", which shows the secret half in the address.
         abort_unless($request->query('code_challenge_method') === 'S256', 400, 'This app must use PKCE with S256.');
 
-        $request->query->set('prompt', 'consent');
+        $request->merge(['prompt' => 'consent']);
 
         return $next($request);
     }

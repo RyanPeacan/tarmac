@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Apps\ConnectApp;
 use App\Actions\Cards\AddComment;
 use App\Actions\Users\DeactivateUser;
 use App\Actions\Users\ReactivateUser;
@@ -24,6 +25,7 @@ use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Fixtures\ChangingServer;
 
 use function Pest\Laravel\actingAs;
@@ -91,6 +93,15 @@ describe('registration', function () {
 
         registerApp()->assertTooManyRequests();
     });
+
+    it('counts registrations apart from tokens and invites', function () {
+        foreach (range(1, 30) as $ignored) {
+            askForToken('unknown', ['grant_type' => 'refresh_token'])->assertUnauthorized();
+        }
+
+        registerApp()->assertCreated();
+        expect(get('/invite/unknown')->getStatusCode())->not->toBe(429);
+    });
 });
 
 describe('approval', function () {
@@ -128,7 +139,8 @@ describe('approval', function () {
         actingAs($this->user);
 
         $page = get(approvalUrl($this->clientId))->assertOk()
-            ->assertSee('Connect Claude')
+            ->assertSeeInOrder(['Connect Claude', '- ', 'Tarmac', '</title>'], false)
+            ->assertSee('Connect an app')
             ->assertSee($this->user->email)
             ->assertSee('Sends you back to claude.ai')
             ->assertSee(CLAUDE)
@@ -136,22 +148,27 @@ describe('approval', function () {
             ->assertSee('value="read" class="fi-radio-input" checked', false)
             ->assertSeeInOrder(['<form id="approve" method="post"', 'form="approve"'], false);
 
-        expect($page->headers->get('Content-Security-Policy'))->toContain("form-action 'self' https://claude.ai;")
+        expect($page->headers->get('Content-Security-Policy'))->toContain("form-action 'self' https://claude.ai https://claude.com https://chatgpt.com;")
             ->and(get('/')->headers->get('Content-Security-Policy'))->toContain("form-action 'self';");
         actingAs(User::factory()->admin()->create());
         get(approvalUrl($this->clientId))->assertSee('It never gets your admin rights.');
     });
 
-    it('warns about an app on this computer', function () {
-        $clientId = registerApp(['http://localhost:52345/callback'], 'Claude')->json('client_id');
+    it('warns about an app on this computer', function (string $address, string $source) {
+        $clientId = registerApp([$address], 'Claude')->json('client_id');
         actingAs($this->user);
 
-        $page = get(approvalUrl($clientId, ['redirect_uri' => 'http://localhost:52345/callback']))->assertOk()
+        $page = get(approvalUrl($clientId, ['redirect_uri' => $address]))->assertOk()
             ->assertSee('an app on this computer')
             ->assertSee('Only allow this if you just started');
 
-        expect($page->headers->get('Content-Security-Policy'))->toContain("form-action 'self' http://localhost:52345;");
-    });
+        expect($page->headers->get('Content-Security-Policy'))->toContain("form-action 'self' {$source} https://claude.ai");
+    })->with([
+        ['http://localhost:52345/callback', 'http://localhost:52345'],
+        ['http://127.0.0.1:52345/callback', 'http://127.0.0.1:52345'],
+        // Browsers ignore an IPv6 address in the policy.
+        ['http://[::1]:52345/callback', 'http:'],
+    ]);
 
     it('never shows an app name as HTML', function () {
         $clientId = registerApp(name: '<img src=x>')->json('client_id');
@@ -181,6 +198,28 @@ describe('approval', function () {
 
         get(approvalUrl($this->clientId, ['prompt' => $prompt]))->assertOk()->assertSee('Connect Claude');
     })->with(['', 'none', 'login']);
+
+    it('asks again when the request itself says not to', function () {
+        exchangeCode($this->clientId, approveApp($this->user, $this->clientId))->assertOk();
+
+        $this->json('GET', approvalUrl($this->clientId), ['prompt' => 'none'])->assertOk()->assertSee('Connect Claude');
+    });
+
+    it('stops when the session ends while it waits', function (Closure $change) {
+        $signedIn = $this->user->fresh();
+        $change(User::factory()->admin()->create(), $this->user->fresh());
+
+        expect(fn () => app(ConnectApp::class)->handle($signedIn, $this->clientId, CLAUDE, false))->toThrow(HttpException::class)
+            ->and(ConnectedApp::count())->toBe(0);
+    })->with([
+        'deactivated' => fn (User $admin, User $user) => app(DeactivateUser::class)->handle($admin, $user),
+        'deactivated and back' => function (User $admin, User $user) {
+            app(DeactivateUser::class)->handle($admin, $user);
+            app(ReactivateUser::class)->handle($admin, $user);
+        },
+        'two-factor login reset' => fn (User $admin, User $user) => app(ResetTwoFactor::class)->handle($admin, $user),
+        'account recovered' => fn (User $admin, User $user) => app(RecoverUser::class)->handle($user, 'a-long-password'),
+    ]);
 
     it('needs a choice, and a page that was shown', function () {
         actingAs($this->user);
@@ -424,6 +463,27 @@ describe('disconnecting', function () {
         $this->user->disconnectApps();
 
         exchangeCode($clientId, $code)->assertBadRequest();
+    });
+
+    it('shows where the approved app leads, not the first address it registered', function () {
+        $address = 'http://localhost:5000/callback';
+        $clientId = registerApp([CLAUDE, $address])->json('client_id');
+        actingAs($this->user);
+        get(approvalUrl($clientId, ['redirect_uri' => $address]))->assertOk();
+        post('/oauth/authorize', ['auth_token' => session('authToken'), 'access' => 'read'])->assertRedirect();
+
+        livewire(ListConnectedApps::class)->assertTableColumnStateSet('destination', 'localhost', ConnectedApp::sole());
+    });
+
+    it('voids tokens issued during the disconnect when the app connects again', function () {
+        $connection = connectApp($this->user);
+        $clientId = $connection['app']->client_id;
+        $connection['app']->delete();
+
+        approveApp($this->user, $clientId);
+
+        callMcp($connection['access'])->assertUnauthorized();
+        renewAccess($connection)->assertBadRequest();
     });
 
     it('replaces the earlier connection when approved again', function () {

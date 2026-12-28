@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
-    /** The request attribute with another site that forms on the page may lead to. */
+    /** The request attribute with other sites, as CSP sources, that forms on the page may lead to. */
     public const string FORM_TARGET = 'form_target';
 
     /**

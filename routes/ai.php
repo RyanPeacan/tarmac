@@ -21,8 +21,8 @@ Mcp::oauthRoutes(registration: false);
 
 // Passport's own routes are off. These keep the names that it and laravel/mcp look for.
 Route::prefix('oauth')->group(function (): void {
-    Route::post('/register', OAuthRegisterController::class)->middleware('throttle:10,1')->name('mcp.oauth.register');
-    Route::post('/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:60,1')->name('passport.token');
+    Route::post('/register', OAuthRegisterController::class)->middleware('throttle:10,1,oauth-register')->name('mcp.oauth.register');
+    Route::post('/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:60,1,oauth-token')->name('passport.token');
 
     $panel = Filament::getPanel('app');
 

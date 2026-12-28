@@ -29,7 +29,12 @@ class ApproveAppController
         $authRequest = $this->getAuthRequestFromSession($request);
         $authRequest->setAuthorizationApproved(true);
 
-        $connectApp->handle($user, $authRequest->getClient()->getIdentifier(), $access === 'read');
+        $connectApp->handle(
+            $user,
+            $authRequest->getClient()->getIdentifier(),
+            $authRequest->getRedirectUri() ?? $authRequest->getClient()->getRedirectUri()[0],
+            $access === 'read',
+        );
 
         return $this->withErrorHandling(fn (): Response => $this->convertResponse(
             $server->completeAuthorizationRequest($authRequest, $psrResponse),

@@ -105,6 +105,12 @@
 
 /* Brand and page titles */
 
+.fi-simple-header-heading,
+.fi-modal-heading,
+.fi-no-notification-title {
+    overflow-wrap: anywhere;
+}
+
 .fi-logo,
 .fi-header-heading,
 .fi-simple-header-heading,
@@ -1109,6 +1115,28 @@
     }
 }
 
+.approve-app-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    & .card-avatar {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+    }
+
+    & p {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    & h1 {
+        font-size: 21px;
+    }
+}
+
 .approve-app-choices {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1155,6 +1183,8 @@
 }
 
 .approve-app-address {
+    display: flex;
+    gap: 12px;
     padding: 10px 12px;
     background: var(--sig-agent-bg);
     border: 1px solid var(--sig-agent-border);
@@ -1164,6 +1194,18 @@
     &.is-warning {
         background: var(--sig-human-bg);
         border-color: var(--sig-human-border);
+    }
+
+    & > .fi-icon {
+        flex-shrink: 0;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        color: var(--sig-agent);
+    }
+
+    &.is-warning > .fi-icon {
+        color: var(--sig-human);
     }
 
     & code {

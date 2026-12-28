@@ -26,7 +26,13 @@ class InstallCommand extends Command
         $createStartingLists->handle();
 
         if (blank(config('passport.private_key')) && ! file_exists(Passport::keyPath('oauth-private.key'))) {
-            $this->callSilently('passport:keys');
+            if ($this->callSilently('passport:keys') !== self::SUCCESS) {
+                $this->components->error('The keys that sign chat apps in could not be created. Remove any oauth-*.key file from storage/ and try again.');
+
+                return self::FAILURE;
+            }
+
+            $this->components->info('Created the keys that sign chat apps in.');
         }
 
         if (User::query()->where('role', Role::Admin)->exists()) {

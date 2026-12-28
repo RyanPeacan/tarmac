@@ -55,6 +55,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('client_id')->constrained('oauth_clients')->cascadeOnDelete();
             $table->boolean('is_read_only');
+            $table->text('redirect_uri');
             $table->timestamp('last_used_at')->nullable();
             $table->timestamps();
             $table->unique(['user_id', 'client_id']);
