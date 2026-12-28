@@ -1,0 +1,69 @@
+@php
+    $isClaimed = $card->isClaimed();
+    [$blockers, $hiddenBlockers] = $card->blockers->partition(fn ($blocker) => $access->allows($blocker->project_id));
+    $blockerNames = $blockers->pluck('key');
+
+    if ($hiddenBlockers->isNotEmpty()) {
+        $blockerNames->push($hiddenBlockers->count() === 1 ? 'a card you can’t see' : "{$hiddenBlockers->count()} cards you can’t see");
+    }
+@endphp
+
+<article
+    wire:key="card-{{ $card->id }}"
+    wire:sort:item="{{ $card->id }}"
+    data-card="{{ $card->id }}"
+    data-key="{{ $card->key }}"
+    @class(['board-card', 'is-claimed' => $isClaimed, 'is-blocked' => $blockerNames->isNotEmpty(), 'is-finished' => $list->is_finished])
+>
+    @if ($isClaimed)
+        <p class="board-card-agent">
+            <x-board-icon name="agent" />
+            <span>{{ $card->claimant?->name }}</span>
+            <time datetime="{{ $card->claim_active_at->toIso8601String() }}" title="Last active">{{ $card->claim_active_at->diffForHumans(short: true) }}</time>
+        </p>
+    @endif
+
+    <div class="board-card-top">
+        <span class="board-card-key">{{ $card->key }}</span>
+        @if ($card->project)
+            <span class="board-card-project" data-color="{{ $card->project->color->value }}">{{ $card->project->name }}</span>
+        @endif
+        <button type="button" class="board-move-btn" wire:sort:ignore x-on:click="openMenu($el)" aria-haspopup="dialog" aria-label="Move to… {{ $card->key }}">
+            <x-board-icon name="move" />
+            <span class="board-phone-only">Move to…</span>
+        </button>
+    </div>
+
+    <h3 class="board-card-title">{{ $card->title }}</h3>
+
+    @if ($blockerNames->isNotEmpty())
+        <p class="board-card-blocked">
+            <x-board-icon name="blocked" />
+            <span>Blocked by <strong>{{ $blockerNames->join(', ', ' and ') }}</strong></span>
+        </p>
+    @endif
+
+    @if ($card->labels->isNotEmpty() || $card->comments_count || $card->checklist_items_count)
+        <div class="board-card-foot">
+            @foreach ($card->labels as $label)
+                <span class="board-label" data-color="{{ $label->color->value }}">{{ $label->name }}</span>
+            @endforeach
+            <span class="board-card-counts">
+                @if ($card->checklist_items_count)
+                    <span @class(['is-complete' => $card->done_items_count === $card->checklist_items_count])>
+                        <x-board-icon name="checklist" />
+                        <span class="fi-sr-only">Checklist:</span>
+                        {{ $card->done_items_count }}/{{ $card->checklist_items_count }}
+                    </span>
+                @endif
+                @if ($card->comments_count)
+                    <span>
+                        <x-board-icon name="comment" />
+                        {{ $card->comments_count }}
+                        <span class="fi-sr-only">{{ Str::plural('comment', $card->comments_count) }}</span>
+                    </span>
+                @endif
+            </span>
+        </div>
+    @endif
+</article>

@@ -17,7 +17,7 @@ it('loads nothing from other sites', function (string $path) {
     preg_match_all('~<(?:link|script|img)[^>]+(?:href|src)="(https?://[^"]+)"~', (string) get($path)->assertOk()->getContent(), $matches);
 
     expect($matches[1])->not->toBeEmpty()->each->toStartWith(url('/'));
-})->with(['/login', '/projects', '/labels', '/users', '/activity']);
+})->with(['/login', '/', '/projects', '/labels', '/lists', '/users', '/activity']);
 
 it('lets people pick the theme and starts with that of the system', function () {
     actingAs(User::factory()->create());

@@ -14,14 +14,6 @@ use Filament\Actions\Testing\TestAction;
 use function Pest\Laravel\actingAs;
 use function Pest\Livewire\livewire;
 
-function limitedTo(Project ...$projects): User
-{
-    $user = User::factory()->create();
-    app(SetProjectLimits::class)->handle(User::factory()->admin()->create(), $user, array_column($projects, 'id'));
-
-    return $user->fresh();
-}
-
 it('creates and edits a project', function () {
     actingAs(User::factory()->create());
 

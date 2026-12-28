@@ -191,6 +191,17 @@ class Card extends Model
     }
 
     /**
+     * The same rule as isClaimed().
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function claimed(Builder $query): void
+    {
+        $query->whereNotNull('cards.claimed_by')->where('cards.claim_active_at', '>', self::claimsExpireBefore());
+    }
+
+    /**
      * @param  Builder<$this>  $query
      */
     #[Scope]
