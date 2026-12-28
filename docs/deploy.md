@@ -56,7 +56,7 @@ git clone <address of this repo> app
 cd app
 cp .env.example .env
 chmod 600 .env
-chmod 700 storage bootstrap/cache
+chmod 700 storage bootstrap/cache database
 nano .env
 ```
 
