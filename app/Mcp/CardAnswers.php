@@ -9,6 +9,7 @@ use App\Enums\CardState;
 use App\Filament\Pages\ShowCard;
 use App\Models\Activity;
 use App\Models\Agent;
+use App\Models\Attachment;
 use App\Models\Card;
 use App\Models\CardLink;
 use App\Models\ChecklistItem;
@@ -81,6 +82,7 @@ final readonly class CardAnswers
             'description_by' => $card->description === null ? null : $this->textAuthors(new Collection([$card]), 'description')->get($card->id),
             'checklist' => $this->checklist($card),
             'links' => $this->links($card),
+            'attachments' => $this->attachments($card),
             ...$this->blockers($card),
             'blocks' => $isUnfinished ? $this->related($card->blocks()->onBoard()->visibleTo($this->caller->client)->getQuery()) : [],
             'hidden_blocks' => $isUnfinished ? $this->countHidden($card->blocks()->onBoard()->getQuery()) : 0,
@@ -159,6 +161,29 @@ final readonly class CardAnswers
             'url_by' => $urlAuthors->get($link->id),
             'title_by' => $link->title === null ? null : $titleAuthors->get($link->id),
         ])->all());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function attachments(Card $card): array
+    {
+        return array_values($card->attachments()->with('uploader')->orderBy('id')->get()->map($this->attachment(...))->all());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function attachment(Attachment $attachment): array
+    {
+        return [
+            'id' => $attachment->id,
+            'name' => $attachment->name,
+            'type' => $attachment->type->value,
+            'bytes' => $attachment->size,
+            'by' => $this->author($attachment->uploader_type, $attachment->uploader->name, $attachment->via),
+            'at' => $attachment->created_at?->toIso8601ZuluString(),
+        ];
     }
 
     /**

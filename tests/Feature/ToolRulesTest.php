@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Access\ProjectAccess;
+use App\Actions\Cards\AddAttachment;
 use App\Actions\Cards\AddComment;
 use App\Actions\Cards\ClaimCard;
 use App\Enums\Color;
@@ -11,7 +12,12 @@ use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Project;
+use App\Models\User;
+use GuzzleHttp\Psr7\Utils;
+use Illuminate\Support\Facades\Storage;
 use Tests\Fixtures\ToolCase;
+
+$attachFile = fn (Card $card) => app(AddAttachment::class)->handle(User::factory()->create(), $card, 'Classified.txt', Utils::streamFor('Classified')->detach());
 
 /*
  * Every tool on /mcp needs a case here. It is checked for success, wrong input, a read-only
@@ -197,6 +203,31 @@ dataset('tools', $tools = [
         changes: true,
         prepare: fn (Card $card) => $card->watchers()->attach(Agent::firstWhere('name', 'Builder')),
     )],
+    'start_upload' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'name' => 'log.txt'],
+        worked: fn (Card $card, array $answer) => str_contains($answer['upload']['url'], '/files/tarmac_file_') && $answer['card']['key'] === $card->key,
+        wrong: ['name' => ' '],
+        complaint: 'The name field is required.',
+        changes: true,
+        isOnlyForHolder: true,
+    )],
+    'get_attachment' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'attachment' => $card->attachments()->value('id')],
+        worked: fn (Card $card, array $answer) => $answer['attachment']['name'] === 'Classified.txt' && str_contains($answer['download']['url'], '/files/tarmac_file_'),
+        wrong: ['attachment' => 999999],
+        complaint: 'has no attachment with the ID 999999',
+        changes: false,
+        prepare: $attachFile,
+    )],
+    'delete_attachment' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'attachment' => $card->attachments()->value('id')],
+        worked: fn (Card $card, array $answer) => $card->attachments()->doesntExist() && $answer['attachments'] === [],
+        wrong: ['attachment' => 'last'],
+        complaint: 'Give the ID of the attachment, which get_card shows.',
+        changes: true,
+        isOnlyForHolder: true,
+        prepare: $attachFile,
+    )],
     'list_projects' => [fn () => new ToolCase(
         arguments: fn (Card $card) => [],
         worked: fn (Card $card, array $answer) => $answer['projects'][0]['name'] === 'Classified project' && $answer['projects'][0]['cards'] === 1,
@@ -222,6 +253,7 @@ dataset('tools', $tools = [
 
 beforeEach(function () use ($tools) {
     config(['app.debug' => false]);
+    Storage::fake('local');
 
     $this->tool = $this->dataName() === '' ? '' : (string) collect(array_keys($tools))->first(fn (string $name): bool => str_contains((string) $this->dataName(), "\"{$name}\""));
     $this->builder = Agent::factory()->create(['name' => 'Builder']);

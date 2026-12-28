@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ApproveAppController;
+use App\Http\Controllers\FileAddressController;
 use App\Http\Middleware\AlwaysAskToConnect;
 use App\Http\Middleware\ThrottleFailedTokens;
 use App\Mcp\Servers\TarmacServer;
@@ -16,6 +17,11 @@ use Laravel\Passport\Http\Controllers\AuthorizationController;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
 
 Mcp::web('/mcp', TarmacServer::class)->middleware([ThrottleFailedTokens::class, 'auth:mcp,connected-app', 'throttle:mcp']);
+
+Route::prefix('files/{secret}')->middleware('throttle:120,1,files')->controller(FileAddressController::class)->group(function (): void {
+    Route::get('/', 'show')->name('files');
+    Route::put('/', 'store');
+});
 
 Mcp::oauthRoutes(registration: false);
 

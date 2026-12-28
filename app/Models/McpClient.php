@@ -99,13 +99,14 @@ class McpClient extends Model implements AuthenticatableContract
     }
 
     /**
-     * Makes a new secret, and stops the old one at once.
+     * Makes a new secret, and stops the old one at once, with the file addresses it asked for.
      *
      * @return string The secret, which can't be read again. Show it to the admin once.
      */
     public function issueSecret(TokenLifetime $lifetime): string
     {
         $this->tokens()->delete();
+        FileAddress::query()->whereMorphedTo('client', $this)->delete();
 
         $new = $this->createToken('mcp', expiresAt: $lifetime->expiresAt());
         // Sanctum puts the row's number in front, which would hide the prefix.

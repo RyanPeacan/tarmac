@@ -63,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
 
         Relation::enforceMorphMap([
             'agent' => Agent::class,
+            'app' => ConnectedApp::class,
             'card' => Card::class,
             'comment' => Comment::class,
             'label' => Label::class,

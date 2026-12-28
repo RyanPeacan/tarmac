@@ -45,6 +45,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them. A new comment goes through `AnnounceComment` in the same way.
 - Card text is never stored with a delivery. `WebhookDelivery::bodyToSend()` adds it for webhooks that include it.
 - Every delivery is made by `RecordDeliveries`, which pauses a card that causes too many. `CountOutcome` pauses a webhook that keeps failing.
+- The content of an attachment goes through `App\Attachments\FileStore`, which decides the type with `FileType::of()`, never from its name. `FileResponse` is the only way out, so a browser can't run it. Whatever deletes an attachment's row also dispatches `DeleteStoredFiles`.
+- Agents send and get files at a `FileAddress`, which works once and checks the caller's access again. People use the signed-in routes in `AppPanelProvider`.
 - Never store, log or show a webhook's address or secret outside its own settings. Before connecting, check the address with `App\Webhooks\WebhookAddress` and connect to the IP addresses it returns.
 - Show text from people and agents with `App\Support\Markdown`, never as raw HTML.
 - Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.

@@ -488,6 +488,111 @@ textarea.card-input {
     min-width: 0;
 }
 
+/* Attachments */
+
+.card-attachments {
+    display: grid;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+
+    &.is-target {
+        outline: 2px dashed var(--focus-ring);
+        outline-offset: 6px;
+        border-radius: 5px;
+    }
+}
+
+.card-files {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    & li {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--bg-quiet);
+        border: 1px solid var(--border-card);
+        border-radius: 8px;
+    }
+}
+
+.card-file-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 104px;
+    background: var(--bg-recessed);
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--sig-human);
+
+    & img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+    }
+
+    & .board-icon {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+.card-file-about {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px 10px 12px;
+
+    & > div {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.card-file-name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-file-detail {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    color: var(--text-muted);
+}
+
+.card-uploads {
+    display: grid;
+    gap: 8px;
+    font-size: 13px;
+
+    & li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        overflow-wrap: anywhere;
+        background: var(--bg-quiet);
+        border: 1px solid var(--border-card);
+        border-radius: 8px;
+    }
+
+    & li.is-problem {
+        background: var(--sig-danger-bg);
+        border-color: var(--sig-danger-border);
+    }
+
+    & .card-progress {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Comments and activity */
 
 .card-timeline {
@@ -945,6 +1050,10 @@ textarea.card-input {
 
     .card-surface {
         padding: 16px;
+    }
+
+    .card-files {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .card-head h1 {

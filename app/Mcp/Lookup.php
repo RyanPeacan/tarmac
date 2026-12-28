@@ -43,7 +43,7 @@ final readonly class Lookup
     }
 
     /**
-     * A comment, link or checklist item. One on another card gets the same answer as one that doesn't exist.
+     * A comment, link, attachment or checklist item. One on another card gets the same answer as one that doesn't exist.
      *
      * @template TModel of Model
      *

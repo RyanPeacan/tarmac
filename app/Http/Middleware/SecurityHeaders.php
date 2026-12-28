@@ -14,6 +14,9 @@ class SecurityHeaders
     /** The request attribute with other sites, as CSP sources, that forms on the page may lead to. */
     public const string FORM_TARGET = 'form_target';
 
+    /** The request attribute with a policy to use instead of the one for pages. */
+    public const string POLICY = 'content_security_policy';
+
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -32,7 +35,7 @@ class SecurityHeaders
 
         // Laravel's debug error page uses inline scripts without a nonce.
         if (! config('app.debug') || ! $response->isServerError()) {
-            $response->headers->set('Content-Security-Policy', $this->policy($nonce, (string) $request->attributes->get(self::FORM_TARGET)));
+            $response->headers->set('Content-Security-Policy', $request->attributes->get(self::POLICY) ?? $this->policy($nonce, (string) $request->attributes->get(self::FORM_TARGET)));
         }
 
         if (app()->isProduction() && $request->isSecure()) {

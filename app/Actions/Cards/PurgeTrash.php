@@ -7,6 +7,8 @@ namespace App\Actions\Cards;
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
+use App\Jobs\DeleteStoredFiles;
+use App\Models\Attachment;
 use App\Models\Card;
 
 class PurgeTrash
@@ -25,6 +27,9 @@ class PurgeTrash
                 ->select(['id', 'deleted_at'])
                 ->where('deleted_at', '<=', now()->subDays(self::DAYS_KEPT))
                 ->get();
+
+            $paths = Attachment::query()->whereIn('card_id', $cards->modelKeys())->pluck('path')->all();
+            DeleteStoredFiles::dispatchIf($paths !== [], $paths);
 
             foreach ($cards as $card) {
                 $this->recordActivity->handle(ActivityEvent::CardDeletedForGood, $card, null);
