@@ -162,15 +162,16 @@ class SyncProjects
      */
     private function findProject(?string $repo, Collection $links): ?Project
     {
-        $withRepo = $repo === null ? null : Project::query()
-            ->where('repo', $repo)
-            ->orderByRaw('archived_at is not null')
-            ->orderBy('id')
-            ->first();
+        $withRepo = $repo === null ? [] : Project::query()->where('repo', $repo)->get()->all();
+        $linked = $links->map(fn (ProjectLink $link): Project => $link->project)->all();
 
-        return $withRepo ?? $links
-            ->map(fn (ProjectLink $link): Project => $link->project)
-            ->sortBy(fn (Project $project): array => [$project->isArchived(), $project->repo !== null, $project->id])
+        return new Collection([...$withRepo, ...$linked])
+            ->sortBy(fn (Project $project): array => [
+                $project->isArchived(),
+                $repo === null || $project->repo !== $repo,
+                $project->repo !== null,
+                $project->id,
+            ])
             ->first();
     }
 

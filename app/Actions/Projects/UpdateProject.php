@@ -29,6 +29,10 @@ class UpdateProject
                 return $project;
             }
 
+            if ($project->isDirty('repo')) {
+                Gate::forUser($actor)->authorize('changeRepo', $project);
+            }
+
             $previousName = $project->getOriginal('name');
             $changed = implode(', ', array_keys($project->getDirty()));
             $project->save();

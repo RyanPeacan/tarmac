@@ -72,7 +72,9 @@ class Project extends Model
                 ->replaceMatches('~[?#].*$~s', '')
                 ->replaceMatches($port, '$1/')
                 ->rtrim('/')
-                ->chopEnd('.git');
+                ->chopEnd('.git')
+                ->replaceMatches('~^(?:www|ssh)\.github\.com/~', 'github.com/')
+                ->replaceMatches('~^(?:www|altssh)\.gitlab\.com/~', 'gitlab.com/');
 
             if (! $repo->isMatch('~^[^\s/@:]+(/[^\s/@:]+)+$~D')) {
                 throw new InvalidRepoException;

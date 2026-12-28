@@ -126,6 +126,8 @@ To give lists different instructions, make a routine for each one and a webhook 
 
 The pointers start with `/data`, because OpenBot reads Tarmac's events from the top of the body. All filters must match, and names must be exactly the same.
 
+**Think about who can start work.** Everyone who can put a card in this list decides what an agent does on your computer, and so does every token and chat app with full access. Use a list and projects where you trust them all, limit the webhook to those projects if you need to, and give the threads only the permissions they need.
+
 ## 5. Try it
 
 1. Make a card in a linked project, with something small to do.

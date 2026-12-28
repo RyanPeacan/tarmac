@@ -35,7 +35,7 @@ class SendCardsAgain
                     ->unblocked()
                     ->whereNull('webhooks_paused_at')
                     ->where('announced_at', '<=', now()->addSeconds(10)->subMinutes($list->resend_minutes))
-                    ->with('project')
+                    ->with('project.links')
                     ->ordered()
                     ->get();
 

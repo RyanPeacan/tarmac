@@ -83,6 +83,8 @@ A scheduled task belongs to one project, so make one task and one webhook for ea
 6. **In T3 Code,** add a filter so that only cards start a thread: `body.type` equals `card.landed`. To use the task for one list only, also add `body.data.list.name` equals `To do`. Tests then show as **Filtered**.
 7. **In Tarmac,** open **Lists**, edit the list, and turn on **Send a webhook when a card lands here**.
 
+**Think about who can start work.** Everyone who can put a card of this project in the list decides what an agent does on your computer, and so does every token and chat app with full access to it. Use a list where you trust them all, and give the task only the permissions it needs.
+
 Use `{{body.id}}` as the duplicate key, and not a header. The signature covers the body, so only the ID in the body can be trusted. Tarmac keeps the ID the same when it retries, and makes a new one when it sends a card again on purpose.
 
 If a delivery doesn't start a thread, open **Deliveries** from the task's menu in T3 Code, and the webhook's deliveries in Tarmac. When the machine is often offline, turn on **Settings → Sharing & access → Hold webhooks while offline**.

@@ -6,6 +6,7 @@ use App\Access\ProjectAccess;
 use App\Actions\Projects\MoveProjectLink;
 use App\Actions\Projects\RemoveProjectLink;
 use App\Actions\Projects\SyncProjects;
+use App\Actions\Projects\UpdateProject;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
 use App\Filament\Resources\Activities\Pages\ListActivities;
@@ -158,6 +159,42 @@ describe('sync_projects', function () {
         expect($active->links()->count())->toBe(1);
     });
 
+    it('prefers the active project a link was moved to over an archived one with the repo', function () {
+        ($this->sync)(appProject('Harbor', 'github.com/example/harbor'));
+        $duplicate = Project::sole();
+        $own = Project::factory()->create(['name' => 'My harbor']);
+        app(MoveProjectLink::class)->handle(User::factory()->create(), ProjectLink::sole(), $own);
+        $duplicate->forceFill(['archived_at' => now()])->save();
+        $list = [appProject('Harbor', 'github.com/example/harbor'), appProject('Harbor', 'github.com/example/harbor', 'Laptop')];
+
+        expect(($this->sync)(...$list)['skipped'])->toBe([])
+            ->and($own->links()->pluck('machine')->all())->toBe(['Desktop', 'Laptop'])
+            ->and($own->fresh()->repo)->toBe('github.com/example/harbor');
+
+        $before = ($this->state)();
+        ($this->sync)(...$list);
+        expect(($this->state)())->toBe($before);
+    });
+
+    it('lets nobody with project limits claim the links of a hidden project with its repo', function () {
+        $mine = Project::factory()->create(['name' => 'Mine']);
+        ($this->sync)(appProject('Hidden', 'github.com/example/hidden'));
+        [, $limited] = makeToken([$this->builder], [$mine]);
+        $user = limitedTo($mine);
+        $tool = collect(callMcp($limited)->json('result.tools'))->firstWhere('name', 'update_project');
+
+        expect($tool['inputSchema']['properties'])->not->toHaveKey('repo')->toHaveKey('name')
+            ->and(toolError($limited, 'update_project', ['project' => 'Mine', 'repo' => 'github.com/example/hidden']))->toContain('access to every project')
+            ->and(fn () => app(UpdateProject::class)->handle($user, $mine, 'Mine', $mine->color, 'github.com/example/hidden'))->toThrow(AuthorizationException::class);
+
+        actingAs($user);
+        livewire(ListProjects::class)
+            ->callAction(TestAction::make('edit')->table($mine), ['name' => 'Mine too', 'repo' => 'github.com/example/hidden'])
+            ->assertHasNoFormErrors();
+
+        expect($mine->fresh())->name->toBe('Mine too')->repo->toBeNull();
+    });
+
     it('never lets in what is on the ignore list', function (array $ignored, array $appProject) {
         config(['tarmac.sync_ignore' => $ignored]);
 
@@ -171,6 +208,7 @@ describe('sync_projects', function () {
         'part of a name' => [['secret*'], fn () => appProject('Secret plans', 'github.com/example/plans')],
         'a name with a slash' => [['Clients/Secret'], fn () => appProject('clients/secret')],
         'a repo' => [['https://github.com/Example/Secret.git'], fn () => appProject('Plans', 'git@github.com:example/secret.git')],
+        'a repo over SSH on another port' => [['github.com/example-org/*'], fn () => appProject('Plans', 'ssh://git@ssh.github.com:443/example-org/plans.git')],
         'every repo of an owner' => [['github.com/example-org/*'], fn () => appProject('Plans', 'https://sam@github.com/Example-Org/plans')],
     ]);
 
@@ -275,7 +313,7 @@ describe('links on the project screen', function () {
         actingAs(User::factory()->create());
 
         livewire(ListProjects::class)
-            ->callAction($this->edit, ['links' => [$this->desktop->id => null, $this->laptop->id => $this->harbor->id]])
+            ->callAction($this->edit, ['links' => [$this->desktop->id => 'remove', $this->laptop->id => $this->harbor->id]])
             ->assertHasNoFormErrors();
 
         expect($this->harbor->links()->pluck('id')->all())->toBe([$this->laptop->id])
@@ -284,12 +322,34 @@ describe('links on the project screen', function () {
 
     it('leaves a link alone that someone else moved in the meantime', function () {
         actingAs($user = User::factory()->create());
-        $page = livewire(ListProjects::class)->mountAction($this->edit)->setActionData(['links' => [$this->desktop->id => null, $this->laptop->id => $this->harbor->id]]);
+        $page = livewire(ListProjects::class)->mountAction($this->edit)->setActionData(['links' => [$this->desktop->id => 'remove', $this->laptop->id => $this->harbor->id]]);
         app(MoveProjectLink::class)->handle($user, $this->desktop, $this->notes);
 
         $page->callMountedAction()->assertHasNoFormErrors();
 
         expect($this->desktop->fresh()->project_id)->toBe($this->notes->id);
+    });
+
+    it('leaves a link alone that came after the form was opened', function () {
+        actingAs($user = User::factory()->create());
+        $page = livewire(ListProjects::class)->mountAction($this->edit)->setActionData(['name' => 'Port']);
+        app(SyncProjects::class)->handle($user, [appProject('Harbor', 'github.com/example/harbor', 'Studio')]);
+
+        $page->callMountedAction()->assertHasNoFormErrors();
+
+        expect($this->harbor->fresh())->name->toBe('Port')
+            ->and($this->harbor->links()->pluck('machine')->all())->toBe(['Desktop', 'Laptop', 'Studio']);
+    });
+
+    it('tells projects with the same name apart', function () {
+        Project::factory()->create(['name' => 'Notes', 'repo' => 'github.com/example/notes']);
+        ($this->sync)(appProject('Notes', machine: 'Laptop'));
+        actingAs(User::factory()->create());
+
+        livewire(ListProjects::class)
+            ->mountAction($this->edit)
+            ->assertMountedActionModalSee(['Notes (github.com/example/notes)', 'Notes (Linked to Laptop)', "Notes (ID {$this->notes->id})"])
+            ->assertMountedActionModalDontSee('Harbor (');
     });
 
     it('keeps people with project limits to their own projects', function () {

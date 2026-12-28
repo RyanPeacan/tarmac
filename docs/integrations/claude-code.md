@@ -4,14 +4,15 @@
 
 1. In Tarmac, open **Agents** and add an agent for Claude Code, such as Builder.
 2. Open **Tokens** and choose **New token**. Cover that agent, choose its access and projects, and copy the token. Tarmac shows it once.
-3. Add Tarmac to Claude Code:
+3. Add Tarmac to Claude Code. The first command waits for you to paste the token, so it stays out of your shell history:
 
    ```sh
+   read -rs TARMAC_TOKEN
    claude mcp add --transport http --scope user tarmac https://tarmac.example.com/mcp \
-     --header "Authorization: Bearer <token>"
+     --header "Authorization: Bearer $TARMAC_TOKEN"
    ```
 
-   `--scope user` makes it available in all your projects. Leave it out to use Tarmac in the current one only.
+   Claude Code keeps the token in its own settings file, so don't share that file. `--scope user` makes it available in all your projects. Leave it out to use Tarmac in the current one only.
 4. Run `claude mcp list`. It should say that `tarmac` is connected.
 
 To share the server with a team, put it in the project's `.mcp.json` and keep the token out of it. Each person then sets `TARMAC_TOKEN` in their own environment:

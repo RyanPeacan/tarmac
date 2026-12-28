@@ -35,6 +35,8 @@ class ProjectResource extends Resource
 {
     use RunsActions;
 
+    private const string REMOVE_LINK = 'remove';
+
     protected static ?string $model = Project::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFolder;
@@ -109,6 +111,8 @@ class ProjectResource extends Resource
                 ->placeholder('github.com/example/app')
                 ->maxLength(255)
                 ->extraAttributes(['class' => 'is-mono'])
+                ->disabled(fn (): bool => self::actor()->projectAccess()->isLimited())
+                ->helperText(fn (): ?string => self::actor()->projectAccess()->isLimited() ? 'Only people who see every project can change this.' : null)
                 ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                     try {
                         (new Project)->fill(['repo' => is_string($value) ? $value : null]);
@@ -126,19 +130,35 @@ class ProjectResource extends Resource
         return $machines->isEmpty() ? null : 'Linked to '.$machines->join(', ', ' and ');
     }
 
+    /**
+     * @return array<int|string, string>
+     */
+    private static function linkChoices(): array
+    {
+        $projects = self::getEloquentQuery()->whereNull('archived_at')->orderBy('name')->get();
+        $names = $projects->countBy('name');
+
+        $choices = $projects->mapWithKeys(fn (Project $project): array => [$project->id => $names[$project->name] === 1
+            ? $project->name
+            : "{$project->name} (".($project->repo ?? self::describeMachines($project) ?? "ID {$project->id}").')'])->all();
+
+        return $choices + [self::REMOVE_LINK => 'Remove this link'];
+    }
+
     private static function linkFields(Project $project): Section
     {
         $links = $project->links;
-        $projects = $links->isEmpty() ? [] : Project::query()->visibleTo(self::actor())->whereNull('archived_at')->orderBy('name')->pluck('name', 'id')->all();
+        $choices = $links->isEmpty() ? [] : self::linkChoices();
 
         return Section::make('The same project in other apps')
             ->description('Move a link to another project, or remove it. A sync leaves a moved link where it is, and adds a removed one again if the app still has the project.')
             ->visible($links->isNotEmpty())
+            ->extraAttributes(['class' => 'project-links'])
             ->schema(array_values($links->map(fn (ProjectLink $link): Select => Select::make("links.{$link->id}")
                 ->label($link->label())
                 ->helperText("ID {$link->app_project_id}")
-                ->options($projects)
-                ->placeholder('Remove this link')
+                ->options($choices)
+                ->selectablePlaceholder(false)
                 ->native())->all()));
     }
 
@@ -161,15 +181,17 @@ class ProjectResource extends Resource
             ->extraModalFooterActions([self::archiveAction()])
             ->action(function (Project $record, array $data, BoardTransaction $board, UpdateProject $updateProject, MoveProjectLink $moveLink, RemoveProjectLink $removeLink): void {
                 $board->run(function () use ($record, $data, $updateProject, $moveLink, $removeLink): void {
+                    // A disabled field sends nothing.
+                    $data += ['repo' => $record->repo];
                     $updateProject->handle(self::actor(), $record, $data['name'], $data['color'], $data['repo']);
 
                     foreach ($record->links()->findMany(array_keys($data['links'] ?? [])) as $link) {
-                        $projectId = $data['links'][$link->id];
+                        $choice = $data['links'][$link->id];
 
-                        if ($projectId === null) {
+                        if ($choice === self::REMOVE_LINK) {
                             $removeLink->handle(self::actor(), $link);
-                        } elseif ((int) $projectId !== $record->id) {
-                            $moveLink->handle(self::actor(), $link, Project::query()->findOrFail((int) $projectId));
+                        } elseif ($choice !== null && (int) $choice !== $record->id) { // Null: the link came after the form was opened.
+                            $moveLink->handle(self::actor(), $link, Project::query()->findOrFail((int) $choice));
                         }
                     }
                 });
