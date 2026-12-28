@@ -39,6 +39,9 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - An `Agent` acts through a token, whose access is set with `actingWith()`. Without it, the agent sees nothing.
 - A `ConnectedApp` is a chat app that acts as a person. Passport's tokens only work while it exists, and `User::actingVia()` takes away admin rights.
 - MCP tools find out who is calling through `App\Mcp\Caller`. A tool that changes something extends `ChangeTool`, which hides it from read-only tokens and says which agent or person acts.
+- MCP tools find what a caller names through `App\Mcp\Lookup`, and describe cards with `App\Mcp\CardAnswers`. Both leave out what the caller can't see.
+- Every tool on `/mcp` has a case in `tests/Feature/ToolRulesTest.php`, which checks the rules they all follow.
+- A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice.
 - Show text from people and agents with `App\Support\Markdown`, never as raw HTML.
 - Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.
 - Settings live in `config/tarmac.php` with sensible defaults, and `.env.example` explains each one.

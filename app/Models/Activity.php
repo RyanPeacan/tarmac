@@ -32,6 +32,16 @@ class Activity extends Model
     }
 
     /**
+     * The card that was added or removed as a blocker. The reader may not be allowed to see it.
+     */
+    public function blockerKey(): ?string
+    {
+        $key = $this->properties['blocker'] ?? null;
+
+        return $key === null ? null : (string) $key;
+    }
+
+    /**
      * What changed, for the events that say more than their label.
      */
     public function detail(): ?string

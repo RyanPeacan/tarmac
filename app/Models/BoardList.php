@@ -49,9 +49,16 @@ class BoardList extends Model
     /**
      * The top card that is free to start on.
      */
-    public function nextCard(User|Agent $actor): ?Card
+    public function nextCard(User|Agent|McpClient|ConnectedApp $viewer, ?Project $project = null): ?Card
     {
-        return $this->cards()->onBoard()->visibleTo($actor)->unclaimed()->unblocked()->ordered()->first();
+        return $this->cards()
+            ->onBoard()
+            ->visibleTo($viewer)
+            ->when($project, fn (Builder $cards, Project $project) => $cards->where('cards.project_id', $project->id))
+            ->unclaimed()
+            ->unblocked()
+            ->ordered()
+            ->first();
     }
 
     /**

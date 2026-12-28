@@ -164,14 +164,36 @@ function connectApp(User $user, string $access = 'full', string $name = 'Claude'
 }
 
 /**
+ * @param  array<string, mixed>  $arguments
+ */
+function callTool(string $secret, string $tool, array $arguments = []): TestResponse
+{
+    return callMcp($secret, 'tools/call', ['name' => $tool, 'arguments' => (object) $arguments]);
+}
+
+/**
+ * @param  array<string, mixed>  $arguments
+ * @return array<string, mixed>
+ */
+function toolAnswer(string $secret, string $tool, array $arguments = []): array
+{
+    return callTool($secret, $tool, $arguments)->assertOk()->assertJsonPath('result.isError', false)->json('result.structuredContent');
+}
+
+/**
+ * @param  array<string, mixed>  $arguments
+ */
+function toolError(string $secret, string $tool, array $arguments = []): string
+{
+    return callTool($secret, $tool, $arguments)->assertOk()->assertJsonPath('result.isError', true)->json('result.content.0.text');
+}
+
+/**
  * @return array<string, mixed>
  */
 function whoami(string $secret): array
 {
-    return callMcp($secret, 'tools/call', ['name' => 'whoami', 'arguments' => (object) []])
-        ->assertOk()
-        ->assertJsonPath('result.isError', false)
-        ->json('result.structuredContent');
+    return toolAnswer($secret, 'whoami');
 }
 
 function renameCard(string $secret, array $arguments = []): string
