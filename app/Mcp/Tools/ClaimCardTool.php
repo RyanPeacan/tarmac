@@ -28,7 +28,7 @@ class ClaimCardTool extends CardChangeTool
 {
     public function shouldRegister(): bool
     {
-        return $this->caller->canClaim();
+        return $this->caller->canActAsAgent();
     }
 
     public function schema(JsonSchema $schema): array

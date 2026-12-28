@@ -142,10 +142,6 @@ class BoardListResource extends Resource
                 ->label('Send a webhook when a card lands here')
                 ->helperText('A blocked card waits until its last blocker is finished.')
                 ->live(),
-            Callout::make('Nothing is sent yet')
-                ->description(fn (): HtmlString => new TextWithLink('No working webhook covers this list.', 'Open Webhooks', WebhookResource::getUrl()))
-                ->warning()
-                ->visible(fn (Get $get, ?BoardList $record): bool => $get('sends_landing_webhooks') && ! $record?->webhooks()->active()->exists()),
             TextInput::make('resend_minutes')
                 ->label('Send again until an agent claims the card')
                 ->prefix('Every')
@@ -155,12 +151,20 @@ class BoardListResource extends Resource
                 ->maxValue(10_080)
                 ->helperText('Leave it empty to send once. Webhooks pause for a card after '.config()->integer('tarmac.card_webhook_limit').' deliveries in 24 hours.')
                 ->visible(fn (Get $get): bool => (bool) $get('sends_landing_webhooks')),
+            Toggle::make('sends_comment_webhooks')
+                ->label('Send a webhook when someone comments on a card here')
+                ->helperText('Agents that watch a card are woken either way.')
+                ->live(),
+            Callout::make('Nothing is sent for this list yet')
+                ->description(fn (): HtmlString => new TextWithLink('No working webhook covers this list.', 'Open Webhooks', WebhookResource::getUrl()))
+                ->warning()
+                ->visible(fn (Get $get, ?BoardList $record): bool => ($get('sends_landing_webhooks') || $get('sends_comment_webhooks')) && ! $record?->webhooks()->active()->exists()),
         ];
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{name: string, color: Color, isFinished: bool, sendsLandingWebhooks: bool, resendMinutes: int|null}
+     * @return array{name: string, color: Color, isFinished: bool, sendsLandingWebhooks: bool, resendMinutes: int|null, sendsCommentWebhooks: bool}
      */
     public static function arguments(array $data): array
     {
@@ -170,6 +174,7 @@ class BoardListResource extends Resource
             'isFinished' => $data['is_finished'],
             'sendsLandingWebhooks' => $data['sends_landing_webhooks'],
             'resendMinutes' => filled($data['resend_minutes'] ?? null) ? (int) $data['resend_minutes'] : null,
+            'sendsCommentWebhooks' => $data['sends_comment_webhooks'],
         ];
     }
 
@@ -181,7 +186,7 @@ class BoardListResource extends Resource
             ->modalDescription(fn (BoardList $record): string => $record->name)
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('Save list')
-            ->fillForm(fn (BoardList $record): array => $record->only(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'resend_minutes']))
+            ->fillForm(fn (BoardList $record): array => $record->only(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'sends_comment_webhooks', 'resend_minutes']))
             ->schema(self::fields())
             ->action(function (BoardList $record, array $data, UpdateList $updateList): void {
                 $updateList->handle(self::actor(), $record, ...self::arguments($data));
@@ -264,7 +269,8 @@ class BoardListResource extends Resource
                 $record->resend_minutes === null => 'Sends webhooks',
                 default => "Sends webhooks · every {$record->resend_minutes} min",
             },
-            $record->sends_landing_webhooks && ! $record->getAttribute('has_webhook') ? self::NO_WEBHOOK : null,
+            $record->sends_comment_webhooks ? 'Sends comments' : null,
+            ($record->sends_landing_webhooks || $record->sends_comment_webhooks) && ! $record->getAttribute('has_webhook') ? self::NO_WEBHOOK : null,
         ]));
     }
 

@@ -8,12 +8,12 @@ use App\Actions\Webhooks\RecordDeliveries;
 use App\Enums\DeliveryStatus;
 use App\Enums\LandingReason;
 use App\Enums\WebhookEvent;
-use App\Filament\Pages\ShowCard;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Webhooks\CardData;
 use Illuminate\Database\Eloquent\Builder;
 
 class SendLandedCard
@@ -34,24 +34,14 @@ class SendLandedCard
             ->active()
             ->when($actor === null, fn (Builder $query) => $query->whereDoesntHave(
                 'deliveries',
-                fn (Builder $deliveries) => $deliveries->whereBelongsTo($card)->where('status', DeliveryStatus::Pending),
+                fn (Builder $deliveries) => $deliveries->whereBelongsTo($card)->where('event_type', WebhookEvent::CardLanded)->where('status', DeliveryStatus::Pending),
             ))
             ->get()
             ->filter(fn (Webhook $webhook): bool => $webhook->projectAccess()->allows($card->project_id));
 
         $this->recordDeliveries->handle(WebhookEvent::CardLanded, [
             'reason' => $reason,
-            'card' => ['key' => $card->key, 'url' => ShowCard::getUrl(['cardKey' => $card->key])],
-            'list' => $list->only(['id', 'name']),
-            'project' => $card->project?->only(['id', 'name', 'repo']),
-            'actor' => [
-                'type' => match (true) {
-                    $actor === null => 'server',
-                    $actor instanceof Agent => 'agent',
-                    default => 'person',
-                },
-                'name' => $actor?->name,
-            ],
+            ...CardData::for($card, $list, $actor),
         ], $webhooks, $card, $card->project_id);
     }
 }

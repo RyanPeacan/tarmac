@@ -42,7 +42,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - MCP tools find what a caller names through `App\Mcp\Lookup`, and describe cards with `App\Mcp\CardAnswers` and projects with `App\Mcp\ProjectAnswers`. They leave out what the caller can't see.
 - Every tool on `/mcp` has a case in `tests/Feature/ToolRulesTest.php`, which checks the rules they all follow.
 - A tool that creates or claims something takes a `request_id` and runs in `ChangeTool::once()`, so a repeated call isn't done twice.
-- A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them.
+- A card that lands goes through `AnnounceLandedCard`, which records its webhook deliveries in the same transaction. `SendWebhook` sends them. A new comment goes through `AnnounceComment` in the same way.
+- Card text is never stored with a delivery. `WebhookDelivery::bodyToSend()` adds it for webhooks that include it.
 - Every delivery is made by `RecordDeliveries`, which pauses a card that causes too many. `CountOutcome` pauses a webhook that keeps failing.
 - Never store, log or show a webhook's address or secret outside its own settings. Before connecting, check the address with `App\Webhooks\WebhookAddress` and connect to the IP addresses it returns.
 - Show text from people and agents with `App\Support\Markdown`, never as raw HTML.

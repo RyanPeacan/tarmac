@@ -22,9 +22,9 @@ class CreateList
     /**
      * @param  int|null  $resendMinutes  Null means never.
      */
-    public function handle(User $actor, string $name, Color $color, bool $isFinished = false, bool $sendsLandingWebhooks = false, ?int $resendMinutes = null): BoardList
+    public function handle(User $actor, string $name, Color $color, bool $isFinished = false, bool $sendsLandingWebhooks = false, ?int $resendMinutes = null, bool $sendsCommentWebhooks = false): BoardList
     {
-        return $this->board->run(function () use ($actor, $name, $color, $isFinished, $sendsLandingWebhooks, $resendMinutes): BoardList {
+        return $this->board->run(function () use ($actor, $name, $color, $isFinished, $sendsLandingWebhooks, $resendMinutes, $sendsCommentWebhooks): BoardList {
             Gate::forUser($actor)->authorize('create', BoardList::class);
 
             $list = BoardList::create([
@@ -33,6 +33,7 @@ class CreateList
                 'is_finished' => $isFinished,
                 'sends_landing_webhooks' => $sendsLandingWebhooks,
                 'resend_minutes' => $resendMinutes,
+                'sends_comment_webhooks' => $sendsCommentWebhooks,
                 'position' => (int) BoardList::query()->max('position') + 1,
             ]);
 

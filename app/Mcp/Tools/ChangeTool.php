@@ -71,13 +71,13 @@ abstract class ChangeTool extends Tool
     }
 
     /**
-     * @throws DomainException when a chat app, which acts as a person, wants to claim a card
+     * @throws DomainException when a chat app, which acts as a person, wants to claim or watch a card
      */
     protected function agent(Agent|User $actor): Agent
     {
         return $actor instanceof Agent
             ? $actor
-            : throw new DomainException("Only agents can claim cards, and you act as {$actor->name}.");
+            : throw new DomainException("Only agents can claim or watch cards, and you act as {$actor->name}.");
     }
 
     protected function requestIdSchema(JsonSchema $schema): Type

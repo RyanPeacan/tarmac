@@ -26,11 +26,12 @@ class UpdateWebhook
      * @param  list<int>  $listIds
      * @param  list<int>  $agentIds
      * @param  list<int>|null  $projectIds  Null means every project, and cards without one.
+     * @param  bool|null  $includesText  Null leaves it as it is.
      * @return Webhook With a new secret when wasChanged('address'). Show that to the admin once.
      *
      * @throws InvalidWebhookAddressException
      */
-    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds): Webhook
+    public function handle(User $actor, Webhook $webhook, string $name, #[SensitiveParameter] string $address, array $listIds, array $agentIds, ?array $projectIds, ?bool $includesText = null): Webhook
     {
         Gate::forUser($actor)->authorize('update', $webhook);
 
@@ -38,10 +39,10 @@ class UpdateWebhook
             $this->webhookAddress->check($address);
         }
 
-        return $this->board->run(function () use ($actor, $webhook, $name, $address, $listIds, $agentIds, $projectIds): Webhook {
+        return $this->board->run(function () use ($actor, $webhook, $name, $address, $listIds, $agentIds, $projectIds, $includesText): Webhook {
             $webhook = Webhook::query()->findOrFail($webhook->id);
             $previousName = $webhook->name;
-            $webhook->fill(['name' => $name, 'has_project_limits' => $projectIds !== null]);
+            $webhook->fill(['name' => $name, 'has_project_limits' => $projectIds !== null, 'includes_text' => $includesText ?? $webhook->includes_text]);
 
             // After APP_KEY is replaced, setting even the same address counts as a change.
             if ($webhook->address !== $address) {

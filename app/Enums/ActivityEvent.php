@@ -70,6 +70,8 @@ enum ActivityEvent: string implements HasLabel
     case TwoFactorReset = 'user.two_factor_reset';
     case RecoveryCodesReplaced = 'user.recovery_codes_replaced';
     case RecoveryCodeUsed = 'user.recovery_code_used';
+    case WatcherAdded = 'card.watcher_added';
+    case WatcherRemoved = 'card.watcher_removed';
     case WebhookCreated = 'webhook.created';
     case WebhookDeleted = 'webhook.deleted';
     case WebhookEdited = 'webhook.edited';
@@ -140,6 +142,8 @@ enum ActivityEvent: string implements HasLabel
             self::TwoFactorReset => 'Reset two-factor login',
             self::RecoveryCodesReplaced => 'Replaced recovery codes',
             self::RecoveryCodeUsed => 'Used a recovery code',
+            self::WatcherAdded => 'Added a watcher',
+            self::WatcherRemoved => 'Removed a watcher',
             self::WebhookCreated => 'Created webhook',
             self::WebhookDeleted => 'Deleted webhook',
             self::WebhookEdited => 'Edited webhook',

@@ -22,12 +22,13 @@ use Illuminate\Support\Carbon;
  * @property string $address
  * @property string $secret
  * @property bool $has_project_limits
+ * @property bool $includes_text Whether it gets the card's title and the text of comments.
  * @property int $failures How many deliveries in a row failed for good.
  * @property Carbon|null $paused_at
  * @property string|null $pause_reason Null when an admin paused it.
  * @property-read WebhookDelivery|null $latestDelivery
  */
-#[Fillable(['name', 'address', 'has_project_limits'])]
+#[Fillable(['name', 'address', 'has_project_limits', 'includes_text'])]
 #[Hidden(['address', 'secret'])]
 class Webhook extends Model
 {
@@ -43,13 +44,14 @@ class Webhook extends Model
             'address' => 'encrypted',
             'secret' => 'encrypted',
             'has_project_limits' => 'boolean',
+            'includes_text' => 'boolean',
             'failures' => 'integer',
             'paused_at' => 'datetime',
         ];
     }
 
     /**
-     * The lists that trigger it, as long as their own switch is on.
+     * The lists that trigger it, as long as their own switch for the event is on.
      *
      * @return BelongsToMany<BoardList, $this>
      */
@@ -59,7 +61,7 @@ class Webhook extends Model
     }
 
     /**
-     * The agents it wakes.
+     * The agents it wakes. It gets the comments on every card they watch.
      *
      * @return BelongsToMany<Agent, $this>
      */
@@ -136,7 +138,7 @@ class Webhook extends Model
     }
 
     /**
-     * @return array{lists: string, agents: string, projects: string|null}
+     * @return array{lists: string, agents: string, projects: string|null, includes_text: bool}
      */
     public function describeForActivity(): array
     {
@@ -144,6 +146,7 @@ class Webhook extends Model
             'lists' => $this->lists()->pluck('name')->implode(', '),
             'agents' => $this->agents()->pluck('name')->implode(', '),
             'projects' => $this->has_project_limits ? $this->limitedProjects()->pluck('name')->implode(', ') : null,
+            'includes_text' => $this->includes_text,
         ];
     }
 }

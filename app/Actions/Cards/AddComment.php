@@ -18,6 +18,7 @@ class AddComment
     public function __construct(
         private BoardTransaction $board,
         private RecordActivity $recordActivity,
+        private AnnounceComment $announceComment,
     ) {}
 
     public function handle(User|Agent $actor, Card $card, string $body): Comment
@@ -33,6 +34,7 @@ class AddComment
             $comment->save();
 
             $this->recordActivity->handle(ActivityEvent::CommentAdded, $card, $actor, ['comment_id' => $comment->id]);
+            $this->announceComment->handle($comment, $card, $actor);
 
             return $comment;
         });

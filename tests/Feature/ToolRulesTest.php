@@ -182,6 +182,21 @@ dataset('tools', $tools = [
         isOnlyForHolder: true,
         prepare: fn (Card $card) => $card->blockers()->attach(Card::factory()->for($card->list, 'list')->for($card->project)->create(['title' => 'Classified blocker'])),
     )],
+    'watch_card' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key],
+        worked: fn (Card $card, array $answer) => $card->watchers()->sole()->name === 'Builder' && $answer['watchers'] === ['Builder'],
+        wrong: ['card' => 'TAR-999999'],
+        complaint: 'You can\'t see a card called "TAR-999999"',
+        changes: true,
+    )],
+    'unwatch_card' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key],
+        worked: fn (Card $card, array $answer) => $card->watchers()->doesntExist() && $answer['watchers'] === [],
+        wrong: ['card' => 'TAR-999999'],
+        complaint: 'You can\'t see a card called "TAR-999999"',
+        changes: true,
+        prepare: fn (Card $card) => $card->watchers()->attach(Agent::firstWhere('name', 'Builder')),
+    )],
     'list_projects' => [fn () => new ToolCase(
         arguments: fn (Card $card) => [],
         worked: fn (Card $card, array $answer) => $answer['projects'][0]['name'] === 'Classified project' && $answer['projects'][0]['cards'] === 1,

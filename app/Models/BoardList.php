@@ -20,10 +20,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $position
  * @property bool $is_finished
  * @property bool $sends_landing_webhooks
+ * @property bool $sends_comment_webhooks
  * @property int|null $resend_minutes How often a card is sent again until an agent claims it. Null means never.
  */
 #[Table('lists')]
-#[Fillable(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'resend_minutes', 'position'])]
+#[Fillable(['name', 'color', 'is_finished', 'sends_landing_webhooks', 'sends_comment_webhooks', 'resend_minutes', 'position'])]
 class BoardList extends Model
 {
     /** @use HasFactory<BoardListFactory> */
@@ -39,6 +40,7 @@ class BoardList extends Model
             'position' => 'integer',
             'is_finished' => 'boolean',
             'sends_landing_webhooks' => 'boolean',
+            'sends_comment_webhooks' => 'boolean',
             'resend_minutes' => 'integer',
         ];
     }
@@ -52,7 +54,7 @@ class BoardList extends Model
     }
 
     /**
-     * The webhooks its cards can go to, as long as its switch is on.
+     * The webhooks its cards can go to, as long as the switch for the event is on.
      *
      * @return BelongsToMany<Webhook, $this>
      */

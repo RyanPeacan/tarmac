@@ -106,14 +106,15 @@ class SendWebhook implements ShouldQueue
         $webhook = $this->delivery->webhook;
         ['host' => $host, 'port' => $port, 'ips' => $ips] = $webhookAddress->check($webhook->address);
         $ips = array_map(fn (string $ip): string => str_contains($ip, ':') ? "[{$ip}]" : $ip, $ips);
+        $body = $this->delivery->bodyToSend();
         $status = null;
 
         try {
             return Http::withHeaders([
                 'User-Agent' => 'Tarmac',
-                ...SignatureHeaders::for($webhook->secret, $this->delivery->event_id, now()->getTimestamp(), $this->delivery->body),
+                ...SignatureHeaders::for($webhook->secret, $this->delivery->event_id, now()->getTimestamp(), $body),
             ])
-                ->withBody($this->delivery->body, 'application/json')
+                ->withBody($body, 'application/json')
                 ->connectTimeout(self::SECONDS_TO_CONNECT)
                 ->timeout(self::SECONDS_TO_ANSWER)
                 ->withoutRedirecting()

@@ -8,6 +8,7 @@ use App\Enums\ActivityEvent;
 use App\Enums\CardState;
 use App\Filament\Pages\ShowCard;
 use App\Models\Activity;
+use App\Models\Agent;
 use App\Models\Card;
 use App\Models\CardLink;
 use App\Models\ChecklistItem;
@@ -83,9 +84,18 @@ final readonly class CardAnswers
             ...$this->blockers($card),
             'blocks' => $isUnfinished ? $this->related($card->blocks()->onBoard()->visibleTo($this->caller->client)->getQuery()) : [],
             'hidden_blocks' => $isUnfinished ? $this->countHidden($card->blocks()->onBoard()->getQuery()) : 0,
+            'watchers' => $this->watchers($card),
             'comments' => $this->comments($card, $commentsPage),
             ...($activityPage === null ? [] : ['activity' => $this->activity($card, $activityPage)]),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function watchers(Card $card): array
+    {
+        return array_values($card->watchers()->get()->map(fn (Agent $agent): string => $agent->name)->all());
     }
 
     /**

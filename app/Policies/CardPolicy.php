@@ -36,7 +36,7 @@ class CardPolicy
     }
 
     /**
-     * Covers everything on the card except comments.
+     * Covers everything on the card except comments and watchers.
      */
     public function update(User|Agent $actor, Card $card): Response
     {
@@ -46,6 +46,14 @@ class CardPolicy
     public function comment(User|Agent $actor, Card $card): bool
     {
         return $this->view($actor, $card) && $card->isOnBoard();
+    }
+
+    /**
+     * Also decides who can stop the agent from watching.
+     */
+    public function watch(User|Agent $actor, Card $card, Agent $watcher): bool
+    {
+        return $this->comment($actor, $card) && ($actor instanceof User || $actor->is($watcher));
     }
 
     /**

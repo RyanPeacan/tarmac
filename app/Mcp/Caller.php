@@ -28,9 +28,9 @@ final readonly class Caller
     }
 
     /**
-     * Only agents claim cards, so a chat app can't: it acts as a person.
+     * Only agents claim and watch cards, so a chat app can't: it acts as a person.
      */
-    public function canClaim(): bool
+    public function canActAsAgent(): bool
     {
         return $this->canChange() && $this->client instanceof McpClient;
     }

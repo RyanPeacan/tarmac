@@ -11,6 +11,7 @@ use App\Jobs\SendWebhook;
 use App\Models\Card;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -21,38 +22,43 @@ class RecordDeliveries
     public function __construct(private RecordActivity $recordActivity) {}
 
     /**
-     * Makes one event and sends it to each webhook. Pauses the webhooks of a card that
-     * has had too many, and does nothing for a card where they are paused already.
+     * Sends an event to each webhook. Pauses the webhooks of a card that has had too many,
+     * and does nothing for a card where they are paused already.
+     *
+     * Webhooks that are told the same get the same event id. Others get their own, or a receiver
+     * behind two of them would drop the second as a repeat.
      *
      * Call it inside a BoardTransaction, after every change is saved, so a delivery
      * is recorded exactly when the change is.
      *
-     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>|Closure(Webhook): array<string, mixed>  $data  Without card text, which WebhookDelivery::bodyToSend() adds.
      * @param  Collection<int, Webhook>  $webhooks
      * @param  int|null  $projectId  The project the data is about.
      */
-    public function handle(WebhookEvent $event, array $data, Collection $webhooks, ?Card $card = null, ?int $projectId = null): void
+    public function handle(WebhookEvent $event, array|Closure $data, Collection $webhooks, ?Card $card = null, ?int $projectId = null): void
     {
         if ($webhooks->isEmpty() || $card?->webhooks_paused_at !== null) {
             return;
         }
 
-        $id = 'evt_'.Str::ulid();
-        $body = json_encode([
-            'id' => $id,
-            'type' => $event,
-            'timestamp' => now()->toIso8601ZuluString(),
-            'data' => $data,
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $ids = [];
 
         foreach ($webhooks as $webhook) {
+            $told = $data instanceof Closure ? $data($webhook) : $data;
+            $id = $ids[json_encode($told, JSON_THROW_ON_ERROR)] ??= 'evt_'.Str::ulid();
+
             /** @var WebhookDelivery $delivery */
             $delivery = $webhook->deliveries()->create([
                 'event_id' => $id,
                 'event_type' => $event,
                 'card_id' => $card?->id,
                 'project_id' => $projectId,
-                'body' => $body,
+                'body' => json_encode([
+                    'id' => $id,
+                    'type' => $event,
+                    'timestamp' => now()->toIso8601ZuluString(),
+                    'data' => $told,
+                ], WebhookDelivery::JSON_FLAGS),
                 'next_attempt_at' => now(),
             ]);
 

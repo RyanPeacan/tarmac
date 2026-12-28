@@ -20,7 +20,7 @@ class ListWebhooks extends ListRecords
 
     protected static string $resource = WebhookResource::class;
 
-    protected ?string $subheading = 'Tell other services when a card lands in a list.';
+    protected ?string $subheading = 'Tell other services when a card lands in a list or someone comments.';
 
     protected function getHeaderActions(): array
     {
