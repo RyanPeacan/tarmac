@@ -63,7 +63,7 @@ class AppPanelProvider extends PanelProvider
                 ->middleware('throttle:30,1')
                 ->name('invite'))
             ->authenticatedRoutes(fn () => Route::middleware(EnsureMultiFactorAuthenticationIsEnabled::class)->name('attachments.')->group(function (): void {
-                Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->whereNumber('attachment')->name('show');
+                Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->where('attachment', '\d{1,18}')->name('show');
                 Route::put('/cards/{cardKey}/attachments', [AttachmentController::class, 'store'])->middleware('throttle:120,1,attachments')->name('store');
             }))
             ->defaultAvatarProvider(InitialsAvatarProvider::class)

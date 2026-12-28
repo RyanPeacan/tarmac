@@ -15,6 +15,11 @@ class InvalidFileException extends DomainException implements ShouldntReport
         return new self('This file is empty.');
     }
 
+    public static function form(): self
+    {
+        return new self('Send the file itself, not a form. With curl, use -T instead of -F.');
+    }
+
     public static function tooLarge(): self
     {
         return new self('This file is larger than '.config()->integer('tarmac.attachment_max_mb').' MB.');

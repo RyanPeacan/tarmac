@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Mcp\Caller;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -106,6 +107,18 @@ class FileAddress extends Model
         return $client !== null && $client->newQuery()->whereKey($client->getKey())->active()->exists()
             ? new Caller($client)
             : null;
+    }
+
+    /**
+     * Who sends a file with it: the agent or person, with the access they have now. Null once they may not.
+     */
+    public function actor(): Agent|User|null
+    {
+        try {
+            return $this->fresh()?->caller()?->actor($this->agent?->name);
+        } catch (AuthorizationException) {
+            return null;
+        }
     }
 
     /**

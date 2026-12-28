@@ -7,11 +7,11 @@ namespace App\Http\Controllers;
 use App\Actions\Cards\AddAttachment;
 use App\Attachments\FileResponse;
 use App\Exceptions\FileAddressGoneException;
+use App\Exceptions\InvalidFileException;
 use App\Mcp\CardAnswers;
 use App\Models\Attachment;
 use App\Models\Card;
 use App\Models\FileAddress;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,11 +39,11 @@ class FileAddressController
         $address = FileAddress::usable($secret)->whereNull('attachment_id')->first();
         $caller = $address?->caller() ?? throw new FileAddressGoneException;
         $card = Card::withTrashed()->visibleTo($caller->client)->find($address->card_id) ?? throw new FileAddressGoneException;
+        $actor = $address->actor() ?? throw new FileAddressGoneException;
 
-        try {
-            $actor = $caller->actor($address->agent?->name);
-        } catch (AuthorizationException) {
-            throw new FileAddressGoneException;
+        // PHP has already taken such a body apart, so nothing would be left to read.
+        if (str_starts_with((string) $request->header('Content-Type'), 'multipart/')) {
+            throw InvalidFileException::form();
         }
 
         $attachment = $addAttachment->handle($actor, $card, (string) $address->name, $request->getContent(true), $address);

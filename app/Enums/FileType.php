@@ -27,10 +27,11 @@ enum FileType: string
      */
     public static function of(string $path): ?self
     {
-        $type = self::tryFrom((string) (new finfo(FILEINFO_MIME_TYPE))->file($path));
+        $found = (string) (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        $type = in_array($found, ['audio/mp4', 'video/x-m4v'], true) ? self::Mp4 : self::tryFrom($found);
 
         return match (true) {
-            $type === null, $type === self::Text => self::isText($path) ? self::Text : null,
+            $type === null, $type === self::Text, $type === self::Pdf && ! self::isPdf($path) => self::isText($path) ? self::Text : null,
             $type->isImage() => @getimagesize($path) === false ? null : $type,
             default => $type,
         };
@@ -53,6 +54,14 @@ enum FileType: string
             self::Mp4 => 'MP4 video',
             self::Text => 'Text file',
         };
+    }
+
+    /**
+     * Text that only mentions the start of a PDF is reported as one too.
+     */
+    private static function isPdf(string $path): bool
+    {
+        return file_get_contents($path, length: 5) === '%PDF-';
     }
 
     private static function isText(string $path): bool

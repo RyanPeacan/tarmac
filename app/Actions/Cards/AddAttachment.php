@@ -42,6 +42,10 @@ class AddAttachment
 
         try {
             return $this->board->run(function () use ($actor, $card, $name, $file, $address): Attachment {
+                if ($address !== null) {
+                    $actor = $address->actor() ?? throw new FileAddressGoneException;
+                }
+
                 $card = Card::withTrashed()->findOrFail($card->id);
                 Gate::forUser($actor)->authorize('update', $card);
 

@@ -93,6 +93,9 @@ describe('what is kept', function () {
         'PDF' => [fn () => "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n", FileType::Pdf],
         'ZIP' => [fn () => "PK\x03\x04\x14\0\0\0\x08\0".str_repeat("\0", 40), FileType::Zip],
         'MP4' => [fn () => "\0\0\0\x20ftypisom\0\0\x02\0isomiso2avc1mp41".str_repeat("\0", 40), FileType::Mp4],
+        'MP4 from a Sony camera' => [fn () => "\0\0\0\x1CftypMSNV\0\0\0\0MSNVmp42isom".str_repeat("\0", 40), FileType::Mp4],
+        'MP4 from Apple' => [fn () => "\0\0\0\x1CftypM4V \0\0\0\0M4V mp42isom".str_repeat("\0", 40), FileType::Mp4],
+        'Markdown about PDFs' => [fn () => "# How PDF works\n\nIt starts with\n%PDF-1.7\n", FileType::Text],
         'text' => [fn () => "Größe: 5 µm\n", FileType::Text],
         'JSON' => [fn () => '{"a": 1}', FileType::Text],
         'Markdown' => [fn () => "# Plan\n\n- [ ] Ship it → *soon*\n\n```php\n<?php echo 1;\n```\n", FileType::Text],
@@ -165,6 +168,7 @@ describe('opening a file in the browser', function () {
 
         $this->actingAs($limited)->get("/attachments/{$attachment->id}")->assertNotFound();
         $this->get('/attachments/999999')->assertNotFound();
+        $this->get('/attachments/99999999999999999999999')->assertNotFound();
         upload($limited, $this->card, 'Notes')->assertNotFound();
         upload($limited, 'TAR-999999', 'Notes')->assertNotFound();
         expect(storedFiles())->toHaveCount(1);
@@ -332,6 +336,28 @@ describe('one-time addresses', function () {
         expect(storedFiles())->toBe([]);
     });
 
+    it('checks the token again once the file is stored', function (Closure $change, int $status) {
+        $url = ($this->startUpload)();
+        $this->partialMock(FileStore::class)->shouldReceive('keep')->andReturnUsing(function ($content) use ($change): array {
+            $file = (new FileStore)->keep($content);
+            $change($this->client);
+
+            return $file;
+        });
+
+        putFile($url)->assertStatus($status);
+        expect(Attachment::count())->toBe(0)->and(storedFiles())->toBe([]);
+    })->with([
+        'revoked' => [fn ($client) => app(RevokeToken::class)->handle(User::factory()->admin()->create(), $client), 404],
+        'read-only' => [fn ($client) => $client->update(['is_read_only' => true]), 404],
+        'out of the project' => [fn ($client) => $client->limitedProjects()->sync(Project::factory()->create()), 403],
+    ]);
+
+    it('explains that a form is not a file', function () {
+        $this->call('PUT', ($this->startUpload)(), server: ['CONTENT_TYPE' => 'multipart/form-data; boundary=x'])
+            ->assertUnprocessable()->assertJsonPath('message', 'Send the file itself, not a form. With curl, use -T instead of -F.');
+    });
+
     it('keeps only a hash of the address', function () {
         $url = ($this->startUpload)();
 
@@ -410,6 +436,7 @@ describe('screens', function () {
         Livewire::test(ShowCard::class, ['cardKey' => $this->card->key])
             ->assertSeeHtml('src="'.route('filament.app.attachments.show', $attachment).'"')
             ->assertSee('PNG image')
+            ->assertDontSeeHtml(' download')
             ->assertDontSeeHtml('<b>screen')
             ->callAction('deleteAttachment', arguments: ['attachment' => $attachment->id])
             ->assertDontSee('PNG image');
@@ -435,6 +462,12 @@ describe('screens', function () {
             ->assertSee('notes.txt')
             ->assertDontSee('Attach file')
             ->assertDontSeeHtml('aria-label="Delete notes.txt"');
+    });
+
+    it('downloads other files without leaving the page', function () {
+        attach($this->card);
+
+        expect(preg_match_all('/<a [^>]* download\s*>/', Livewire::test(ShowCard::class, ['cardKey' => $this->card->key])->html()))->toBe(2);
     });
 
     it('counts files on the board', function () {

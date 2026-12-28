@@ -15,9 +15,9 @@
                 @foreach ($attachments as $attachment)
                     @php($url = route('filament.app.attachments.show', $attachment))
                     <li wire:key="attachment-{{ $attachment->id }}">
-                        <a class="card-file-preview" href="{{ $url }}" tabindex="-1" aria-hidden="true" @if ($attachment->type->isImage()) target="_blank" @endif>
+                        <a class="card-file-preview" href="{{ $url }}" tabindex="-1" aria-hidden="true" draggable="false" @if ($attachment->type->isImage()) target="_blank" @else download @endif>
                             @if ($attachment->type->isImage())
-                                <img src="{{ $url }}" alt="" loading="lazy">
+                                <img src="{{ $url }}" alt="" loading="lazy" draggable="false">
                             @else
                                 <x-board-icon name="file" />
                             @endif
@@ -30,7 +30,7 @@
                             @if ($attachment->type->isImage())
                                 <a class="board-text-btn" href="{{ $url }}" target="_blank">Open<span class="fi-sr-only"> {{ $attachment->name }} in a new tab</span></a>
                             @else
-                                <a class="board-text-btn" href="{{ $url }}">Download<span class="fi-sr-only"> {{ $attachment->name }}</span></a>
+                                <a class="board-text-btn" href="{{ $url }}" download>Download<span class="fi-sr-only"> {{ $attachment->name }}</span></a>
                             @endif
                             @if ($canUpdate)
                                 <button type="button" class="board-icon-btn" wire:click="mountAction('deleteAttachment', { attachment: {{ $attachment->id }} })" aria-label="Delete {{ $attachment->name }}"><x-board-icon name="trash" /></button>
@@ -47,7 +47,7 @@
                     <li x-bind:class="upload.problem && 'is-problem'">
                         <p><strong x-text="upload.name"></strong> <span x-text="upload.problem ?? `${upload.percent}%`"></span></p>
                         <div class="card-progress" aria-hidden="true" x-show="!upload.problem"><div x-bind:style="{ width: `${upload.percent}%` }"></div></div>
-                        <button type="button" class="board-icon-btn" x-show="upload.problem" x-on:click="dismiss(upload)" x-bind:aria-label="`Dismiss ${upload.name}`"><x-board-icon name="close" /></button>
+                        <button type="button" class="board-icon-btn" x-show="upload.problem" data-dismiss x-on:click="dismissProblem(upload)" x-bind:aria-label="`Dismiss ${upload.name}`"><x-board-icon name="close" /></button>
                     </li>
                 </template>
             </ul>
