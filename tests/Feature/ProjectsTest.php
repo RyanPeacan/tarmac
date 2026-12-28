@@ -54,8 +54,7 @@ it('stores every way of writing a repo the same way', function (?string $given, 
     ['ssh://git@github.com:22/example/app.git', 'github.com/example/app'],
     ['ssh://git@git.example.com:2222/example/app.git', 'git.example.com/example/app'],
     ['git@github.com:1234/app.git', 'github.com/1234/app'],
-    ['https://ada:s3/cr#e?t@github.com/example/app', 'github.com/example/app'],
-    ['git clone https://ada:secret@github.com/example/app.git', 'github.com/example/app'],
+    ['https://ada:s3#cr@et@github.com/example/app', 'github.com/example/app'],
     [' ', null],
     [null, null],
 ]);
@@ -66,6 +65,10 @@ it('refuses a repo that is not an address, without repeating it', function (stri
 
     expect(Project::count())->toBe(0);
 })->with([
+    'git clone https://ada:secret@github.com/example/app.git',
+    'https://ada:secret/2@github.com/example/app',
+    'https://github.com/example/app?user=secret@example.com/other',
+    'https://github.com/example/app/tree/main/@types/secret',
     'origin https://ada:secret@github.com/example/app.git (fetch)',
     'https://https://github.com/example/secret',
     'secret',

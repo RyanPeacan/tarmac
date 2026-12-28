@@ -59,9 +59,16 @@ class Project extends Model
             // Only an address with a scheme can have a port. In git@host:123/app, 123 is the owner.
             $port = $address->isMatch('~^[a-z][a-z0-9+.-]*://~') ? '~^([^/:]+):\d+/~' : '~^([^/:]+):/*~';
 
-            $repo = $address
+            $withoutSignIn = $address
                 ->replaceMatches('~^[a-z][a-z0-9+.-]*://~', '')
-                ->replaceMatches('~^.*@~s', '')
+                ->replaceMatches('~^[^/]*@~', '');
+
+            // What comes before another @ could still be part of a password.
+            if ($withoutSignIn->contains('@')) {
+                throw new InvalidRepoException;
+            }
+
+            $repo = $withoutSignIn
                 ->replaceMatches('~[?#].*$~s', '')
                 ->replaceMatches($port, '$1/')
                 ->rtrim('/')
