@@ -287,7 +287,7 @@ A backup only goes into an empty database, so a mistake can't overwrite a board.
    php artisan tarmac:restore
    ```
 
-   This takes the newest backup from the disk. To use another one, name the file: `php artisan tarmac:restore ~/2027-01-15-02-00-00.zip`.
+   This takes the newest backup from the disk. Check that the date it prints is the one you expect. To use another one, name the file: `php artisan tarmac:restore ~/2027-01-15-02-00-00.zip`.
 
 3. Finish as after an update. On a new server, make the keys that sign chat apps in too:
 

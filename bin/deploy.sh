@@ -16,7 +16,7 @@ stopped() {
 }
 trap 'stopped "$BASH_COMMAND"' ERR
 
-if [ -z "${APP_KEY:-}" ] && ! grep -qs '^APP_KEY=.' .env; then
+if [ -z "${APP_KEY:-}" ] && ! grep -qsE '^APP_KEY="?[^"]' .env; then
     echo "There is no APP_KEY in .env yet. Follow step 3 of docs/deploy.md first." >&2
     exit 1
 fi

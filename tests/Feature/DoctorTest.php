@@ -104,6 +104,9 @@ it('finds a problem and says how to fix it', function (Closure $cause, string $m
         travel(7)->hours();
         Cache::forever(DoctorCommand::SCHEDULER_RAN_AT, now()->getTimestamp());
     }, 'php artisan tarmac:backup'],
+    'old backup with a date in the future' => [function () {
+        Storage::fake('local')->put('backups/2099-01-01-00-00-00.zip', 'zip');
+    }, 'php artisan tarmac:backup'],
 ]);
 
 it('accepts the time of the scheduler as text, which is what Redis returns', function () {

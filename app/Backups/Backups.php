@@ -50,9 +50,12 @@ class Backups
         };
     }
 
+    /**
+     * Leaves out dates in the future, or a renamed old backup would stay the newest.
+     */
     public function newest(): ?string
     {
-        $names = array_filter($this->disk()->files(config()->string('backup.backup.name')), fn (string $path): bool => $this->madeAt($path) !== null);
+        $names = array_filter($this->disk()->files(config()->string('backup.backup.name')), fn (string $path): bool => $this->madeAt($path)?->lte(now()->addMinute()) === true);
 
         return $names === [] ? null : max($names);
     }
