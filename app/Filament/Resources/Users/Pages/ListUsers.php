@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Users\Pages;
 
 use App\Actions\Users\InviteUser;
 use App\Enums\Role;
+use App\Filament\Concerns\ShowsSecretOnce;
 use App\Filament\Forms\ConfirmPasswordInput;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
@@ -23,6 +24,8 @@ use Illuminate\Support\Str;
 
 class ListUsers extends ListRecords
 {
+    use ShowsSecretOnce;
+
     protected static string $resource = UserResource::class;
 
     protected ?string $subheading = 'People who can sign in, and what they can see.';
@@ -80,24 +83,22 @@ class ListUsers extends ListRecords
             return;
         }
 
-        $this->replaceMountedAction('inviteLink', ['link' => $link]);
+        $this->showSecret($link);
     }
 
-    public function inviteLinkAction(): Action
+    public function secretAction(): Action
     {
-        return Action::make('inviteLink')
+        return $this->secretDialog()
             ->modalHeading('Copy the invite link')
             ->modalDescription("It couldn't be emailed, so send it yourself. You won't see it again. It works once, for 72 hours.")
             ->modalWidth(Width::Large)
-            ->closeModalByClickingAway(false)
-            ->fillForm(fn (array $arguments): array => ['link' => $arguments['link'] ?? null])
+            ->fillForm(fn (): array => ['link' => $this->newSecret])
             ->schema([
                 TextInput::make('link')
                     ->label('Invite link')
                     ->readOnly()
                     ->copyable(),
             ])
-            ->modalSubmitAction(false)
             ->modalCancelActionLabel('Done');
     }
 }

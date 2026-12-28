@@ -96,6 +96,12 @@ function callMcp(?string $secret, string $method = 'tools/list', array $params =
     return $response;
 }
 
+const ADMIN_TOOLS = [
+    'list_users', 'invite_member', 'cancel_invite', 'deactivate_member', 'reactivate_member',
+    'list_lists', 'create_list', 'update_list', 'reorder_lists', 'delete_list',
+    'list_webhooks', 'create_webhook', 'update_webhook', 'delete_webhook', 'send_test_webhook', 'list_deliveries',
+];
+
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
 
 /**

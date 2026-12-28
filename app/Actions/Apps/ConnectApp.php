@@ -20,11 +20,7 @@ class ConnectApp
     public function handle(User $user, string $clientId, string $redirectUri, bool $isReadOnly): ConnectedApp
     {
         return DB::transaction(function () use ($user, $clientId, $redirectUri, $isReadOnly): ConnectedApp {
-            $signedInVersion = $user->session_version;
-            $user = User::query()->lockForUpdate()->findOrFail($user->id);
-
-            // An admin may have ended this session while the request waited for the lock.
-            abort_unless($user->isActive() && $user->session_version === $signedInVersion, 403);
+            $user->lockWhileSignedIn();
 
             // Also revokes tokens that were issued while the app was being disconnected.
             $user->connectedApps()->firstOrNew(['client_id' => $clientId])->disconnect();

@@ -66,6 +66,12 @@ return [
     'attachment_max_mb' => max(1, (int) env('TARMAC_ATTACHMENT_MAX_MB') ?: 25),
 
     /*
+    | How much all attachments together can take up, with those of cards in the
+    | trash. It keeps one agent from filling the disk.
+    */
+    'attachment_total_mb' => max(1, (int) env('TARMAC_ATTACHMENT_TOTAL_MB') ?: 5120),
+
+    /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated
     | by commas. Their X-Forwarded-* headers are believed; nobody else's are.
     */

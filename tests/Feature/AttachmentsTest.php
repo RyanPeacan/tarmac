@@ -517,3 +517,36 @@ it('works on S3', function () {
 
     expect($commands)->toBe([['PutObject', $attachment->path], ['HeadObject', $attachment->path], ['GetObject', $attachment->path], ['DeleteObject', $attachment->path]]);
 });
+
+describe('limits', function () {
+    it('refuses more files than a card can show', function () {
+        Attachment::query()->insert(array_fill(0, Card::MOST_PARTS, [
+            'card_id' => $this->card->id, 'uploader_type' => 'user', 'uploader_id' => $this->user->id,
+            'name' => 'a.txt', 'type' => FileType::Text->value, 'size' => 1, 'path' => 'attachments/x',
+        ]));
+
+        upload($this->user, $this->card, 'Notes')->assertUnprocessable()->assertJsonPath('message', 'A card can have 200 attachments at most. Delete some first.');
+        expect(storedFiles())->toBe([]);
+    });
+
+    it('refuses files that don\'t fit in the total, which counts cards in the trash', function () {
+        config(['tarmac.attachment_total_mb' => 1]);
+        [, $secret] = makeToken([$this->builder]);
+        $url = toolAnswer($secret, 'start_upload', ['card' => $this->card->key, 'name' => 'log.txt'])['upload']['url'];
+        attach($this->card, str_repeat('a', 1024 * 1024 - 5));
+        $this->card->delete();
+        $other = Card::factory()->create();
+
+        upload($this->user, $other, '123456')->assertUnprocessable();
+        expect(storedFiles())->toHaveCount(1);
+        upload($this->user, $other, '12345')->assertCreated();
+        $this->card->restore();
+        expect(putFile($url)->assertUnprocessable()->json('message'))->toContain('There is no room for this file');
+    });
+});
+
+it('never gives out an address for Livewire\'s own temporary files', function () {
+    $this->actingAs($this->user);
+
+    Livewire::test(Board::class)->call('_startUpload', 'x', [['name' => 'x.exe', 'size' => 1, 'type' => 'x']], false)->assertForbidden();
+});

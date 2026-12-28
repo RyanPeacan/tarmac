@@ -50,6 +50,10 @@ class UpdateList
                 return $list;
             }
 
+            if ($list->isDirty(['sends_landing_webhooks', 'resend_minutes', 'sends_comment_webhooks'])) {
+                Gate::forUser($actor)->authorize('sendMore', $list);
+            }
+
             $previousName = $list->getOriginal('name');
             $changed = implode(', ', array_keys($list->getDirty()));
             $list->save();
@@ -60,7 +64,9 @@ class UpdateList
             ]);
 
             if ($list->wasChanged('is_finished') && $list->is_finished) {
-                $this->announceFinished->handle($list->cards()->onBoard()->ordered()->get(), $actor);
+                $cards = $list->cards()->onBoard()->ordered()->get();
+                $this->announceFinished->authorize($cards, $actor);
+                $this->announceFinished->handle($cards, $actor);
             }
 
             return $list;

@@ -37,7 +37,7 @@ class ListAdminTokens extends ListRecords
                 ->label('New admin token')
                 ->icon(Heroicon::Plus)
                 ->authorize('create', AdminToken::class)
-                ->modalDescription('It acts as you. It is revoked when you stop being an admin, or your two-factor login is reset.')
+                ->modalDescription('It acts as you. It is revoked when you stop being an admin, your password changes or your two-factor login is reset.')
                 ->modalWidth(Width::Large)
                 ->modalSubmitActionLabel('Create token')
                 ->schema([...AdminTokenResource::fields(), AdminTokenResource::lifetimeField(), ConfirmPasswordInput::make()])

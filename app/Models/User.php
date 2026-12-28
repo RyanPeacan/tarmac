@@ -14,6 +14,7 @@ use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
@@ -174,6 +176,31 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return ProjectAccess::only($this->limitedProjects()->pluck('projects.id')->all());
     }
 
+    /**
+     * Reads this person again and locks them until the transaction ends. Use it before giving
+     * access that outlives the session, because the session may have ended since it was checked.
+     *
+     * @param  User|null  $changing  Someone else whom the transaction locks as well. Both are locked in
+     *                               the order of their ids, so two people who change each other can't deadlock.
+     *
+     * @throws AuthorizationException
+     */
+    public function lockWhileSignedIn(?self $changing = null): void
+    {
+        $current = self::query()
+            ->whereKey(array_filter([$this->id, $changing?->id]))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->findOrFail($this->id);
+
+        throw_unless($current->isActive()
+            && $current->session_version === $this->session_version
+            && $current->password === $this->password, AuthorizationException::class);
+
+        $this->setRawAttributes($current->getAttributes(), true);
+    }
+
     public function loginRateLimitKey(): string
     {
         return "login:user:{$this->id}";
@@ -202,13 +229,16 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function saveAppAuthenticationSecret(?string $secret): void
     {
-        $this->forceFill(['app_authentication_secret' => $secret])->save();
+        DB::transaction(function () use ($secret): void {
+            $this->lockWhileSignedIn();
+            $this->forceFill(['app_authentication_secret' => $secret])->save();
 
-        app(RecordActivity::class)->handle(
-            $secret === null ? ActivityEvent::TwoFactorDisabled : ActivityEvent::TwoFactorEnabled,
-            $this,
-            $this,
-        );
+            app(RecordActivity::class)->handle(
+                $secret === null ? ActivityEvent::TwoFactorDisabled : ActivityEvent::TwoFactorEnabled,
+                $this,
+                $this,
+            );
+        });
     }
 
     public function getAppAuthenticationHolderName(): string
@@ -229,19 +259,22 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public function saveAppAuthenticationRecoveryCodes(?array $codes): void
     {
-        $previous = $this->app_authentication_recovery_codes;
+        DB::transaction(function () use ($codes): void {
+            $this->lockWhileSignedIn();
+            $previous = $this->app_authentication_recovery_codes;
 
-        $this->forceFill(['app_authentication_recovery_codes' => $codes])->save();
+            $this->forceFill(['app_authentication_recovery_codes' => $codes])->save();
 
-        // Turning two-factor login on or off is recorded with the secret.
-        if ($previous === null || $codes === null) {
-            return;
-        }
+            // Turning two-factor login on or off is recorded with the secret.
+            if ($previous === null || $codes === null) {
+                return;
+            }
 
-        app(RecordActivity::class)->handle(
-            count($codes) < count($previous) ? ActivityEvent::RecoveryCodeUsed : ActivityEvent::RecoveryCodesReplaced,
-            $this,
-            $this,
-        );
+            app(RecordActivity::class)->handle(
+                count($codes) < count($previous) ? ActivityEvent::RecoveryCodeUsed : ActivityEvent::RecoveryCodesReplaced,
+                $this,
+                $this,
+            );
+        });
     }
 }

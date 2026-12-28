@@ -21,6 +21,7 @@ class UpdateAdminToken
     public function handle(User $actor, AdminToken $token, string $name, array $allowedIps): void
     {
         DB::transaction(function () use ($actor, $token, $name, $allowedIps): void {
+            $actor->lockWhileSignedIn();
             $token = AdminToken::query()->lockForUpdate()->findOrFail($token->id);
             Gate::forUser($actor)->authorize('update', $token);
 

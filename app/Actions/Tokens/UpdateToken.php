@@ -22,6 +22,7 @@ class UpdateToken
     public function handle(User $actor, McpClient $client, string $name, array $agentIds, ?array $projectIds, bool $isReadOnly): void
     {
         DB::transaction(function () use ($actor, $client, $name, $agentIds, $projectIds, $isReadOnly): void {
+            $actor->lockWhileSignedIn();
             $client = McpClient::query()->lockForUpdate()->findOrFail($client->id);
             Gate::forUser($actor)->authorize('update', $client);
 

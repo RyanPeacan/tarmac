@@ -23,6 +23,8 @@ class Label extends Model
     /** @use HasFactory<LabelFactory> */
     use HasFactory;
 
+    public const int MOST = 500;
+
     /**
      * @return array<string, string>
      */

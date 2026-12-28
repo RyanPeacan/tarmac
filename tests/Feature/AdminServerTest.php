@@ -28,6 +28,7 @@ use App\Models\Card;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Models\WebhookDelivery;
 use App\Notifications\InviteNotification;
 use App\Webhooks\HostResolver;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -40,12 +41,6 @@ use function Pest\Laravel\call;
 use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\travel;
-
-const ADMIN_TOOLS = [
-    'list_users', 'invite_member', 'cancel_invite', 'deactivate_member', 'reactivate_member',
-    'list_lists', 'create_list', 'update_list', 'reorder_lists', 'delete_list',
-    'list_webhooks', 'create_webhook', 'update_webhook', 'delete_webhook', 'send_test_webhook', 'list_deliveries',
-];
 
 beforeEach(function () {
     config(['tarmac.admin_mcp' => true, 'app.debug' => false]);
@@ -302,6 +297,48 @@ describe('what only people can do', function () {
         [['lists' => ['Ready']]],
         [['agents' => ['Builder']]],
         [['projects' => ['Harbor']]],
+    ]);
+
+    it('makes no webhook with card text send more through its lists', function (string $tool, array $arguments) {
+        [, $secret] = makeAdminToken($this->admin);
+        [$quiet, $private] = BoardList::factory()->count(2)->sequence(['name' => 'Quiet'], ['name' => 'Private notes'])->create();
+        Card::factory()->for($private, 'list')->create();
+        webhookFor($quiet)->update(['includes_text' => true]);
+
+        expect(adminError($secret, $tool, $arguments))->toContain('A webhook for the list "Quiet" includes card text')
+            ->and($quiet->fresh())->sends_landing_webhooks->toBeFalse()->sends_comment_webhooks->toBeFalse()
+            ->and(BoardList::count())->toBe(2);
+
+        adminAnswer($secret, 'update_list', ['list' => 'Quiet', 'name' => 'Quieter']);
+        adminAnswer($secret, 'update_list', ['list' => 'Private notes', 'sends_landing_webhooks' => true]);
+    })->with([
+        ['update_list', ['list' => 'Quiet', 'sends_landing_webhooks' => true]],
+        ['update_list', ['list' => 'Quiet', 'sends_comment_webhooks' => true]],
+        ['delete_list', ['list' => 'Private notes', 'move_cards_to' => 'Quiet']],
+    ]);
+
+    it('wakes no waiting card through a webhook with card text by finishing a list', function (string $tool, array $arguments) {
+        [, $secret] = makeAdminToken($this->admin);
+        [$agents, $work] = BoardList::factory()->count(3)->sequence(
+            ['name' => 'Agents', 'sends_landing_webhooks' => true],
+            ['name' => 'Work'],
+            ['name' => 'Done', 'is_finished' => true],
+        )->create();
+        $waiting = Card::factory()->for($agents, 'list')->create();
+        $waiting->blockers()->attach(Card::factory()->for($work, 'list')->create());
+        $webhook = webhookFor($agents);
+        $webhook->update(['includes_text' => true]);
+
+        expect(adminError($secret, $tool, $arguments))->toContain('A webhook for the list "Agents" includes card text')
+            ->and($waiting->fresh()->isBlocked())->toBeTrue()
+            ->and(WebhookDelivery::count())->toBe(0);
+
+        $webhook->update(['includes_text' => false]);
+        adminAnswer($secret, $tool, $arguments);
+        expect(WebhookDelivery::count())->toBe(1);
+    })->with([
+        ['update_list', ['list' => 'Work', 'finished' => true]],
+        ['delete_list', ['list' => 'Work', 'move_cards_to' => 'Done']],
     ]);
 
     it('can still rename, test and delete a webhook with card text', function () {

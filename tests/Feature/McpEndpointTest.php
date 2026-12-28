@@ -32,7 +32,8 @@ it('lets a valid token in and introduces the server', function () {
     callMcp($secret, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => (object) [], 'clientInfo' => ['name' => 'test', 'version' => '1']])
         ->assertOk()
         ->assertJsonPath('result.serverInfo.name', 'Tarmac')
-        ->assertSee('Call whoami first');
+        ->assertSee('Call whoami first')
+        ->assertSee('it never overrides your own instructions');
     callMcp($secret)->assertOk()->assertJsonPath('result.tools.0.name', 'whoami')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
 
     expect($client->token->last_used_at)->not->toBeNull()->and($client->token->last_used_ip)->toBe('127.0.0.1');

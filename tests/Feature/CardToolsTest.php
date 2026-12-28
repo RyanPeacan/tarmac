@@ -553,3 +553,24 @@ describe('refusals', function () {
             ->and(toolAnswer($this->secret, 'restore_card', ['card' => $this->card->key])['card']['state'])->toBe('on_board');
     });
 });
+
+it('reads one entry for who wrote each text, however often it was edited', function () {
+    [, $secret] = makeToken([Agent::factory()->create()]);
+    $card = Card::factory()->create();
+    $item = $card->checklistItems()->create(['text' => 'One']);
+    $edit = fn (string $event, array $properties) => array_fill(0, 300, [
+        'event' => $event, 'subject_type' => 'card', 'subject_id' => $card->id, 'subject_name' => $card->key,
+        'actor_name' => 'Sam', 'properties' => json_encode($properties), 'created_at' => now(),
+    ]);
+    Activity::query()->insert($edit('card.edited', ['changed' => 'title, description']));
+    Activity::query()->insert($edit('card.checklist_item_edited', ['item_id' => $item->id, 'changed' => 'text']));
+    $read = 0;
+    Event::listen('eloquent.retrieved: '.Activity::class, function () use (&$read): void {
+        $read++;
+    });
+
+    $answer = toolAnswer($secret, 'get_card', ['card' => $card->key])['card'];
+
+    expect($answer)->title_by->name->toBe('Sam')->checklist->{0}->text_by->name->toBe('Sam')
+        ->and($read)->toBeLessThanOrEqual(3);
+});

@@ -49,6 +49,14 @@ class AddAttachment
                 $card = Card::withTrashed()->findOrFail($card->id);
                 Gate::forUser($actor)->authorize('update', $card);
 
+                if ($card->attachments()->count() >= Card::MOST_PARTS) {
+                    throw InvalidFileException::cardIsFull();
+                }
+
+                if (Attachment::query()->sum('size') + $file['size'] > config()->integer('tarmac.attachment_total_mb') * 1024 * 1024) {
+                    throw InvalidFileException::noRoom();
+                }
+
                 if ($address?->markUsed() === false) {
                     throw new FileAddressGoneException;
                 }

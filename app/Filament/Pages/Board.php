@@ -10,6 +10,7 @@ use App\Actions\Cards\MoveCard;
 use App\Actions\Cards\SetCardLabels;
 use App\Enums\CardPlace;
 use App\Exceptions\InvalidPlaceException;
+use App\Exceptions\LimitReachedException;
 use App\Filament\Resources\BoardLists\BoardListResource;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -433,6 +434,10 @@ class Board extends Page
             $change();
 
             return true;
+        } catch (LimitReachedException $exception) {
+            BoardListResource::notifyProblem($problem, $exception->getMessage());
+
+            return false;
         } catch (InvalidPlaceException|ModelNotFoundException|AuthorizationException) {
             BoardListResource::notifyProblem($problem, self::BOARD_CHANGED);
 

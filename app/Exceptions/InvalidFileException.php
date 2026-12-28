@@ -4,12 +4,23 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
+use App\Models\Card;
 use DomainException;
 use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Http\JsonResponse;
 
 class InvalidFileException extends DomainException implements ShouldntReport
 {
+    public static function cardIsFull(): self
+    {
+        return new self('A card can have '.Card::MOST_PARTS.' attachments at most. Delete some first.');
+    }
+
+    public static function noRoom(): self
+    {
+        return new self('There is no room for this file, because all attachments together have reached the limit. Delete attachments you no longer need, or ask an admin to make room.');
+    }
+
     public static function empty(): self
     {
         return new self('This file is empty.');

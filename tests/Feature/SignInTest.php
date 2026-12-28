@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\Pages\PasswordReset\ResetPassword;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -273,6 +274,24 @@ it('changes a name and password from the profile page', function () {
         ->and((string) json_encode(Activity::all()))->not->toContain($user->fresh()->password);
 });
 
+it('stops checking the current password on the profile page after ten wrong ones', function () {
+    $user = User::factory()->create();
+    actingAs($user);
+    $page = livewire(EditProfile::class);
+    $save = function (string $password) use ($page): void {
+        travel(61)->seconds();
+        $page->fillForm(['name' => 'Ada', 'password' => 'a-new-long-password', 'passwordConfirmation' => 'a-new-long-password', 'currentPassword' => $password])->call('save');
+    };
+
+    foreach (range(1, 10) as $ignored) {
+        $save('wrong');
+    }
+
+    $save('password');
+    $page->assertHasFormErrors(['currentPassword']);
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});
+
 it('stores the two-factor secret encrypted and records changes to it', function () {
     $user = User::factory()->withoutTwoFactor()->create();
     $provider = app(AppAuthentication::class)->recoverable();
@@ -314,3 +333,59 @@ it('limits password reset requests', function () {
     Notification::assertSentTo($users[1], ResetPasswordNotification::class);
     Notification::assertNotSentTo($users[2], ResetPasswordNotification::class);
 });
+
+it('stops accepting codes after ten wrong ones, from any address and in any order', function () {
+    $user = User::factory()->create();
+    $page = signIn($user);
+    $enter = function (string $code) use ($page): void {
+        travel(61)->seconds();
+        // Changing the form makes Filament treat the code as a new sign-in.
+        $page->set('data.remember', ! $page->get('data.remember'))
+            ->fillForm(['app' => ['code' => $code]], 'multiFactorChallengeForm')
+            ->call('authenticate');
+    };
+
+    foreach (range(1, 10) as $ignored) {
+        $enter('000000');
+    }
+
+    expect(Activity::sole())->event->toBe(ActivityEvent::TwoFactorLocked)->subject_id->toBe($user->id);
+
+    $enter(app(AppAuthentication::class)->getCurrentCode($user));
+    assertGuest();
+    $page->assertHasNoErrors()->assertNotified(FilamentNotification::make()->title('Too many login attempts')->body('Try again in 5 minutes.')->danger());
+
+    travel(16)->minutes();
+    $enter(app(AppAuthentication::class)->getCurrentCode($user));
+    assertAuthenticatedAs($user);
+});
+
+it('ends everything else that acts as the person when the password changes', function (Closure $change) {
+    $user = User::factory()->admin()->create();
+    $app = connectApp($user);
+    [, $adminToken] = makeAdminToken($user);
+    $resetToken = Password::createToken($user);
+    config(['tarmac.admin_mcp' => true]);
+    callMcp($app['access'])->assertOk();
+    callMcp($adminToken, path: '/mcp/admin')->assertOk();
+
+    $change($user, $resetToken);
+
+    callMcp($app['access'])->assertUnauthorized();
+    askForToken($app['app']->client_id, ['grant_type' => 'refresh_token', 'refresh_token' => $app['refresh']])->assertBadRequest();
+    callMcp($adminToken, path: '/mcp/admin')->assertUnauthorized();
+    expect(Hash::check('a-new-long-password', $user->fresh()->password))->toBeTrue()
+        ->and(Password::tokenExists($user->fresh(), $resetToken))->toBeFalse();
+})->with([
+    'by email' => fn (User $user, string $token) => livewire(ResetPassword::class, ['email' => $user->email, 'token' => $token])
+        ->fillForm(['password' => 'a-new-long-password', 'passwordConfirmation' => 'a-new-long-password'])
+        ->call('resetPassword')
+        ->assertHasNoFormErrors(),
+    'in the profile' => function (User $user) {
+        actingAs($user);
+        livewire(EditProfile::class)
+            ->fillForm(['name' => $user->name, 'password' => 'a-new-long-password', 'passwordConfirmation' => 'a-new-long-password', 'currentPassword' => 'password'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+    },
+]);

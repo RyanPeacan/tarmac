@@ -24,6 +24,7 @@ class ReplaceToken
     public function handle(User $actor, McpClient $client, TokenLifetime $lifetime): string
     {
         return DB::transaction(function () use ($actor, $client, $lifetime): string {
+            $actor->lockWhileSignedIn();
             $client = McpClient::query()->lockForUpdate()->findOrFail($client->id);
             Gate::forUser($actor)->authorize('replace', $client);
 

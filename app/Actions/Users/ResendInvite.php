@@ -7,6 +7,7 @@ namespace App\Actions\Users;
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityEvent;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ResendInvite
@@ -21,11 +22,16 @@ class ResendInvite
      */
     public function handle(User $actor, User $user): ?string
     {
-        $user->refresh();
-        Gate::forUser($actor)->authorize('resendInvite', $user);
+        [$user, $link] = DB::transaction(function () use ($actor, $user): array {
+            $actor->lockWhileSignedIn($user);
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            Gate::forUser($actor)->authorize('resendInvite', $user);
 
-        $this->recordActivity->handle(ActivityEvent::InviteResent, $user, $actor);
+            $this->recordActivity->handle(ActivityEvent::InviteResent, $user, $actor);
 
-        return $this->sendInvite->handle($user, $actor);
+            return [$user, $this->sendInvite->newLink($user)];
+        });
+
+        return $this->sendInvite->handle($user, $actor, $link);
     }
 }

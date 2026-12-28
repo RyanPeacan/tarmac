@@ -8,6 +8,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Board\BoardTransaction;
 use App\Enums\ActivityEvent;
 use App\Exceptions\CircularBlockerException;
+use App\Exceptions\LimitReachedException;
 use App\Models\Agent;
 use App\Models\Card;
 use App\Models\User;
@@ -25,6 +26,7 @@ class AddBlocker
      * @param  Card  $blocker  The card that has to be finished first.
      *
      * @throws CircularBlockerException
+     * @throws LimitReachedException
      */
     public function handle(User|Agent $actor, Card $card, Card $blocker): void
     {
@@ -36,9 +38,19 @@ class AddBlocker
 
             $this->refuseCircle($card, $blocker);
 
-            if ($card->blockers()->syncWithoutDetaching($blocker)['attached'] === []) {
+            if ($card->blockers()->whereKey($blocker->id)->exists()) {
                 return;
             }
+
+            if ($card->blockers()->withTrashed()->count() >= Card::MOST_PARTS) {
+                throw LimitReachedException::card('blockers');
+            }
+
+            if ($blocker->blocks()->withTrashed()->count() >= Card::MOST_PARTS) {
+                throw LimitReachedException::blocks($blocker);
+            }
+
+            $card->blockers()->attach($blocker);
 
             $this->recordActivity->handle(ActivityEvent::BlockerAdded, $card, $actor, ['blocker' => $blocker->key]);
         });

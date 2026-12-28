@@ -21,6 +21,7 @@ class SetProjectLimits
     public function handle(User $actor, User $user, ?array $projectIds): void
     {
         DB::transaction(function () use ($actor, $user, $projectIds): void {
+            $actor->lockWhileSignedIn($user);
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             Gate::forUser($actor)->authorize('setProjectLimits', $user);
 
