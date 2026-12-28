@@ -292,6 +292,7 @@ class Board extends Page
             'labels' => fn ($labels) => $labels->orderBy('name'),
             'blockers' => fn ($blockers) => $blockers->unfinished()->select(['cards.id', 'cards.project_id'])->orderBy('cards.id'),
         ])->loadCount([
+            'attachments',
             'comments',
             'checklistItems',
             'checklistItems as done_items_count' => fn ($items) => $items->where('is_done', true),

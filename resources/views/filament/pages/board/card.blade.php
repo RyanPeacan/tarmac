@@ -52,7 +52,7 @@
         </p>
     @endif
 
-    @if ($card->labels->isNotEmpty() || $card->comments_count || $card->checklist_items_count)
+    @if ($card->labels->isNotEmpty() || $card->comments_count || $card->checklist_items_count || $card->attachments_count)
         <div class="board-card-foot">
             @foreach ($card->labels as $label)
                 <span class="board-label" data-color="{{ $label->color->value }}">{{ $label->name }}</span>
@@ -70,6 +70,13 @@
                         <x-board-icon name="comment" />
                         {{ $card->comments_count }}
                         <span class="fi-sr-only">{{ Str::plural('comment', $card->comments_count) }}</span>
+                    </span>
+                @endif
+                @if ($card->attachments_count)
+                    <span>
+                        <x-board-icon name="attach" />
+                        {{ $card->attachments_count }}
+                        <span class="fi-sr-only">{{ Str::plural('attachment', $card->attachments_count) }}</span>
                     </span>
                 @endif
             </span>

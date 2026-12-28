@@ -6,6 +6,7 @@ use App\Actions\Cards\SendCardsAgain;
 use App\Actions\Webhooks\QueueOverdueDeliveries;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\SecurityHeaders;
+use App\Models\FileAddress;
 use App\Models\HandledRequest;
 use App\Models\WebhookDelivery;
 use Illuminate\Console\Scheduling\Schedule;
@@ -36,7 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn (SendCardsAgain $sendCardsAgain) => $sendCardsAgain->handle())
             ->name('send cards again')
             ->everyMinute();
-        $schedule->command('model:prune', ['--model' => [WebhookDelivery::class]])->daily();
+        $schedule->command('model:prune', ['--model' => [WebhookDelivery::class, FileAddress::class]])->daily();
         // Laravel removes an expired row only when something asks for it again.
         $schedule->call(fn () => DB::connection(config('cache.stores.database.connection'))
             ->table(config('cache.stores.database.table'))
@@ -48,5 +49,5 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Passport reports every expired token, and apps come back with one each hour.
         $exceptions->dontReport(OAuthServerException::class);
-        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp') || $request->expectsJson());
+        $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp', 'files/*') || $request->expectsJson());
     })->create();

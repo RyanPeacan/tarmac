@@ -18,7 +18,7 @@
 @endphp
 
 <x-filament-panels::page>
-    <div class="card-page" x-data="card" x-on:beforeunload.window="warnBeforeLeaving($event)">
+    <div class="card-page" x-data="card" x-on:beforeunload.window="warnBeforeLeaving($event)" x-on:dragover.window="dragOver($event)" x-on:dragleave.window="isDragging = isDragging && $event.relatedTarget !== null" x-on:drop.window="drop($event)" x-on:paste.window="paste($event)">
         @include('filament.pages.board.icons')
 
         <nav class="card-crumbs" aria-label="Breadcrumb">
@@ -178,6 +178,7 @@
                     @endif
 
                     @include('filament.pages.card.checklist')
+                    @include('filament.pages.card.attachments')
                 </section>
 
                 @include('filament.pages.card.timeline')

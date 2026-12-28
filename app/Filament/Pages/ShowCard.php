@@ -10,6 +10,7 @@ use App\Actions\Cards\AddChecklistItem;
 use App\Actions\Cards\AddComment;
 use App\Actions\Cards\AddLink;
 use App\Actions\Cards\ArchiveCard;
+use App\Actions\Cards\DeleteAttachment;
 use App\Actions\Cards\DeleteCard;
 use App\Actions\Cards\DeleteComment;
 use App\Actions\Cards\MoveCard;
@@ -534,6 +535,22 @@ class ShowCard extends Page
         $this->focus('card-new-item');
     }
 
+    public function deleteAttachmentAction(): Action
+    {
+        return Action::make('deleteAttachment')
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments): string => 'Delete '.($this->card()->attachments()->find((int) ($arguments['attachment'] ?? 0))->name ?? 'this file').'?')
+            ->modalDescription('It can’t be brought back.')
+            ->modalSubmitAction(fn (Action $action): Action => $action->label('Delete file')->color('danger'))
+            ->action(function (array $arguments, DeleteAttachment $deleteAttachment): void {
+                $this->attempt('The file was not deleted', fn () => $deleteAttachment->handle(
+                    ArchivedCardResource::actor(),
+                    $this->card()->attachments()->findOrFail((int) ($arguments['attachment'] ?? 0)),
+                ));
+                $this->focus('card-attach', 'card-attachments-heading');
+            });
+    }
+
     public function addComment(AddComment $addComment): void
     {
         $this->focus('card-new-comment');
@@ -657,6 +674,7 @@ class ShowCard extends Page
             'links' => $card->links()->orderBy('id')->get(),
             'watchers' => $card->watchers()->get(),
             'canAddWatcher' => Gate::allows('comment', $card) && $this->possibleWatchers($card)->exists(),
+            'attachments' => $card->attachments()->with('uploader')->orderBy('id')->get(),
             'items' => $card->checklistItems()->orderBy('id')->get(),
             'counts' => ['all' => array_sum($counts), ...$counts],
             'entries' => $entries,

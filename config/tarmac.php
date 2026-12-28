@@ -38,6 +38,20 @@ return [
     'card_webhook_limit' => max(1, (int) env('TARMAC_CARD_WEBHOOK_LIMIT') ?: 50),
 
     /*
+    | The disk in config/filesystems.php that keeps attachments: "local", which is
+    | storage/app/private on this server, or "s3". It has to be private.
+    */
+
+    'attachment_disk' => env('TARMAC_ATTACHMENT_DISK') ?: 'local',
+
+    /*
+    | How large an attachment can be. PHP's post_max_size and the web server have
+    | limits of their own, which must be at least as high.
+    */
+
+    'attachment_max_mb' => max(1, (int) env('TARMAC_ATTACHMENT_MAX_MB') ?: 25),
+
+    /*
     | IP addresses or ranges of the reverse proxies in front of Tarmac, separated
     | by commas. Their X-Forwarded-* headers are believed; nobody else's are.
     */

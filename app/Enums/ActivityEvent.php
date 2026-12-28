@@ -14,6 +14,8 @@ enum ActivityEvent: string implements HasLabel
     case AppConnected = 'user.app_connected';
     case AppDisconnected = 'user.app_disconnected';
     case AppInstalled = 'app.installed';
+    case AttachmentAdded = 'card.attachment_added';
+    case AttachmentDeleted = 'card.attachment_deleted';
     case BlockerAdded = 'card.blocker_added';
     case BlockerRemoved = 'card.blocker_removed';
     case CardArchived = 'card.archived';
@@ -86,6 +88,8 @@ enum ActivityEvent: string implements HasLabel
             self::AppConnected => 'Connected an app',
             self::AppDisconnected => 'Disconnected an app',
             self::AppInstalled => 'Installed Tarmac',
+            self::AttachmentAdded => 'Attached a file',
+            self::AttachmentDeleted => 'Deleted an attachment',
             self::BlockerAdded => 'Added a blocker',
             self::BlockerRemoved => 'Removed a blocker',
             self::CardArchived => 'Archived card',

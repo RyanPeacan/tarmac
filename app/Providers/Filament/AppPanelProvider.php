@@ -10,6 +10,7 @@ use App\Filament\Auth\Login;
 use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Filament\Resources\ConnectedApps\ConnectedAppResource;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Middleware\Authenticate;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -61,6 +62,10 @@ class AppPanelProvider extends PanelProvider
             ->routes(fn () => Route::get('/invite/{token}', AcceptInvite::class)
                 ->middleware('throttle:30,1')
                 ->name('invite'))
+            ->authenticatedRoutes(fn () => Route::middleware(EnsureMultiFactorAuthenticationIsEnabled::class)->name('attachments.')->group(function (): void {
+                Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->where('attachment', '\d{1,18}')->name('show');
+                Route::put('/cards/{cardKey}/attachments', [AttachmentController::class, 'store'])->middleware('throttle:120,1,attachments')->name('store');
+            }))
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
