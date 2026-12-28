@@ -17,7 +17,7 @@ class SendCardsAgain
 
     /**
      * Sends cards that landed some time ago and still have no agent, as often as their list asks for.
-     * The scheduler starts a few seconds earlier or later each minute, so only whole minutes count.
+     * Allows 10 seconds, because the scheduler starts a little earlier or later each minute.
      */
     public function handle(): void
     {
@@ -34,7 +34,7 @@ class SendCardsAgain
                     ->unclaimed()
                     ->unblocked()
                     ->whereNull('webhooks_paused_at')
-                    ->where('announced_at', '<=', now()->endOfMinute()->subMinutes($list->resend_minutes))
+                    ->where('announced_at', '<=', now()->addSeconds(10)->subMinutes($list->resend_minutes))
                     ->with('project')
                     ->ordered()
                     ->get();

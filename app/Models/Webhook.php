@@ -111,7 +111,7 @@ class Webhook extends Model
         try {
             return (string) parse_url($this->address, PHP_URL_HOST);
         } catch (DecryptException) {
-            return 'Unreadable, because APP_KEY changed';
+            return 'Unreadable. Delete it and make a new one.';
         }
     }
 
