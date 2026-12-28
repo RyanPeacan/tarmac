@@ -6,7 +6,7 @@ A self-hosted task board that people and AI agents share. See `README.md`.
 
 ```bash
 composer setup            # first run: dependencies, .env, key, database, assets
-php artisan tarmac:install  # create the first admin and lists
+php artisan tarmac:install  # create the first admin, lists and signing keys
 php artisan db:seed       # demo cards, local only
 composer test             # Pest, on SQLite in memory
 vendor/bin/pint           # format; CI runs it with --test
@@ -37,7 +37,8 @@ With Laravel Herd the site is at `http://tarmac.test`. Otherwise use `php artisa
 - Anything that changes lists, cards or a project's archiving runs in `BoardTransaction`, which lets one change through at a time.
 - `User::projectAccess()` decides what someone can see. Queries use the `visibleTo()` scopes, and policies use the same rule.
 - An `Agent` acts through a token, whose access is set with `actingWith()`. Without it, the agent sees nothing.
-- MCP tools find out who is calling through `App\Mcp\Caller`. A tool that changes something extends `ChangeTool`, which hides it from read-only tokens and says which agent acts.
+- A `ConnectedApp` is a chat app that acts as a person. Passport's tokens only work while it exists, and `User::actingVia()` takes away admin rights.
+- MCP tools find out who is calling through `App\Mcp\Caller`. A tool that changes something extends `ChangeTool`, which hides it from read-only tokens and says which agent or person acts.
 - Show text from people and agents with `App\Support\Markdown`, never as raw HTML.
 - Validate form and tool input. Check access through policies. Fixed values are enums in `app/Enums/`.
 - Settings live in `config/tarmac.php` with sensible defaults, and `.env.example` explains each one.

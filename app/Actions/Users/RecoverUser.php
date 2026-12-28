@@ -21,6 +21,7 @@ class RecoverUser
     public function handle(User $user, #[SensitiveParameter] string $password): void
     {
         DB::transaction(function () use ($user, $password): void {
+            $user->disconnectApps();
             $user->revokeSessions()->forceFill([
                 'password' => $password,
                 'app_authentication_secret' => null,

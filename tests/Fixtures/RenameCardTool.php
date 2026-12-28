@@ -16,10 +16,10 @@ class RenameCardTool extends ChangeTool
 
     public function handle(Request $request, UpdateCard $updateCard): Response
     {
-        $agent = $this->actingAgent($request);
-        $card = Card::query()->visibleTo($agent)->sole();
-        $updateCard->handle($agent, $card, $card->version, 'Renamed', null, $card->project);
+        $actor = $this->actor($request);
+        $card = Card::query()->visibleTo($actor)->sole();
+        $updateCard->handle($actor, $card, $card->version, 'Renamed', null, $card->project);
 
-        return Response::text("Renamed by {$agent->name}");
+        return Response::text("Renamed by {$actor->name}");
     }
 }

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use League\OAuth2\Server\Exception\OAuthServerException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(health: '/up')
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('tarmac:purge-trash')->daily();
+        $schedule->command('tarmac:purge-apps')->weekly();
         // Laravel removes an expired row only when something asks for it again.
         $schedule->call(fn () => DB::connection(config('cache.stores.database.connection'))
             ->table(config('cache.stores.database.table'))
@@ -30,5 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ->daily();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Passport reports every expired token, and apps come back with one each hour.
+        $exceptions->dontReport(OAuthServerException::class);
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('mcp') || $request->expectsJson());
     })->create();

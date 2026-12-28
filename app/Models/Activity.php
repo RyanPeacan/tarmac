@@ -39,6 +39,8 @@ class Activity extends Model
         $value = fn (string $name): string => (string) ($this->properties[$name] ?? '');
 
         $detail = match ($this->event) {
+            ActivityEvent::AppConnected => "{$value('app')} · {$value('access')}",
+            ActivityEvent::AppDisconnected => $value('app'),
             ActivityEvent::CardMoved,
             ActivityEvent::UserRenamed,
             ActivityEvent::UserRoleChanged => "{$value('from')} → {$value('to')}",

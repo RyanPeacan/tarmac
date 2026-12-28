@@ -7,6 +7,7 @@ use App\Actions\Users\SetProjectLimits;
 use App\Enums\TokenLifetime;
 use App\Models\Agent;
 use App\Models\BoardList;
+use App\Models\ConnectedApp;
 use App\Models\McpClient;
 use App\Models\Project;
 use App\Models\User;
@@ -86,4 +87,96 @@ function callMcp(?string $secret, string $method = 'tools/list', array $params =
     app('auth')->shouldUse('web');
 
     return $response;
+}
+
+const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
+
+/**
+ * @param  list<string>  $redirectUris
+ */
+function registerApp(array $redirectUris = [CLAUDE], string $name = 'Claude'): TestResponse
+{
+    return test()->postJson('/oauth/register', ['client_name' => $name, 'redirect_uris' => $redirectUris]);
+}
+
+/**
+ * The address a chat app opens in the browser. The PKCE secret is always 64 times "v".
+ *
+ * @param  array<string, string>  $query
+ */
+function approvalUrl(string $clientId, array $query = []): string
+{
+    return '/oauth/authorize?'.http_build_query([
+        'response_type' => 'code',
+        'client_id' => $clientId,
+        'redirect_uri' => CLAUDE,
+        'scope' => 'mcp:use',
+        'state' => 'from-the-app',
+        'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', str_repeat('v', 64), true)), '+/', '-_'), '='),
+        'code_challenge_method' => 'S256',
+        ...$query,
+    ]);
+}
+
+/**
+ * Approves the app in a browser, and answers with the code the app gets.
+ */
+function approveApp(User $user, string $clientId, string $access = 'full'): string
+{
+    test()->actingAs($user)->get(approvalUrl($clientId))->assertOk();
+    $answer = test()->post('/oauth/authorize', ['auth_token' => session('authToken'), 'access' => $access])->assertRedirect();
+    parse_str((string) parse_url((string) $answer->headers->get('Location'), PHP_URL_QUERY), $query);
+
+    return $query['code'];
+}
+
+/**
+ * @param  array<string, string>  $body
+ */
+function askForToken(string $clientId, array $body): TestResponse
+{
+    return test()->postJson('/oauth/token', ['client_id' => $clientId, ...$body]);
+}
+
+function exchangeCode(string $clientId, string $code, string $verifier = ''): TestResponse
+{
+    return askForToken($clientId, [
+        'grant_type' => 'authorization_code',
+        'code' => $code,
+        'redirect_uri' => CLAUDE,
+        'code_verifier' => $verifier ?: str_repeat('v', 64),
+    ]);
+}
+
+/**
+ * @return array{app: ConnectedApp, access: string, refresh: string}
+ */
+function connectApp(User $user, string $access = 'full', string $name = 'Claude'): array
+{
+    $clientId = registerApp(name: $name)->json('client_id');
+    $tokens = exchangeCode($clientId, approveApp($user, $clientId, $access))->assertOk();
+
+    return [
+        'app' => $user->connectedApps()->where('client_id', $clientId)->sole(),
+        'access' => $tokens->json('access_token'),
+        'refresh' => $tokens->json('refresh_token'),
+    ];
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function whoami(string $secret): array
+{
+    return callMcp($secret, 'tools/call', ['name' => 'whoami', 'arguments' => (object) []])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false)
+        ->json('result.structuredContent');
+}
+
+function renameCard(string $secret, array $arguments = []): string
+{
+    $answer = callMcp($secret, 'tools/call', ['name' => 'rename_card', 'arguments' => (object) $arguments], path: '/changing');
+
+    return $answer->json('result.content.0.text') ?? $answer->json('error.message');
 }

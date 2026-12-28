@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Access\ProjectAccess;
 use App\Models\Agent;
+use App\Models\ConnectedApp;
 use App\Models\McpClient;
+use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Container\Attributes\Authenticated;
+use Illuminate\Container\Attributes\CurrentUser;
 
 /**
  * Who is calling an MCP tool. Every tool finds out here, so the rules are the same.
  */
 final readonly class Caller
 {
-    public function __construct(#[Authenticated('mcp')] public McpClient $client) {}
+    /**
+     * @param  McpClient|ConnectedApp  $client  An agent token, or a chat app that acts as a person.
+     */
+    public function __construct(#[CurrentUser] public McpClient|ConnectedApp $client) {}
 
     public function canChange(): bool
     {
@@ -23,32 +29,56 @@ final readonly class Caller
 
     public function mustNameAgent(): bool
     {
-        return $this->client->agents->count() > 1;
+        return count($this->agentNames()) > 1;
     }
 
     /**
-     * The agent that makes a change, with the access of its token.
+     * The agents a token speaks for. A chat app has none.
+     *
+     * @return list<string>
+     */
+    public function agentNames(): array
+    {
+        return $this->client instanceof McpClient ? array_values($this->client->agents->pluck('name')->all()) : [];
+    }
+
+    public function projectAccess(): ProjectAccess
+    {
+        return $this->client->projectAccess();
+    }
+
+    /**
+     * Who makes a change: the agent, with the access of its token, or the person who
+     * connected the chat app.
      *
      * @throws AuthorizationException with a message for the caller
      */
-    public function actingAgent(?string $name): Agent
+    public function actor(?string $agentName): Agent|User
     {
         if (! $this->canChange()) {
-            throw new AuthorizationException('This token is read-only.');
+            throw new AuthorizationException($this->client instanceof McpClient ? 'This token is read-only.' : 'This app is read-only.');
+        }
+
+        if ($this->client instanceof ConnectedApp) {
+            if (filled($agentName)) {
+                throw new AuthorizationException("You act as {$this->client->user->name}, so leave out \"agent\".");
+            }
+
+            return $this->client->user->actingVia($this->client->name);
         }
 
         $agents = $this->client->agents;
 
-        if (blank($name)) {
+        if (blank($agentName)) {
             $agent = $agents->count() === 1 ? $agents->first() : null;
         } else {
-            $agent = $agents->first(fn (Agent $agent): bool => $agent->isNamed($name));
+            $agent = $agents->first(fn (Agent $agent): bool => $agent->isNamed($agentName));
         }
 
         if ($agent === null) {
-            throw new AuthorizationException('Say which agent is acting, in "agent". This token speaks for: '.$agents->pluck('name')->implode(', ').'.');
+            throw new AuthorizationException('Say which agent is acting, in "agent". This token speaks for: '.implode(', ', $this->agentNames()).'.');
         }
 
-        return $agent->actingWith($this->client->projectAccess(), $this->client->name);
+        return $agent->actingWith($this->projectAccess(), $this->client->name);
     }
 }

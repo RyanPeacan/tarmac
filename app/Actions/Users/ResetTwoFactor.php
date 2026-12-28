@@ -20,6 +20,7 @@ class ResetTwoFactor
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             Gate::forUser($actor)->authorize('resetTwoFactor', $user);
 
+            $user->disconnectApps();
             $user->revokeSessions()->forceFill([
                 'app_authentication_secret' => null,
                 'app_authentication_recovery_codes' => null,

@@ -50,7 +50,7 @@ class ActivityResource extends Resource
                     ->state(fn (Activity $record): string => $record->actor_name ?? 'Server')
                     ->weight(FontWeight::SemiBold)
                     ->description(fn (Activity $record): ?string => match (true) {
-                        $record->actor_type !== 'agent' => null,
+                        $record->actor_type !== 'agent' => $record->via === null ? null : "Via {$record->via}",
                         $record->via === null => 'Agent',
                         default => "Agent, via {$record->via}",
                     })

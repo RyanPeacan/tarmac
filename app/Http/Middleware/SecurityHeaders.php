@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
+    /** The request attribute with another site that forms on the page may lead to. */
+    public const string FORM_TARGET = 'form_target';
+
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -29,7 +32,7 @@ class SecurityHeaders
 
         // Laravel's debug error page uses inline scripts without a nonce.
         if (! config('app.debug') || ! $response->isServerError()) {
-            $response->headers->set('Content-Security-Policy', $this->policy($nonce));
+            $response->headers->set('Content-Security-Policy', $this->policy($nonce, (string) $request->attributes->get(self::FORM_TARGET)));
         }
 
         if (app()->isProduction() && $request->isSecure()) {
@@ -39,7 +42,7 @@ class SecurityHeaders
         return $response;
     }
 
-    private function policy(string $nonce): string
+    private function policy(string $nonce, string $formTarget): string
     {
         return implode('; ', [
             "default-src 'self'",
@@ -50,7 +53,7 @@ class SecurityHeaders
             "font-src 'self' data:",
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            trim("form-action 'self' {$formTarget}"),
             "frame-ancestors 'none'",
         ]);
     }

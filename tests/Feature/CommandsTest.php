@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Passport\Passport;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\travel;
@@ -37,6 +38,26 @@ it('creates the first admin', function () {
             'Review' => false,
             'Done' => true,
         ]);
+});
+
+it('creates the keys that sign chat apps in, once', function () {
+    $folder = sys_get_temp_dir().'/tarmac-keys-'.bin2hex(random_bytes(4));
+    mkdir($folder);
+    Passport::loadKeysFrom($folder);
+    User::factory()->admin()->create();
+
+    artisan('tarmac:install')->run();
+    expect(glob("{$folder}/*"))->toBe([]);
+
+    config(['passport.private_key' => null]);
+    artisan('tarmac:install')->run();
+    $key = file_get_contents("{$folder}/oauth-private.key");
+    artisan('tarmac:install')->run();
+
+    expect($key)->toContain('PRIVATE KEY')->and(file_get_contents("{$folder}/oauth-private.key"))->toBe($key);
+    array_map(unlink(...), glob("{$folder}/*"));
+    rmdir($folder);
+    Passport::$keyPath = null;
 });
 
 it('refuses to install twice, but adds the starting lists when there are none', function () {

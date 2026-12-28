@@ -23,9 +23,11 @@ class ThrottleFailedTokens
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Passport removes a wrong token from the request.
+        $hasToken = $request->bearerToken() !== null;
         $response = $next($request);
 
-        if ($response->getStatusCode() !== Response::HTTP_UNAUTHORIZED || $request->bearerToken() === null) {
+        if ($response->getStatusCode() !== Response::HTTP_UNAUTHORIZED || ! $hasToken) {
             return $response;
         }
 
