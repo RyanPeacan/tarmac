@@ -10,6 +10,7 @@ use App\Actions\Cards\SetCardLabels;
 use App\Actions\Cards\SetPullRequestState;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
+use App\Actions\Cards\UpdateLink;
 use App\Actions\Users\SetProjectLimits;
 use App\Enums\ActivityEvent;
 use App\Enums\PullRequestState;
@@ -337,6 +338,31 @@ it('says when someone else marked the pull request being edited', function () {
         ->and($link->fresh()->title)->toBeNull();
 });
 
+it('keeps what is chosen when someone else changes the kind or state of the link meanwhile', function (string $url, string $theirs, ?PullRequestState $theirState, array $mine, string $savedUrl, ?PullRequestState $savedState) {
+    $link = $this->card->links()->create(['url' => $url]);
+    $page = open($this->card)->mountAction('editLink', ['link' => $link->id])->setActionData($mine);
+    app(UpdateLink::class)->handle($this->person, $link, $theirs, null);
+    if ($theirState !== null) {
+        app(SetPullRequestState::class)->handle($this->person, $link, $theirState);
+    }
+
+    $page->callMountedAction();
+    expect($page->errors()->first('mountedActions.0.data.url'))->toStartWith("Someone changed this link to {$theirs}");
+    $page->callMountedAction()->assertHasNoFormErrors();
+
+    expect($link->fresh())->url->toBe($savedUrl)->pullRequestState()->toBe($savedState);
+})->with(function () {
+    $page = 'https://example.com';
+    $pull = 'https://github.com/example/app/pull/1';
+    $other = 'https://github.com/example/app/pull/2';
+
+    return [
+        'became a pull request' => [$page, $pull, null, ['title' => 'Mine'], $page, null],
+        'stopped being one' => [$pull, $page, null, ['state' => 'closed'], $pull, PullRequestState::Closed],
+        'got the same state' => [$pull, $pull, PullRequestState::Merged, ['url' => $other, 'state' => 'merged'], $other, PullRequestState::Merged],
+    ];
+});
+
 it('changes only what belongs to the card', function () {
     $other = Card::factory()->create();
     $item = $other->checklistItems()->create(['text' => 'Other']);
@@ -347,11 +373,13 @@ it('changes only what belongs to the card', function () {
         ->call('toggleItem', $item->id, true)
         ->call('removeItem', $item->id)
         ->call('removeLink', $link->id)
+        ->callAction('editLink', ['url' => 'https://github.com/example/app/pull/1'], ['link' => $link->id])
+        ->unmountAction()
         ->call('startEditingComment', $comment->id)
         ->assertSet('editedCommentId', null)
         ->callAction('deleteComment', arguments: ['comment' => $comment->id]);
 
-    expect($item->fresh()->is_done)->toBeFalse()->and($link->fresh())->not->toBeNull()->and($comment->fresh())->not->toBeNull();
+    expect($item->fresh()->is_done)->toBeFalse()->and($link->fresh()?->url)->toBe('https://example.com')->and($comment->fresh())->not->toBeNull();
 });
 
 it('names blockers, and explains one that would go in a circle', function () {

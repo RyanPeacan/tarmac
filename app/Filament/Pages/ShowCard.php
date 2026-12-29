@@ -52,6 +52,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Page;
 use Filament\Panel;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -388,9 +389,11 @@ class ShowCard extends Page
             ->fillForm(function (array $arguments): array {
                 $link = $this->card()->links()->find((int) ($arguments['link'] ?? 0));
 
-                return ['url' => $link?->url, 'title' => $link?->title, 'state' => $link?->pullRequestState(), 'before' => $link === null ? '' : $this->describeLink($link)];
+                $state = $link?->pullRequestState()?->value;
+
+                return ['url' => $link?->url, 'title' => $link?->title, 'state' => $state, 'stateBefore' => $state, 'before' => $link === null ? '' : $this->describeLink($link)];
             })
-            ->schema(fn (array $arguments): array => [
+            ->schema([
                 ...$this->linkFields(),
                 Select::make('state')
                     ->options(PullRequestState::class)
@@ -398,7 +401,8 @@ class ShowCard extends Page
                     ->native()
                     ->selectablePlaceholder(false)
                     ->required()
-                    ->visible(fn (): bool => $this->card()->links()->find((int) ($arguments['link'] ?? 0))?->pullRequestState() !== null),
+                    ->visible(fn (Get $get): bool => $get('stateBefore') !== null),
+                Hidden::make('stateBefore'),
                 Hidden::make('before'),
             ])
             ->action(fn (array $data, array $arguments, Action $action, BoardTransaction $board, UpdateLink $updateLink, SetPullRequestState $setState) => $this->attemptIn(
@@ -415,11 +419,12 @@ class ShowCard extends Page
                         ]);
                     }
 
-                    $stateBefore = $link->pullRequestState();
+                    // Left alone, the state is what it was, now and when the dialog opened. Anything else is a choice to save.
+                    $states = [$link->pullRequestState()?->value, $data['stateBefore']];
                     $link = $updateLink->handle(ArchivedCardResource::actor(), $link, $data['url'], $data['title']);
-                    $state = $data['state'] ?? $stateBefore;
+                    $state = $data['state'] ?? null;
 
-                    if ($state !== $stateBefore && $link->pullRequestState() !== null) {
+                    if ($state instanceof PullRequestState && $states !== [$state->value, $state->value] && $link->pullRequestState() !== null) {
                         $setState->handle(ArchivedCardResource::actor(), $link, $state);
                     }
                 }),
@@ -869,7 +874,7 @@ class ShowCard extends Page
             TextInput::make('title')
                 ->label('Text to show')
                 ->trim()
-                ->placeholder('The address, or the name and number of a pull request')
+                ->placeholder('The address, or “repo #12”')
                 ->maxLength(255),
         ];
     }

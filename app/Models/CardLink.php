@@ -69,6 +69,11 @@ class CardLink extends Model
      */
     private function pullRequestName(): ?string
     {
+        // A browser follows ".." and reads "\" as "/", so these can open another page than they seem to.
+        if (preg_match('~^[^?#]*(?:\\\\|/(?:\.|%2e){1,2}(?:[/?#]|\z))~i', $this->url) === 1) {
+            return null;
+        }
+
         $isPullRequest = preg_match(
             '~^(?:(?i:https://github\.com)/[\w.-]+/([\w.-]+)/pull|(?i:https://bitbucket\.org)/[\w.-]+/([\w.-]+)/pull-requests)/(\d+)(?:[/?#]|\z)~',
             $this->url,

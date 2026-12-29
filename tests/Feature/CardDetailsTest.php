@@ -122,6 +122,8 @@ it('recognises a pull request by its address', function (string $url, string $la
     ['https://github.com/example/my.app_2-x/pull/12/files?w=1#diff', 'my.app_2-x #12'],
     ['HTTPS://GitHub.com/example/app/pull/12#issuecomment-1', 'app #12'],
     ['https://github.com/example/app/pull/12?tab=checks', 'app #12'],
+    ['https://github.com/example/app/pull/12/files?file=/../a#/../b', 'app #12'],
+    ['https://github.com/example/.github/pull/12/files/a..b', '.github #12'],
     ['https://bitbucket.org/example/app/pull-requests/7', 'app #7'],
     ['https://bitbucket.org/example/app/pull-requests/7/diff', 'app #7'],
 ]);
@@ -147,6 +149,12 @@ it('does not take another address for a pull request', function (string $url) {
     'https://github.com/example/pull/12',
     'https://github.com/?/example/app/pull/12',
     'https://bitbucket.org/example/app/pull/7',
+    'https://github.com/example/app/pull/12/../../../../other/page',
+    'https://github.com/example/app/pull/12/%2E%2e/.%2e/issues/1',
+    'https://github.com/example/app/pull/12/..?x',
+    'https://github.com/example/app/pull/12/\\..\\..\\other',
+    'https://github.com/example/../pull/12',
+    'https://github.com/./app/pull/12',
 ]);
 
 it('keeps the state of a pull request, recording each change once', function () {
