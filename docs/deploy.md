@@ -220,6 +220,8 @@ php artisan tarmac:doctor
 
 It checks HTTPS, debug mode, the database, the queue, the scheduler, email, storage and backups, and says how to fix what is wrong. It can't see PHP's and nginx's upload limits, so attach a large image to a card to check those.
 
+Also attach a small text file and download it again. `tarmac:doctor` doesn't check whether PHP blocks functions that attachments need. It runs from the command line, where PHP can have different settings from the website, so a clean result doesn't prove that attachments work. On RunCloud, [step 3](#runcloud) says which functions to allow.
+
 Then open the site, sign in and set up two-factor login. [Connect your agents](../README.md#connect-your-agents) when it works.
 
 After any change to `.env`, run this as `tarmac`, or nothing changes:
@@ -312,7 +314,7 @@ RunCloud sets up nginx, PHP and certificates, so its steps replace some of the a
 
 1. **Server:** choose MySQL 8, not MariaDB. Install Node as in step 1 if `node -v` says nothing. Create a system user, and a database with collation `utf8mb4_unicode_ci` with its own user.
 2. **Web app:** make a custom web app with public path `/public` and PHP 8.4, on native nginx. Turn on Let's Encrypt and the redirect to HTTPS. Set `memory_limit` to 256M, and `upload_max_filesize`, `post_max_size` and `client_max_body_size` to 30M.
-3. **`disable_functions`:** remove `ignore_user_abort` and `set_time_limit` from RunCloud's list. PHP needs them to send files, and pages fail without them. The rest can stay.
+3. **`disable_functions`:** remove `ignore_user_abort`, `set_time_limit`, `tmpfile` and `fpassthru` from RunCloud's list. Pages fail without the first two. Attaching files fails without `tmpfile`, and opening or downloading them fails without `fpassthru`. Everything else on the list can stay.
 4. **Git:** connect this repo, and use this deployment script. RunCloud only fetches new code, may not run the script with bash, and doesn't show its output, so this handles all three:
 
    ```bash
