@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Actions\Lists\CreateStartingLists;
 use App\Enums\Color;
+use App\Enums\StartingLists;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -71,8 +72,12 @@ class DatabaseSeeder extends Seeder
 
         $lists = BoardList::query()->get()->keyBy('name');
 
-        if (array_diff(array_keys($cards), $lists->keys()->all()) !== []) {
-            throw new RuntimeException('Demo data needs the lists that Tarmac starts with: '.implode(', ', array_keys($cards)).'.');
+        $set = array_find(StartingLists::cases(), fn (StartingLists $set): bool => array_diff($set->names(), $lists->keys()->all()) === [])
+            ?? throw new RuntimeException('Demo data needs one set of the lists that Tarmac starts with. '.implode('. ', array_map(fn (StartingLists $set): string => $set->getLabel(), StartingLists::cases())).'.');
+
+        if ($set === StartingLists::Coding) {
+            $lists['In progress'] = $lists['In Progress'];
+            $lists['Review'] = $lists['PR'];
         }
 
         foreach ($cards as $listName => $listCards) {
