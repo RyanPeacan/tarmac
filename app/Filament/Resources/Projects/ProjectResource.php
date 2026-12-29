@@ -12,8 +12,10 @@ use App\Actions\Projects\RestoreProject;
 use App\Actions\Projects\UpdateProject;
 use App\Exceptions\InvalidFileException;
 use App\Exceptions\InvalidRepoException;
+use App\Filament\Concerns\IsFoundByName;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ColorPicker;
+use App\Filament\Pages\Board;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Models\Project;
 use App\Models\ProjectLink;
@@ -34,9 +36,13 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ProjectResource extends Resource
 {
+    use IsFoundByName {
+        getGlobalSearchResultUrl as private searchedPageUrl;
+    }
     use RunsActions;
 
     private const string REMOVE_LINK = 'remove';
@@ -47,12 +53,47 @@ class ProjectResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    protected static ?int $globalSearchSort = 1;
+
     /**
      * @return Builder<Project>
      */
     public static function getEloquentQuery(): Builder
     {
         return Project::query()->visibleTo(self::actor())->with('links');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'repo'];
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    public static function modifyGlobalSearchQuery(Builder $query, string $search): void
+    {
+        $query->orderByRaw('projects.archived_at is not null')->orderBy('name');
+    }
+
+    /**
+     * @param  Project  $record
+     */
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return $record->isArchived() ? self::searchedPageUrl($record) : Board::getUrl(['project' => $record->id]);
+    }
+
+    /**
+     * @param  Project  $record
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record->isArchived() ? ['Status' => 'Archived'] : [];
     }
 
     public static function table(Table $table): Table

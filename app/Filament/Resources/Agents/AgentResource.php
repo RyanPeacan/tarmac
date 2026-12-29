@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Agents;
 use App\Actions\Agents\SaveAgent;
 use App\Exceptions\AgentExistsException;
 use App\Filament\Concerns\IsForAdmins;
+use App\Filament\Concerns\IsFoundByName;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ColorPicker;
 use App\Filament\Resources\Agents\Pages\ListAgents;
@@ -32,6 +33,7 @@ use Illuminate\Validation\ValidationException;
 class AgentResource extends Resource
 {
     use IsForAdmins;
+    use IsFoundByName;
     use RunsActions;
 
     protected static ?string $model = Agent::class;
@@ -39,6 +41,8 @@ class AgentResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCpuChip;
 
     protected static ?int $navigationSort = 6;
+
+    protected static ?int $globalSearchSort = 2;
 
     /**
      * @return Builder<Agent>

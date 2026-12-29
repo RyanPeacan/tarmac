@@ -12,6 +12,7 @@ use App\Actions\Webhooks\UpdateWebhook;
 use App\Enums\DeliveryStatus;
 use App\Exceptions\InvalidWebhookAddressException;
 use App\Filament\Concerns\IsForAdmins;
+use App\Filament\Concerns\IsFoundByName;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ConfirmPasswordInput;
 use App\Filament\Forms\ProjectLimitFields;
@@ -44,15 +45,15 @@ use Illuminate\Validation\ValidationException;
 
 class WebhookResource extends Resource
 {
-    use IsForAdmins, RunsActions;
+    use IsForAdmins, IsFoundByName, RunsActions;
 
     protected static ?string $model = Webhook::class;
-
-    protected static ?string $recordTitleAttribute = 'name';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBolt;
 
     protected static ?int $navigationSort = 8;
+
+    protected static ?int $globalSearchSort = 3;
 
     /**
      * @return Builder<Webhook>

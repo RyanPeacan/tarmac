@@ -9,6 +9,7 @@ use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Filament\GlobalSearch\SearchProvider;
 use App\Filament\Resources\ConnectedApps\ConnectedAppResource;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ProjectIconController;
@@ -48,6 +49,7 @@ class AppPanelProvider extends PanelProvider
             ->font('DM Sans', provider: LocalFontProvider::class)
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
             ->topNavigation()
+            ->globalSearch(SearchProvider::class)
             ->breadcrumbs(false)
             ->maxContentWidth(Width::SixExtraLarge)
             ->login(Login::class)

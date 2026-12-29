@@ -67,7 +67,7 @@ What Tarmac protects, from whom, and what it can't prevent. The rules at the end
 
 | Rule | Checked by |
 |---|---|
-| One rule decides what a person or token can see | `ProjectLimitsTest`. `ToolRulesTest`: "never shows or changes a card in a project the token can't see". `ConnectedAppsTest`: "sees exactly what its person sees" |
+| One rule decides what a person or token can see | `ProjectLimitsTest`. `GlobalSearchTest`. `ToolRulesTest`: "never shows or changes a card in a project the token can't see". `ConnectedAppsTest`: "sees exactly what its person sees" |
 | The browser and MCP make changes through the same actions and policies | No test can show this in general. `ProjectLimitsTest`, `UsersTest`, `ListsTest` and `WebhooksTest` check that the actions themselves refuse, whoever calls them. Reviews check that nothing goes around them |
 | Each address only takes its own credentials | `AccessTest`. `AdminServerTest`: "refuses every other way in, and refuses admin tokens on /mcp" |
 | Read-only tokens don't see the tools that change things, and can't call them | `AccessTest`. `ToolRulesTest`: "lets a read-only token read, and hides and refuses changes" |
