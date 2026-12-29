@@ -14,16 +14,20 @@ use App\Actions\Cards\RemoveBlocker;
 use App\Actions\Cards\RemoveChecklistItem;
 use App\Actions\Cards\RemoveLink;
 use App\Actions\Cards\SetCardLabels;
+use App\Actions\Cards\SetPullRequestState;
 use App\Actions\Cards\UpdateChecklistItem;
 use App\Actions\Cards\UpdateComment;
+use App\Actions\Cards\UpdateLink;
 use App\Actions\Labels\CreateLabel;
 use App\Actions\Labels\DeleteLabel;
 use App\Actions\Labels\UpdateLabel;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
+use App\Enums\PullRequestState;
 use App\Exceptions\InvalidLinkException;
 use App\Exceptions\LabelExistsException;
 use App\Exceptions\LimitReachedException;
+use App\Exceptions\NotAPullRequestException;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\Card;
@@ -108,6 +112,71 @@ it('keeps every web address a browser opens', function (string $url) {
     'https://пример.example/x',
     'https://例え.example/',
 ]);
+
+it('recognises a pull request by its address', function (string $url, string $label) {
+    $link = app(AddLink::class)->handle($this->user, $this->card, $url);
+
+    expect($link->fresh())->pullRequestState()->toBe(PullRequestState::Open)->label()->toBe($label);
+})->with([
+    ['https://github.com/example/app/pull/12', 'app #12'],
+    ['https://github.com/example/my.app_2-x/pull/12/files?w=1#diff', 'my.app_2-x #12'],
+    ['HTTPS://GitHub.com/example/app/pull/12#issuecomment-1', 'app #12'],
+    ['https://github.com/example/app/pull/12?tab=checks', 'app #12'],
+    ['https://bitbucket.org/example/app/pull-requests/7', 'app #7'],
+    ['https://bitbucket.org/example/app/pull-requests/7/diff', 'app #7'],
+]);
+
+it('does not take another address for a pull request', function (string $url) {
+    $link = app(AddLink::class)->handle($this->user, $this->card, $url);
+
+    expect($link->fresh())->pullRequestState()->toBeNull()->label()->toBe($url)
+        ->and(fn () => app(SetPullRequestState::class)->handle($this->user, $link, PullRequestState::Merged))->toThrow(NotAPullRequestException::class)
+        ->and($link->fresh()->pull_request_state)->toBeNull();
+})->with([
+    'https://github.com.example.com/example/app/pull/12',
+    'https://example.com/github.com/example/app/pull/12',
+    'https://example.com/?u=https://github.com/example/app/pull/12',
+    'https://notgithub.com/example/app/pull/12',
+    'https://gist.github.com/example/app/pull/12',
+    'https://github.com:8443/example/app/pull/12',
+    'https://github.com/example/app/pulls',
+    'https://github.com/example/app/issues/1',
+    'https://github.com/example/app/pull/new',
+    'https://github.com/example/app/pull/12abc',
+    'https://github.com/example/app/pull-requests/12',
+    'https://github.com/example/pull/12',
+    'https://github.com/?/example/app/pull/12',
+    'https://bitbucket.org/example/app/pull/7',
+]);
+
+it('keeps the state of a pull request, recording each change once', function () {
+    $link = app(AddLink::class)->handle($this->user, $this->card, 'https://github.com/example/app/pull/1');
+    $set = fn (PullRequestState $state) => app(SetPullRequestState::class)->handle($this->user, $link, $state);
+
+    $set(PullRequestState::Open);
+    expect(recorded())->toBe([ActivityEvent::LinkAdded]);
+
+    foreach ([PullRequestState::Merged, PullRequestState::Merged, PullRequestState::Closed, PullRequestState::Open] as $state) {
+        $set($state);
+        expect($link->fresh()->pullRequestState())->toBe($state);
+    }
+
+    expect(Activity::where('event', ActivityEvent::LinkEdited)->orderBy('id')->get()->map->detail()->all())
+        ->toBe(['Pull request merged', 'Pull request closed', 'Pull request open'])
+        ->and(Activity::latest('id')->first())->actor_name->toBe($this->user->name)
+        ->properties->toEqual(['link_id' => $link->id, 'changed' => 'pull_request_state', 'state' => 'open']);
+});
+
+it('makes a pull request open again when its address changes, but not when its title does', function () {
+    $link = app(AddLink::class)->handle($this->user, $this->card, 'https://github.com/example/app/pull/1');
+    app(SetPullRequestState::class)->handle($this->user, $link, PullRequestState::Merged);
+
+    app(UpdateLink::class)->handle($this->user, $link, $link->url, 'Title');
+    expect($link->fresh()->pullRequestState())->toBe(PullRequestState::Merged);
+
+    app(UpdateLink::class)->handle($this->user, $link, 'https://github.com/example/app/pull/2', 'Title');
+    expect($link->fresh())->pullRequestState()->toBe(PullRequestState::Open)->pull_request_state->toBeNull();
+});
 
 it('keeps the text of links, checklists and comments out of the activity', function () {
     $link = app(AddLink::class)->handle($this->user, $this->card, 'https://example.com/a?token=secret', 'secret');
@@ -199,6 +268,7 @@ it('refuses every change to details outside the actor\'s projects', function (st
         fn () => app(SetCardLabels::class)->handle($actor, $hidden, ['New']),
         fn () => app(AddLink::class)->handle($actor, $hidden, 'https://example.com'),
         fn () => app(RemoveLink::class)->handle($actor, $link),
+        fn () => app(SetPullRequestState::class)->handle($actor, $link, PullRequestState::Merged),
         fn () => app(AddBlocker::class)->handle($actor, $hidden, $visible),
         fn () => app(AddBlocker::class)->handle($actor, $visible, $this->card),
         fn () => app(RemoveBlocker::class)->handle($actor, $hidden, $this->card),

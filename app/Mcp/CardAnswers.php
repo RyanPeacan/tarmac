@@ -162,6 +162,7 @@ final readonly class CardAnswers
 
         return array_values($links->map(fn (CardLink $link): array => [
             ...$link->only(['id', 'url', 'title']),
+            'pull_request' => $link->pullRequestState() === null ? null : ['state' => $link->pullRequestState()->value],
             'url_by' => $urlAuthors->get($link->id),
             'title_by' => $link->title === null ? null : $titleAuthors->get($link->id),
         ])->all());

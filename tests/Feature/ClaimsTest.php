@@ -17,12 +17,14 @@ use App\Actions\Cards\RemoveChecklistItem;
 use App\Actions\Cards\RemoveLink;
 use App\Actions\Cards\RestoreCard;
 use App\Actions\Cards\SetCardLabels;
+use App\Actions\Cards\SetPullRequestState;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
 use App\Actions\Lists\DeleteList;
 use App\Actions\Projects\ArchiveProject;
 use App\Enums\ActivityEvent;
 use App\Enums\CardPlace;
+use App\Enums\PullRequestState;
 use App\Exceptions\CardClaimedException;
 use App\Models\Activity;
 use App\Models\Agent;
@@ -63,7 +65,7 @@ it('gives a card to one agent only, and not twice to the same one', function () 
 
 it('keeps other agents from changing a claimed card, but not people or the agent that holds it', function (Closure $change) {
     $item = app(AddChecklistItem::class)->handle($this->person, $this->card, 'Item');
-    $link = app(AddLink::class)->handle($this->person, $this->card, 'https://example.com');
+    $link = app(AddLink::class)->handle($this->person, $this->card, 'https://github.com/example/app/pull/1');
     $blocker = Card::factory()->create();
     app(AddBlocker::class)->handle($this->person, $this->card, $blocker);
     claim($this->card, $this->builder);
@@ -95,6 +97,7 @@ it('keeps other agents from changing a claimed card, but not people or the agent
     'remove from checklist' => fn ($actor, $card, $item) => app(RemoveChecklistItem::class)->handle($actor, $item),
     'add link' => fn ($actor, $card) => app(AddLink::class)->handle($actor, $card, 'https://example.com/new'),
     'remove link' => fn ($actor, $card, $item, $link) => app(RemoveLink::class)->handle($actor, $link),
+    'mark pull request' => fn ($actor, $card, $item, $link) => app(SetPullRequestState::class)->handle($actor, $link, PullRequestState::Merged),
     'add blocker' => fn ($actor, $card) => app(AddBlocker::class)->handle($actor, $card, Card::factory()->create()),
     'remove blocker' => fn ($actor, $card, $item, $link, $blocker) => app(RemoveBlocker::class)->handle($actor, $card, $blocker),
 ]);

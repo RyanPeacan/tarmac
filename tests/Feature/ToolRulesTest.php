@@ -7,6 +7,7 @@ use App\Actions\Cards\AddAttachment;
 use App\Actions\Cards\AddComment;
 use App\Actions\Cards\ClaimCard;
 use App\Enums\Color;
+use App\Enums\PullRequestState;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\BoardList;
@@ -169,6 +170,15 @@ dataset('tools', $tools = [
         changes: true,
         isOnlyForHolder: true,
         prepare: fn (Card $card) => $card->links()->create(['url' => 'https://example.com/a', 'title' => 'Classified page']),
+    )],
+    'update_pull_request' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['card' => $card->key, 'link' => $card->links()->value('id'), 'state' => 'merged'],
+        worked: fn (Card $card, array $answer) => $card->pullRequestState() === PullRequestState::Merged && $answer['links'][0]['pull_request'] === ['state' => 'merged'],
+        wrong: ['state' => 'draft'],
+        complaint: 'Give the state of the pull request: open, merged or closed.',
+        changes: true,
+        isOnlyForHolder: true,
+        prepare: fn (Card $card) => $card->links()->create(['url' => 'https://github.com/example/app/pull/1', 'title' => 'Classified page']),
     )],
     'add_blocker' => [fn () => new ToolCase(
         arguments: fn (Card $card) => ['card' => $card->key, 'blocker' => Card::where('title', 'Classified blocker')->sole()->key],

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Access\ProjectAccess;
 use App\Actions\Cards\MoveCard;
+use App\Actions\Cards\SetPullRequestState;
 use App\Enums\CardPlace;
+use App\Enums\PullRequestState;
 use App\Filament\Pages\Board;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\CardLink;
 use App\Models\Comment;
 use App\Models\Label;
 use App\Models\Project;
@@ -53,6 +56,32 @@ it('shows what is on a card', function () {
     $this->travel(3)->hours();
     livewire(Board::class)->assertDontSee('Builder');
 });
+
+it('shows one icon for the pull requests on a card', function (array $states, ?string $shown) {
+    $card = Card::factory()->for($this->todo, 'list')->create();
+    $card->links()->create(['url' => 'https://example.com']);
+
+    foreach ($states as $number => $state) {
+        $link = $card->links()->create(['url' => "https://github.com/example/app/pull/{$number}"]);
+        app(SetPullRequestState::class)->handle($this->person, $link, $state);
+    }
+
+    $board = livewire(Board::class);
+
+    if ($shown === null) {
+        $board->assertDontSeeHtml('data-pull-request')->assertDontSeeHtml('board-card-foot');
+    } else {
+        $board->assertSeeHtml("data-pull-request=\"{$shown}\"")->assertSee(ucfirst($shown).' pull request');
+        expect(substr_count($board->html(), 'data-pull-request='))->toBe(1);
+    }
+})->with([
+    'none' => [[], null],
+    'open' => [[PullRequestState::Open], 'open'],
+    'merged' => [[PullRequestState::Merged], 'merged'],
+    'closed' => [[PullRequestState::Closed], 'closed'],
+    'open first' => [[PullRequestState::Closed, PullRequestState::Merged, PullRequestState::Open], 'open'],
+    'merged before closed' => [[PullRequestState::Closed, PullRequestState::Merged], 'merged'],
+]);
 
 it('moves a card within a list and to another one', function () {
     [$one, $two, $three] = Card::factory()->count(3)->for($this->todo, 'list')->create();
@@ -146,6 +175,7 @@ it('loads 50 cards at a time without more queries for more cards', function () {
         'list_id' => $this->todo->id,
         'position' => $position + $number,
     ], range(1, 119)));
+    CardLink::query()->insert(Card::query()->pluck('id')->map(fn (int $id): array => ['card_id' => $id, 'url' => 'https://github.com/example/app/pull/1'])->all());
 
     expect($queries())->toBe($few);
 

@@ -2,6 +2,11 @@
 
 What people who run Tarmac notice in each version. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Links on a card open in a new tab
+- Pull requests on GitHub and Bitbucket have their own place on a card and an icon on the board: green when open, purple when merged and red when closed. People set the state when they edit the link, and agents with the new tool `update_pull_request`
+
 ## 1.0.0
 
 The first release.

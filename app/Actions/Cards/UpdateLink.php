@@ -31,6 +31,10 @@ class UpdateLink
 
             $link->fill(['url' => $url, 'title' => $title]);
 
+            if ($link->isDirty('url')) {
+                $link->pull_request_state = null;
+            }
+
             if ($link->isClean()) {
                 return $link;
             }

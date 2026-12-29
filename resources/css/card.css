@@ -1061,7 +1061,7 @@ textarea.card-input {
         text-underline-offset: 2px;
     }
 
-    & > li > .board-icon {
+    & > li > .board-icon:not([data-pull-request]) {
         color: var(--text-muted);
     }
 }

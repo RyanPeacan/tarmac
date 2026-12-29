@@ -32,6 +32,7 @@ use App\Mcp\Tools\UpdateCardTool;
 use App\Mcp\Tools\UpdateChecklistTool;
 use App\Mcp\Tools\UpdateCommentTool;
 use App\Mcp\Tools\UpdateProjectTool;
+use App\Mcp\Tools\UpdatePullRequestTool;
 use App\Mcp\Tools\WatchCardTool;
 use App\Mcp\Tools\WhoAmI;
 use Laravel\Mcp\Server;
@@ -85,6 +86,7 @@ class TarmacServer extends Server
         UpdateChecklistTool::class,
         AddLinkTool::class,
         RemoveLinkTool::class,
+        UpdatePullRequestTool::class,
         AddBlockerTool::class,
         RemoveBlockerTool::class,
         WatchCardTool::class,

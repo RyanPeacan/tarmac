@@ -9,10 +9,12 @@ use App\Actions\Cards\AddComment;
 use App\Actions\Cards\AddLink;
 use App\Actions\Cards\ClaimCard;
 use App\Actions\Cards\DeleteCard;
+use App\Actions\Cards\SetPullRequestState;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
 use App\Actions\Cards\UpdateLink;
 use App\Enums\ActivityEvent;
+use App\Enums\PullRequestState;
 use App\Events\CardLanded;
 use App\Models\Activity;
 use App\Models\Agent;
@@ -76,7 +78,7 @@ describe('marks', function () {
 
         expect($hints->filter(fn (array $hint): bool => $hint[0])->keys()->all())->toBe(['whoami', 'get_board', 'list_cards', 'get_card', 'get_attachment', 'list_projects'])
             ->and($hints->filter(fn (array $hint): bool => $hint[1] === true)->keys()->all())->toBe([
-                'update_card', 'delete_card', 'update_comment', 'delete_comment', 'update_checklist', 'remove_link', 'remove_blocker', 'delete_attachment', 'update_project',
+                'update_card', 'delete_card', 'update_comment', 'delete_comment', 'update_checklist', 'remove_link', 'update_pull_request', 'remove_blocker', 'delete_attachment', 'update_project',
             ])
             ->and($hints->filter(fn (array $hint): bool => $hint === [false, null]))->toBeEmpty();
     });
@@ -386,7 +388,7 @@ describe('get_card', function () {
                 'description' => 'Now it hums.',
                 'description_by' => $person,
                 'checklist' => [['id' => $item->id, 'text' => 'Bring a ladder', 'is_done' => true, 'text_by' => $person]],
-                'links' => [['id' => $link->id, 'url' => 'https://example.com/lamp', 'title' => 'Lamp', 'url_by' => $agent, 'title_by' => $agent]],
+                'links' => [['id' => $link->id, 'url' => 'https://example.com/lamp', 'title' => 'Lamp', 'pull_request' => null, 'url_by' => $agent, 'title_by' => $agent]],
                 'blocked_by' => [['key' => $blocker->key, 'title' => 'Buy a lamp', 'title_by' => null, 'state' => 'on_board', 'list' => ['id' => $this->done->id, 'name' => 'Done'], 'finished' => true]],
                 'hidden_blockers' => 0,
                 'comments' => [
@@ -404,8 +406,9 @@ describe('get_card', function () {
         app(UpdateChecklistItem::class)->handle($builder, $item, 'Delete the logs', false);
         app(UpdateChecklistItem::class)->handle($this->person, $item, 'Delete the logs', true);
         $link = app(AddLink::class)->handle($this->person, $this->card, 'https://example.com/a', 'Lamp');
-        app(UpdateLink::class)->handle($builder, $link, 'https://example.com/b', 'Lamp');
-        app(UpdateLink::class)->handle($this->person, $link, 'https://example.com/b', 'New lamp');
+        app(UpdateLink::class)->handle($builder, $link, 'https://github.com/example/app/pull/1', 'Lamp');
+        app(UpdateLink::class)->handle($this->person, $link, 'https://github.com/example/app/pull/1', 'New lamp');
+        app(SetPullRequestState::class)->handle(($this->as)(Agent::factory()->create()), $link, PullRequestState::Merged);
 
         $card = toolAnswer($this->secret, 'get_card', ['card' => $this->card->key])['card'];
 

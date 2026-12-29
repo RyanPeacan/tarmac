@@ -137,6 +137,7 @@ const TOOLS = [
     'update_checklist' => 'change',
     'add_link' => 'change',
     'remove_link' => 'change',
+    'update_pull_request' => 'change',
     'add_blocker' => 'change',
     'remove_blocker' => 'change',
     'start_upload' => 'change',

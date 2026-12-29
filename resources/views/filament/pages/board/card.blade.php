@@ -2,6 +2,7 @@
     $isClaimed = $card->isClaimed();
     [$blockers, $hiddenBlockers] = $card->blockers->partition(fn ($blocker) => $access->allows($blocker->project_id));
     $blockerNames = $blockers->pluck('key');
+    $pullRequest = $card->pullRequestState();
 
     if ($hiddenBlockers->isNotEmpty()) {
         $blockerNames->push($hiddenBlockers->count() === 1 ? 'a card you can’t see' : "{$hiddenBlockers->count()} cards you can’t see");
@@ -52,12 +53,18 @@
         </p>
     @endif
 
-    @if ($card->labels->isNotEmpty() || $card->comments_count || $card->checklist_items_count || $card->attachments_count)
+    @if ($card->labels->isNotEmpty() || $card->comments_count || $card->checklist_items_count || $card->attachments_count || $pullRequest)
         <div class="board-card-foot">
             @foreach ($card->labels as $label)
                 <span class="board-label" data-color="{{ $label->color->value }}">{{ $label->name }}</span>
             @endforeach
             <span class="board-card-counts">
+                @if ($pullRequest)
+                    <span title="{{ $pullRequest->getLabel() }} pull request">
+                        <x-board-icon :name="'pull-request-'.$pullRequest->value" :data-pull-request="$pullRequest->value" />
+                        <span class="fi-sr-only">{{ $pullRequest->getLabel() }} pull request</span>
+                    </span>
+                @endif
                 @if ($card->checklist_items_count)
                     <span @class(['is-complete' => $card->done_items_count === $card->checklist_items_count])>
                         <span class="board-mini-bar" aria-hidden="true"><span style="width: {{ round($card->done_items_count / $card->checklist_items_count * 100) }}%"></span></span>

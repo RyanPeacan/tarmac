@@ -22,6 +22,7 @@ use App\Actions\Cards\RemoveLink;
 use App\Actions\Cards\RestoreCard;
 use App\Actions\Cards\ResumeCardWebhooks;
 use App\Actions\Cards\SetCardLabels;
+use App\Actions\Cards\SetPullRequestState;
 use App\Actions\Cards\UnwatchCard;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
@@ -29,6 +30,7 @@ use App\Actions\Cards\UpdateComment;
 use App\Actions\Cards\UpdateLink;
 use App\Actions\Cards\WatchCard;
 use App\Enums\ActivityEvent;
+use App\Enums\PullRequestState;
 use App\Exceptions\CircularBlockerException;
 use App\Exceptions\InvalidLinkException;
 use App\Exceptions\LimitReachedException;
@@ -386,13 +388,23 @@ class ShowCard extends Page
             ->fillForm(function (array $arguments): array {
                 $link = $this->card()->links()->find((int) ($arguments['link'] ?? 0));
 
-                return ['url' => $link?->url, 'title' => $link?->title, 'before' => $link === null ? '' : $this->describeLink($link)];
+                return ['url' => $link?->url, 'title' => $link?->title, 'state' => $link?->pullRequestState(), 'before' => $link === null ? '' : $this->describeLink($link)];
             })
-            ->schema([...$this->linkFields(), Hidden::make('before')])
-            ->action(fn (array $data, array $arguments, Action $action, BoardTransaction $board, UpdateLink $updateLink) => $this->attemptIn(
+            ->schema(fn (array $arguments): array => [
+                ...$this->linkFields(),
+                Select::make('state')
+                    ->options(PullRequestState::class)
+                    ->helperText('A new address starts as open, unless you change the state too.')
+                    ->native()
+                    ->selectablePlaceholder(false)
+                    ->required()
+                    ->visible(fn (): bool => $this->card()->links()->find((int) ($arguments['link'] ?? 0))?->pullRequestState() !== null),
+                Hidden::make('before'),
+            ])
+            ->action(fn (array $data, array $arguments, Action $action, BoardTransaction $board, UpdateLink $updateLink, SetPullRequestState $setState) => $this->attemptIn(
                 $action,
                 'The link was not saved',
-                fn () => $board->run(function () use ($data, $arguments, $updateLink): void {
+                fn () => $board->run(function () use ($data, $arguments, $updateLink, $setState): void {
                     $link = $this->card()->links()->findOrFail((int) ($arguments['link'] ?? 0));
 
                     if ($this->describeLink($link) !== $data['before']) {
@@ -403,7 +415,13 @@ class ShowCard extends Page
                         ]);
                     }
 
-                    $updateLink->handle(ArchivedCardResource::actor(), $link, $data['url'], $data['title']);
+                    $stateBefore = $link->pullRequestState();
+                    $link = $updateLink->handle(ArchivedCardResource::actor(), $link, $data['url'], $data['title']);
+                    $state = $data['state'] ?? $stateBefore;
+
+                    if ($state !== $stateBefore && $link->pullRequestState() !== null) {
+                        $setState->handle(ArchivedCardResource::actor(), $link, $state);
+                    }
                 }),
             ));
     }
@@ -653,6 +671,7 @@ class ShowCard extends Page
             'activity' => $this->activities($card)->count(),
         ];
         $entries = $this->entries($card);
+        [$pullRequests, $links] = $card->links()->orderBy('id')->get()->partition(fn (CardLink $link): bool => $link->pullRequestState() !== null);
 
         return [
             'card' => $card,
@@ -672,7 +691,8 @@ class ShowCard extends Page
             'hiddenBlockers' => $blockers->filter(fn (Card $blocker): bool => $blocker->isUnfinished() && ! $access->allows($blocker->project_id))->count(),
             'blocks' => ! $isUnfinished ? new Collection : $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->with(['list', 'project'])->orderBy('cards.id')->get(),
             'hiddenBlocks' => $isUnfinished && $isLimited ? $card->blocks()->onBoard()->count() - $card->blocks()->visibleTo(ArchivedCardResource::actor())->onBoard()->count() : 0,
-            'links' => $card->links()->orderBy('id')->get(),
+            'pullRequests' => $pullRequests,
+            'links' => $links,
             'watchers' => $card->watchers()->get(),
             'canAddWatcher' => Gate::allows('comment', $card) && $this->possibleWatchers($card)->exists(),
             'attachments' => $card->attachments()->with('uploader')->orderBy('id')->get(),
@@ -849,14 +869,16 @@ class ShowCard extends Page
             TextInput::make('title')
                 ->label('Text to show')
                 ->trim()
-                ->placeholder('The address')
+                ->placeholder('The address, or the name and number of a pull request')
                 ->maxLength(255),
         ];
     }
 
     private function describeLink(CardLink $link): string
     {
-        return $link->title === null ? $link->url : "“{$link->title}” ({$link->url})";
+        $state = $link->pullRequestState();
+
+        return ($link->title === null ? $link->url : "“{$link->title}” ({$link->url})").($state === null ? '' : ", marked as {$state->value}");
     }
 
     private function focus(string $id, string $otherwise = ''): void

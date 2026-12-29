@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Actions\Cards\PurgeTrash;
 use App\Enums\CardState;
+use App\Enums\PullRequestState;
 use Database\Factories\CardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -134,6 +135,16 @@ class Card extends Model
     public function links(): HasMany
     {
         return $this->hasMany(CardLink::class);
+    }
+
+    /**
+     * The one state the board shows for all pull requests on the card, or null without any.
+     */
+    public function pullRequestState(): ?PullRequestState
+    {
+        $states = $this->links->map(fn (CardLink $link): ?PullRequestState => $link->pullRequestState());
+
+        return array_find(PullRequestState::cases(), fn (PullRequestState $state): bool => $states->containsStrict($state));
     }
 
     /**
