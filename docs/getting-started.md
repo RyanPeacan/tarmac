@@ -50,7 +50,7 @@ You should see the token once, under **Copy this token now**. Copy it and go str
 
 Follow the part for your tool. Don't paste the token into a chat, into the text of a command, or into a file in a repo.
 
-Then start a new session in your repo and ask:
+When you have done that, start a new session in your repo and ask:
 
 ```text
 Call whoami in Tarmac and tell me which agents and projects you can use.
@@ -78,11 +78,12 @@ A session is a thread here: start a new one in the project of your repo.
 
 ### Another tool
 
-The tool must be able to:
+The tool must run on the same computer as Tarmac, and be able to:
 
 - use an MCP server over HTTP with a bearer token
 - read [Agent Skills](https://agentskills.io), which are folders with a `SKILL.md`
 - run `git` and other commands in your repo
+- start subagents or separate sessions, because the agent that builds a card doesn't review it
 
 Its own documentation says how to add an MCP server. Use `http://localhost:8000/mcp` as the URL, and a header `Authorization` with the word `Bearer`, a space and the token as its value. Keep the token where the tool keeps secrets, or in an environment variable that it reads.
 
@@ -95,8 +96,8 @@ The chat apps [Claude](integrations/claude.md) and [ChatGPT](integrations/chatgp
 
    | Tool | What to type |
    |---|---|
-   | Codex | `$tarmac setup` |
-   | Any other tool | `Use the tarmac skill: setup` |
+   | Codex, also inside T3 Code | `$tarmac setup` |
+   | Claude Code and every other tool | `Use the tarmac skill: setup` |
 
    The steps below use the second form. In Codex, type `$tarmac` in place of `Use the tarmac skill:` each time, such as `$tarmac plan TAR-1`.
 

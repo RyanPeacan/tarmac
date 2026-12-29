@@ -44,7 +44,7 @@ To send webhooks too, keep `php artisan queue:work` running in a second terminal
 
 ### Connect an agent
 
-These steps connect [Claude Code](https://claude.com/product/claude-code). For another tool, do steps 1 and 2, and then follow its page: [Codex](docs/integrations/codex.md) or [T3 Code](docs/integrations/t3-code.md). Any agent that can use an MCP server over HTTP with a bearer token works too. The chat apps [Claude](docs/integrations/claude.md) and [ChatGPT](docs/integrations/chatgpt.md) sign in as you instead, and need a public address.
+These steps connect [Claude Code](https://claude.com/product/claude-code). For another tool, do steps 1 and 2 here. Then follow [the Codex page](docs/integrations/codex.md#connect) from its step 3, or [step 2 of the T3 Code page](docs/integrations/t3-code.md#2-add-tarmac-to-t3-code), with `http://localhost:8000` in place of `https://tarmac.example.com`. Any agent that can use an MCP server over HTTP with a bearer token works too. The chat apps [Claude](docs/integrations/claude.md) and [ChatGPT](docs/integrations/chatgpt.md) sign in as you instead, and need a public address.
 
 1. In Tarmac, open **Agents** and add one called Builder. The demo cards come with one.
 2. Open **Tokens** and choose **New token**. Cover Builder, choose **Full access**, and copy the token. Tarmac shows it once.

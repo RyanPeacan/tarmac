@@ -4,22 +4,27 @@
 
 1. In Tarmac, open **Agents** and add an agent for Codex, such as Builder.
 2. Open **Tokens** and choose **New token**. Cover that agent, choose its access and projects, and copy the token. Tarmac shows it once.
-3. Codex reads the token from the environment. Keep it in a file that only you can read. Run these one at a time, in bash or zsh. The first one waits for you to paste the token and press Enter, and shows nothing, so the token stays out of your shell history:
+3. Codex reads the token from the environment. Keep it in a file that only you can read. In bash or zsh, first run this by itself. It waits for you to paste the token and press Enter, and shows nothing, so the token stays out of your shell history:
 
    ```sh
    read -rs TARMAC_TOKEN
+   ```
+
+   Then write the file:
+
+   ```sh
    touch ~/.tarmac-env && chmod 600 ~/.tarmac-env
    printf "export TARMAC_URL='%s'\nexport TARMAC_TOKEN='%s'\n" "https://tarmac.example.com" "$TARMAC_TOKEN" > ~/.tarmac-env
    unset TARMAC_TOKEN
    ```
 
-   Then add this line to your shell's profile. That is `~/.zshrc` for zsh, and `~/.bashrc` for bash, or `~/.bash_profile` on a Mac:
+   Add this line to your shell's profile. That is `~/.zshrc` for zsh, and `~/.bashrc` for bash, or `~/.bash_profile` on a Mac:
 
    ```sh
    . "$HOME/.tarmac-env"
    ```
 
-   Every program you start from a terminal can now read the token. To change it later, run the first block again.
+   Every program you start from a terminal can now read the token. To change it later, run the first two blocks again.
 4. Add Tarmac to Codex. This command holds only the name of the variable, not the token:
 
    ```sh
