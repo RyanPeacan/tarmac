@@ -14,7 +14,7 @@
             <h2 class="card-label">Claimed by</h2>
             @if ($card->isClaimed())
                 <div class="card-claim">
-                    <span class="card-avatar is-agent" aria-hidden="true">{{ Str::upper(Str::substr($card->claimant?->name ?? '?', 0, 1)) }}</span>
+                    <span class="board-pulse" aria-hidden="true"></span>
                     <p>
                         <strong>{{ $card->claimant?->name }}</strong>
                         @if ($claimedAt)

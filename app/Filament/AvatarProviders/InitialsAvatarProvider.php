@@ -19,8 +19,8 @@ class InitialsAvatarProvider implements AvatarProvider
 
         return 'data:image/svg+xml;base64,'.base64_encode(<<<SVG
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-                <rect width="64" height="64" fill="#23201c"/>
-                <text x="32" y="33" fill="#faf8f3" font-family="sans-serif" font-size="26" text-anchor="middle" dominant-baseline="central">{$initials}</text>
+                <rect width="64" height="64" fill="#0f172a"/>
+                <text x="32" y="33" fill="#f1f5f9" font-family="sans-serif" font-weight="600" font-size="25" text-anchor="middle" dominant-baseline="central">{$initials}</text>
             </svg>
             SVG);
     }

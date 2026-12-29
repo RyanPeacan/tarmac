@@ -17,7 +17,7 @@
 >
     @if ($isClaimed)
         <p class="board-card-agent">
-            <x-board-icon name="agent" />
+            <span class="board-pulse" aria-hidden="true"></span>
             <span>{{ $card->claimant?->name }}</span>
             <time datetime="{{ $card->claim_active_at->toIso8601String() }}" title="Last active">{{ $card->claim_active_at->diffForHumans(short: true) }}</time>
         </p>
@@ -60,7 +60,7 @@
             <span class="board-card-counts">
                 @if ($card->checklist_items_count)
                     <span @class(['is-complete' => $card->done_items_count === $card->checklist_items_count])>
-                        <x-board-icon name="checklist" />
+                        <span class="board-mini-bar" aria-hidden="true"><span style="width: {{ round($card->done_items_count / $card->checklist_items_count * 100) }}%"></span></span>
                         <span class="fi-sr-only">Checklist:</span>
                         {{ $card->done_items_count }}/{{ $card->checklist_items_count }}
                     </span>
