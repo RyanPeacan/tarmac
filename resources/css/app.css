@@ -124,7 +124,8 @@
 
 .fi-simple-header-heading,
 .fi-modal-heading,
-.fi-no-notification-title {
+.fi-no-notification-title,
+.fi-global-search-result-heading {
     overflow-wrap: anywhere;
 }
 
