@@ -31,7 +31,7 @@ class InstallCommand extends Command
                 'Which lists do you want to start with?',
                 options: collect(StartingLists::cases())->mapWithKeys(fn (StartingLists $set): array => [$set->value => $set->getLabel()])->all(),
                 default: StartingLists::General->value,
-                hint: 'Pick the second for agents that plan, build and open pull requests.',
+                hint: 'Pick Coding for agents that plan, build and open pull requests.',
             )));
         }
 

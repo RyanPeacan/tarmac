@@ -73,7 +73,7 @@ class DatabaseSeeder extends Seeder
         $lists = BoardList::query()->get()->keyBy('name');
 
         $set = array_find(StartingLists::cases(), fn (StartingLists $set): bool => array_diff($set->names(), $lists->keys()->all()) === [])
-            ?? throw new RuntimeException('Demo data needs the lists that Tarmac starts with. '.implode('. ', array_map(fn (StartingLists $set): string => $set->getLabel(), StartingLists::cases())).'.');
+            ?? throw new RuntimeException('Demo data needs one set of the lists that Tarmac starts with. '.implode('. ', array_map(fn (StartingLists $set): string => $set->getLabel(), StartingLists::cases())).'.');
 
         if ($set === StartingLists::Coding) {
             $lists['In progress'] = $lists['In Progress'];
