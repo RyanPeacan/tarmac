@@ -23,6 +23,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -40,9 +41,11 @@ class AppPanelProvider extends PanelProvider
             ->id('app')
             ->path('')
             ->viteTheme('resources/css/app.css')
+            ->brandLogo(fn (): View => view('components.brand-logo'))
+            ->brandLogoHeight('1.625rem')
+            ->favicon(asset('favicon.svg'))
             ->font('DM Sans', provider: LocalFontProvider::class)
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
-            ->serifFont('Source Serif 4', provider: LocalFontProvider::class)
             ->topNavigation()
             ->breadcrumbs(false)
             ->maxContentWidth(Width::SixExtraLarge)

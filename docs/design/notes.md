@@ -70,3 +70,10 @@ Only `board.html` and `card.html` use custom layouts. Every other screen maps di
 - Row actions on Tokens (edit, replace, revoke) are in a row menu, as on Users.
 
 **Where a screen and the plan differ, the plan decides what is on it and the design decides how it looks.** Known gaps: the webhook form lacks project limits, the secret and "include card text"; the delivery body is simplified; the archived and blocked cards reuse TAR-49's comments.
+
+## Flight Deck refresh (2026-12-28)
+
+- **Logo mark:** Replaced the serif wordmark + floating terracotta dot with a geometric inline SVG **Runway-T** mark (`resources/views/components/brand-logo.blade.php` and `public/favicon.svg`) paired with tight geometric `DM Sans` (`-0.03em`).
+- **Palette & surfaces:** Shifted from warm alabaster/stone to Flight Deck **Cool Porcelain** (light) and **Aero Obsidian** (dark) with subtle ambient top glow, frosted navigation bar, specular top inner highlights (`--specular-top`), and recessed board lane trays (`--bg-lane`).
+- **Agent telemetry:** Active AI agent cards and the board working badge use an animated cyan radar pulse (`--sig-agent`, respecting `prefers-reduced-motion`), glowing cyan top hairline sheen, inline checklist micro-progress bars, and tabular mono timestamps.
+

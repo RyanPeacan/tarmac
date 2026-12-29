@@ -51,7 +51,7 @@
             <div class="board-toolbar-end">
                 @if ($working->isNotEmpty())
                     <p class="board-working">
-                        <x-board-icon name="agent" />
+                        <span class="board-pulse" aria-hidden="true"></span>
                         {{ trans_choice('{1} :count agent working|[2,*] :count agents working', $agents->count()) }}
                         ({{ trans_choice('{1} :count card|[2,*] :count cards', $working->count()) }})
                     </p>
@@ -105,6 +105,7 @@
 
                     <section class="board-list" wire:key="list-{{ $list->id }}" data-list="{{ $list->id }}" data-name="{{ $list->name }}" data-color="{{ $list->color->value }}" aria-labelledby="list-name-{{ $list->id }}">
                         <header class="board-list-head">
+                            <span class="board-list-pip" aria-hidden="true"></span>
                             <h2 id="list-name-{{ $list->id }}">{{ $list->name }}</h2>
                             <span class="board-list-count">{{ $isFiltered ? "{$matching} / {$total}" : $total }}<span class="fi-sr-only"> {{ Str::plural('card', $total) }}</span></span>
                             @if ($canManageLists)
