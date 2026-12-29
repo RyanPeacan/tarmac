@@ -2,7 +2,7 @@
 
 This guide sets up Tarmac on your own computer, connects [Claude Code](https://claude.com/product/claude-code), and installs the [Tarmac skill](https://github.com/RyanPeacan/tarmac-skills). Then an agent plans one small card, builds it and opens a pull request, which you merge.
 
-You start each stage by hand here. For a board that others can reach, follow [the deployment guide](deploy.md) instead of step 1.
+You start each stage by hand here. When it works, [What next](#what-next) says how to go on, such as on a server.
 
 ## What you need
 
@@ -59,14 +59,14 @@ Run `claude mcp list`. You should see `tarmac` with `Connected`. If not, check t
    Use the tarmac skill: setup
    ```
 
+   Claude Code asks before it uses a tool, here and in the steps below. Read what it wants to do before you allow it.
+
 You should see a table with a check on each line, for the board, the token, the lists, the project, pushing and pull requests. Fix what it reports and run it again. A practice repo without CI has no checks to find, which is fine.
 
 ## 7. Plan a card
 
-1. On the board, choose **New card**. Put it in **To do**, choose your project, and describe something small and harmless, such as:
+1. On the board, choose **New card**. Put it in **To do**, choose your project, and ask for something small and harmless. For example, with the title `Add a "Getting help" section to the README` and this description:
 
-   > **Add a "Getting help" section to the README**
-   >
    > Add the heading "Getting help" at the end of README.md, with one sentence under it: "Open an issue if something doesn't work." Change nothing else.
 
 2. Note the key on the card, such as `TAR-1`.
@@ -75,8 +75,6 @@ You should see a table with a check on each line, for the board, the token, the 
    ```text
    Use the tarmac skill: plan TAR-1
    ```
-
-   Claude Code asks before it uses a tool. Read what it wants to do, and allow it.
 
 You should see the card move to **In Progress**. It now has a file `spec.md`, a checklist, and a comment that starts with "Plan: spec ready". Read the spec: moving a card to In Progress is the go for building it.
 
