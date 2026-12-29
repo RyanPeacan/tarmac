@@ -44,7 +44,7 @@ To send webhooks too, keep `php artisan queue:work` running in a second terminal
 
 ### Connect an agent
 
-This connects [Claude Code](https://claude.com/product/claude-code). Any agent that can use an MCP server over HTTP with a bearer token works too.
+These steps connect [Claude Code](https://claude.com/product/claude-code). For another tool, do steps 1 and 2, and then follow its page: [Codex](docs/integrations/codex.md) or [T3 Code](docs/integrations/t3-code.md). Any agent that can use an MCP server over HTTP with a bearer token works too. The chat apps [Claude](docs/integrations/claude.md) and [ChatGPT](docs/integrations/chatgpt.md) sign in as you instead, and need a public address.
 
 1. In Tarmac, open **Agents** and add one called Builder. The demo cards come with one.
 2. Open **Tokens** and choose **New token**. Cover Builder, choose **Full access**, and copy the token. Tarmac shows it once.
@@ -75,6 +75,7 @@ To have agents plan a card, build it and open a pull request, follow [From nothi
 - [OpenBot](docs/integrations/openbot.md): sync projects, and start a T3 Code thread when a card lands
 - [T3 Code](docs/integrations/t3-code.md)
 - [Claude Code](docs/integrations/claude-code.md)
+- [Codex](docs/integrations/codex.md)
 - [Claude](docs/integrations/claude.md)
 - [ChatGPT](docs/integrations/chatgpt.md)
 
