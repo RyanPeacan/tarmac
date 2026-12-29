@@ -170,7 +170,8 @@
                                     Add card<span class="fi-sr-only"> to {{ $list->name }}</span>
                                 </button>
                                 <form x-show="isOpen" x-cloak x-on:submit.prevent="submit()" x-on:keydown.escape.stop="close()">
-                                    <input type="text" x-ref="title" x-model="title" required maxlength="255" aria-label="Title of the new card in {{ $list->name }}" placeholder="What needs doing?" autocomplete="off">
+                                    <input type="text" x-ref="title" x-model="title" required maxlength="255" aria-label="Title of the new card in {{ $list->name }}" aria-describedby="new-card-count-{{ $list->id }}" placeholder="What needs doing?" autocomplete="off">
+                                    <p id="new-card-count-{{ $list->id }}" class="board-title-count" wire:ignore><span x-text="title.length">0</span> / 255<span class="fi-sr-only"> characters used</span></p>
                                     @if ($projects->isNotEmpty())
                                         <select class="board-select" x-model="project" aria-label="Project of the new card">
                                             @unless ($access->isLimited())

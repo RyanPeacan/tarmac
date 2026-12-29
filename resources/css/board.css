@@ -485,6 +485,13 @@
     }
 }
 
+.board-title-count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    color: var(--text-muted);
+}
+
 .board-add-actions {
     display: flex;
     gap: 8px;

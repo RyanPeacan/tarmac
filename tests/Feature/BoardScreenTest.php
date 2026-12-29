@@ -196,6 +196,20 @@ it('adds a card at the bottom of a list', function () {
         ->and(cardOrder($this->todo))->toBe([$above->id, $card->id]);
 });
 
+it('counts the characters of a new title under its field', function () {
+    $html = livewire(Board::class)->html();
+
+    foreach ([$this->todo, $this->review] as $list) {
+        $id = "new-card-count-{$list->id}";
+
+        expect(substr_count($html, "id=\"{$id}\""))->toBe(1)
+            ->and($html)->toMatch('~<input [^>]*x-model="title"[^>]* maxlength="255"[^>]* aria-describedby="'.$id.'"[^>]*>\s*<p id="'.$id.'"~')
+            ->and(preg_match('~<p id="'.$id.'"[^>]*>.*?</p>~s', $html, $counter))->toBe(1)
+            ->and(strip_tags($counter[0]))->toBe('0 / 255 characters used')
+            ->and($counter[0])->toContain('x-text="title.length"')->not->toMatch('/aria-live|role=/');
+    }
+});
+
 it('refuses a quick card without a usable title', function (string $title) {
     livewire(Board::class)->call('addCard', $this->todo->id, $title)->assertReturned(false)->assertNotified('The card could not be added');
 
