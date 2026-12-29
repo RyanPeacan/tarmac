@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Actions\Lists\CreateStartingLists;
 use App\Enums\ActivityEvent;
+use App\Enums\StartingLists;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\BoardList;
@@ -16,13 +18,22 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\PendingCommand;
 use Laravel\Passport\Passport;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\travel;
 
+function installChoosing(string $lists): PendingCommand
+{
+    return artisan('tarmac:install')->expectsChoice('Which lists do you want to start with?', $lists, [
+        'general' => 'General: Backlog, To do, In progress, Review, Done',
+        'coding' => 'Coding: Backlog, To do, Needs Attention, In Progress, PR, Done',
+    ], strict: true);
+}
+
 it('creates the first admin', function () {
-    artisan('tarmac:install')
+    installChoosing('general')
         ->expectsQuestion('Your name', 'Ada')
         ->expectsQuestion('Your email address', 'Ada@example.com')
         ->expectsQuestion('Choose a password', 'a-long-password')
@@ -47,6 +58,7 @@ it('creates the keys that sign chat apps in, once', function () {
     mkdir($folder);
     Passport::loadKeysFrom($folder);
     User::factory()->admin()->create();
+    BoardList::factory()->create();
 
     artisan('tarmac:install')->run();
     expect(glob("{$folder}/*"))->toBe([]);
@@ -68,13 +80,46 @@ it('creates the keys that sign chat apps in, once', function () {
 it('refuses to install twice, but adds the starting lists when there are none', function () {
     User::factory()->admin()->deactivated()->create();
 
-    artisan('tarmac:install')->assertFailed();
+    installChoosing('general')->assertFailed();
 
     expect(User::count())->toBe(1)->and(BoardList::count())->toBe(5);
 
     artisan('tarmac:install')->assertFailed();
 
     expect(BoardList::count())->toBe(5);
+});
+
+it('can start with the coding lists', function () {
+    User::factory()->admin()->create();
+
+    installChoosing('coding')->assertFailed();
+
+    expect(BoardList::ordered()->pluck('is_finished', 'name')->all())->toBe([
+        'Backlog' => false,
+        'To do' => false,
+        'Needs Attention' => false,
+        'In Progress' => false,
+        'PR' => false,
+        'Done' => true,
+    ]);
+});
+
+it('starts with the general lists when nobody can answer', function () {
+    User::factory()->admin()->create();
+
+    $this->withoutMockingConsoleOutput()->artisan('tarmac:install', ['--no-interaction' => true]);
+
+    expect(BoardList::ordered()->pluck('name')->all())->toBe(['Backlog', 'To do', 'In progress', 'Review', 'Done']);
+});
+
+it('leaves the lists of a board that has any as they are', function () {
+    User::factory()->admin()->create();
+    BoardList::factory()->create(['name' => 'Ideas']);
+
+    artisan('tarmac:install')->assertFailed();
+    app(CreateStartingLists::class)->handle(StartingLists::Coding);
+
+    expect(BoardList::pluck('name')->all())->toBe(['Ideas']);
 });
 
 it('lets a locked-out person back in', function () {
@@ -144,13 +189,32 @@ it('adds demo data on a local site only', function () {
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
 });
 
-it('adds no demo data without the starting lists', function () {
+it('adds demo data to the coding lists', function () {
     app()->detectEnvironment(fn (): string => 'local');
-    BoardList::factory()->create(['name' => 'Ideas']);
+    app(CreateStartingLists::class)->handle(StartingLists::Coding);
+
+    $this->seed(DatabaseSeeder::class);
+
+    expect(BoardList::ordered()->withCount('cards')->pluck('cards_count', 'name')->all())->toBe([
+        'Backlog' => 3,
+        'To do' => 3,
+        'Needs Attention' => 0,
+        'In Progress' => 2,
+        'PR' => 1,
+        'Done' => 2,
+    ]);
+});
+
+it('adds no demo data without the starting lists', function (array $names) {
+    app()->detectEnvironment(fn (): string => 'local');
+    BoardList::factory()->count(count($names))->sequence(...array_map(fn (string $name): array => ['name' => $name], $names))->create();
 
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class, 'the lists that Tarmac starts with')
         ->and(Card::count())->toBe(0);
-});
+})->with([
+    'other lists' => [['Ideas']],
+    'a mix of both sets' => [['Backlog', 'To do', 'In Progress', 'Review', 'Done']],
+]);
 
 it('cleans up the trash every day', function () {
     artisan('schedule:list')->assertSuccessful();

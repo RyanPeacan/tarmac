@@ -36,6 +36,8 @@ php artisan db:seed
 php artisan serve
 ```
 
+`tarmac:install` asks which lists to start with. **General** has Backlog, To do, In progress, Review and Done. **Coding** is for agents that plan, build and open pull requests, and has Backlog, To do, Needs Attention, In Progress, PR and Done. You can change your lists later.
+
 Open <http://localhost:8000> and sign in. Tarmac asks you to set up two-factor login with an authenticator app, and then shows the board.
 
 To send webhooks too, keep `php artisan queue:work` running in a second terminal.

@@ -98,7 +98,12 @@ bin/deploy.sh
 php artisan tarmac:install
 ```
 
-`tarmac:install` asks for your name, email address and a password, and makes the first admin.
+`tarmac:install` asks which lists to start with, unless the board already has some:
+
+- **General:** Backlog, To do, In progress, Review and Done
+- **Coding:** Backlog, To do, Needs Attention, In Progress, PR and Done, for agents that plan, build and open pull requests
+
+It then asks for your name, email address and a password, and makes the first admin.
 
 **Keep a copy of `APP_KEY` from `.env` in your password manager.** It encrypts two-factor logins and webhook secrets. Without it, a backup of the database is not much use. Don't run `key:generate` again.
 

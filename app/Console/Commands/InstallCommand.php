@@ -7,6 +7,8 @@ namespace App\Console\Commands;
 use App\Actions\Lists\CreateStartingLists;
 use App\Actions\Users\CreateFirstAdmin;
 use App\Enums\Role;
+use App\Enums\StartingLists;
+use App\Models\BoardList;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -15,6 +17,7 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Passport\Passport;
 
 use function Laravel\Prompts\password;
+use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
 #[Signature('tarmac:install')]
@@ -23,7 +26,14 @@ class InstallCommand extends Command
 {
     public function handle(CreateFirstAdmin $createFirstAdmin, CreateStartingLists $createStartingLists): int
     {
-        $createStartingLists->handle();
+        if (BoardList::query()->doesntExist()) {
+            $createStartingLists->handle(StartingLists::from(select(
+                'Which lists do you want to start with?',
+                options: collect(StartingLists::cases())->mapWithKeys(fn (StartingLists $set): array => [$set->value => $set->getLabel()])->all(),
+                default: StartingLists::General->value,
+                hint: 'Pick the second for agents that plan, build and open pull requests.',
+            )));
+        }
 
         if (blank(config('passport.private_key')) && ! file_exists(Passport::keyPath('oauth-private.key'))) {
             if ($this->callSilently('passport:keys') !== self::SUCCESS) {
