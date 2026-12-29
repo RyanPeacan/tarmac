@@ -21,7 +21,9 @@ class AttachmentController
 {
     public function show(Request $request, #[CurrentUser] User $user, FileResponse $response, int $attachment): StreamedResponse
     {
-        return $response->make($request, Attachment::query()->visibleTo($user)->findOrFail($attachment));
+        $attachment = Attachment::query()->visibleTo($user)->findOrFail($attachment);
+
+        return $response->make($request, $attachment->path, $attachment->name, $attachment->type, $attachment->size);
     }
 
     public function store(Request $request, #[CurrentUser] User $user, AddAttachment $addAttachment, string $cardKey): JsonResponse

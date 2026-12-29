@@ -11,6 +11,7 @@ use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Filament\Resources\ConnectedApps\ConnectedAppResource;
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\ProjectIconController;
 use App\Http\Middleware\Authenticate;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -65,9 +66,11 @@ class AppPanelProvider extends PanelProvider
             ->routes(fn () => Route::get('/invite/{token}', AcceptInvite::class)
                 ->middleware('throttle:30,1')
                 ->name('invite'))
-            ->authenticatedRoutes(fn () => Route::middleware(EnsureMultiFactorAuthenticationIsEnabled::class)->name('attachments.')->group(function (): void {
-                Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->where('attachment', '\d{1,18}')->name('show');
-                Route::put('/cards/{cardKey}/attachments', [AttachmentController::class, 'store'])->middleware('throttle:120,1,attachments')->name('store');
+            ->authenticatedRoutes(fn () => Route::middleware(EnsureMultiFactorAuthenticationIsEnabled::class)->group(function (): void {
+                Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->where('attachment', '\d{1,18}')->name('attachments.show');
+                Route::put('/cards/{cardKey}/attachments', [AttachmentController::class, 'store'])->middleware('throttle:120,1,attachments')->name('attachments.store');
+                Route::get('/projects/{project}/icon', [ProjectIconController::class, 'show'])->where('project', '\d{1,18}')->name('project-icons.show');
+                Route::put('/projects/{project}/icon', [ProjectIconController::class, 'store'])->where('project', '\d{1,18}')->middleware('throttle:30,1,project-icons')->name('project-icons.store');
             }))
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

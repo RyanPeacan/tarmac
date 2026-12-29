@@ -1,34 +1,5 @@
 import { isRefresh, refreshRegularly } from './refresh.js';
-
-const PROBLEMS = {
-    401: 'You are signed out. Sign in again and retry.',
-    403: 'This card can’t be changed right now.',
-    404: 'This card can’t be found any more.',
-    413: 'This file is larger than the server accepts.',
-    419: 'This page is too old. Reload it and retry.',
-    429: 'Too many files at once. Wait a minute and retry.',
-};
-
-const send = (url, file, onProgress) =>
-    new Promise((resolve, reject) => {
-        const request = new XMLHttpRequest();
-        request.open('PUT', `${url}?${new URLSearchParams({ name: file.name })}`);
-        request.setRequestHeader('Accept', 'application/json');
-        request.setRequestHeader('Content-Type', 'application/octet-stream');
-        request.setRequestHeader('X-CSRF-TOKEN', document.querySelector('meta[name="csrf-token"]').content);
-        request.upload.onprogress = ({ loaded, total }) => onProgress(Math.floor((loaded / total) * 100));
-        request.onload = () => {
-            if (request.status === 201) {
-                resolve();
-            } else if (request.status === 422) {
-                reject(new Error(JSON.parse(request.responseText).message));
-            } else {
-                reject(new Error(PROBLEMS[request.status] ?? 'Something went wrong. Try again.'));
-            }
-        };
-        request.onerror = () => reject(new Error('The connection was lost. Try again.'));
-        request.send(file);
-    });
+import { send } from './upload.js';
 
 const withPlainLineBreaks = (text) => text.replaceAll(/\r\n?/g, '\n');
 
@@ -137,7 +108,7 @@ const card = () => ({
                     throw new Error(`This file is larger than ${maxMb} MB.`);
                 }
 
-                await send(url, file, (percent) => (upload.percent = percent));
+                await send(url, file, 'card', (percent) => (upload.percent = percent));
                 // The file is attached even when this fails, and the next refresh shows it.
                 await this.$wire.$refresh().catch(() => {});
                 this.dismiss(upload);

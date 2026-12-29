@@ -23,7 +23,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_projects')]
 #[Title('List projects')]
-#[Description('Lists the projects you can see, by name, with the number of cards each has on the board and where to find it in other apps ("links"). Every filter is optional.')]
+#[Description('Lists the projects you can see, by name, with the number of cards each has on the board and where to find it in other apps ("links"). "icon" says whether it has one. Every filter is optional.')]
 #[IsReadOnly]
 #[IsOpenWorld(false)]
 class ListProjects extends Tool

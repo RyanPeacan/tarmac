@@ -28,7 +28,7 @@ const DOORS = [
     // Pages for anyone who is signed in with two-factor login.
     'people' => ['member' => 'in', 'without projects' => 'in', 'admin' => 'in', 'without two-factor' => 'to set-up', '*' => 'to sign-in'],
     'admins' => ['member' => 403, 'without projects' => 403, 'admin' => 'in', 'without two-factor' => 'to set-up', '*' => 'to sign-in'],
-    // As "people", for a card that someone without projects can't see.
+    // As "people", for a card or project that someone without projects can't see.
     'card' => ['member' => 'in', 'without projects' => 404, 'admin' => 'in', 'without two-factor' => 'to set-up', '*' => 'to sign-in'],
     // As "people", but refused without an approval page that was shown first.
     'approval' => ['member' => 403, 'without projects' => 403, 'admin' => 403, 'without two-factor' => 'to set-up', '*' => 'to sign-in'],
@@ -61,6 +61,8 @@ const ROUTES = [
     'GET lists' => 'admins',
     'GET profile' => 'people',
     'GET projects' => 'people',
+    'GET projects/{project}/icon' => 'card',
+    'PUT projects/{project}/icon' => 'card',
     'GET tokens' => 'admins',
     'GET tokens/admin' => 'admins',
     'GET trash' => 'admins',
@@ -143,6 +145,7 @@ const TOOLS = [
     'start_upload' => 'change',
     'delete_attachment' => 'change',
     'update_project' => 'change',
+    'start_project_icon_upload' => 'change',
     'claim_card' => 'change as an agent',
     'watch_card' => 'change as an agent',
     'unwatch_card' => 'change as an agent',
@@ -230,10 +233,12 @@ it('lets each visitor in where they belong and nowhere else', function (string $
     $attachment->card()->associate($card);
     $attachment->uploader()->associate($member);
     $attachment->save();
+    $card->project->forceFill(['icon_path' => 'attachments/x', 'icon_type' => FileType::Png, 'icon_size' => 5])->save();
     Storage::disk('local')->put('attachments/x', 'Notes');
     $values = [
         '{attachment}' => $attachment->id,
         '{cardKey}' => $card->key,
+        '{project}' => $card->project_id,
         '{record}' => Webhook::factory()->create()->id,
         '{path}' => 'mcp',
         '{token}' => 'made-up', '{secret}' => 'made-up', '{export}' => 1, '{import}' => 1, '{component}' => 'made-up', '{filename}' => 'made-up',

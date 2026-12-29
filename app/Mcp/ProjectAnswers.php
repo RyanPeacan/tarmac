@@ -41,6 +41,7 @@ final readonly class ProjectAnswers
             'name' => $project->name,
             'color' => $project->color->value,
             'repo' => $project->repo,
+            'icon' => $project->icon_path !== null,
             'links' => $project->describeLinks(),
             'archived' => $project->isArchived(),
             'cards' => (int) $counts->get($project->id, 0),

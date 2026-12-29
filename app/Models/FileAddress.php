@@ -15,16 +15,18 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An address that lets whoever has it send one file to a card, or get one attachment, once.
+ * An address that lets whoever has it send one file to a card, send an icon for a project, or get one attachment, once.
  *
- * @property int $card_id
+ * @property int|null $card_id Null when it is for a project's icon.
+ * @property int|null $project_id Only set when it is for a project's icon.
  * @property int|null $attachment_id Null when it is for sending a file.
  * @property string|null $name What to call the file that is sent.
  * @property Carbon|null $used_at
  * @property Carbon $expires_at
  * @property-read McpClient|ConnectedApp|null $client
  * @property-read Agent|null $agent
- * @property-read Card $card
+ * @property-read Card|null $card
+ * @property-read Project|null $project
  * @property-read Attachment|null $attachment
  */
 #[Fillable(['secret_hash', 'name', 'expires_at'])]
@@ -43,6 +45,7 @@ class FileAddress extends Model
     {
         return [
             'card_id' => 'integer',
+            'project_id' => 'integer',
             'attachment_id' => 'integer',
             'used_at' => 'datetime',
             'expires_at' => 'datetime',
@@ -71,6 +74,14 @@ class FileAddress extends Model
     public function card(): BelongsTo
     {
         return $this->belongsTo(Card::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<Project, $this>
+     */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     /**

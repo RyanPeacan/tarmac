@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 use App\Models\Card;
+use App\Models\Project;
 use DomainException;
 use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +40,11 @@ class InvalidFileException extends DomainException implements ShouldntReport
     public static function wrongType(): self
     {
         return new self('Tarmac can’t keep this type of file. Use a PNG, JPEG, GIF or WebP image, a PDF, a ZIP, an MP4, or text in UTF-8, such as Markdown.');
+    }
+
+    public static function wrongIcon(): self
+    {
+        return new self('Use a PNG, JPEG, GIF or WebP image of at most '.(Project::ICON_MOST_BYTES / 1024).' KB and '.Project::ICON_MOST_PIXELS.' × '.Project::ICON_MOST_PIXELS.' pixels.');
     }
 
     public function render(): JsonResponse

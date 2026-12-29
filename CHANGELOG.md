@@ -7,6 +7,7 @@ What people who run Tarmac notice in each version. Versions follow [Semantic Ver
 - Links on a card open in a new tab
 - Pull requests on GitHub and Bitbucket have their own place on a card and an icon on the board: green when open, purple when merged and red when closed. People set the state when they edit the link, and agents with the new tool `update_pull_request`
 - Cards that an agent is working on, and the comments of agents, show the colour picked for that agent instead of the same blue for all of them
+- A project can have a small icon in place of its coloured dot. People upload one in **Edit project**, and agents with the new tool `start_project_icon_upload`. `update_project` can remove it, and `list_projects` says which projects have one
 
 ## 1.0.0
 
