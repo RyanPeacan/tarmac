@@ -22,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 
 #[Name('add_link')]
 #[Title('Add a link')]
-#[Description('Adds the address of a page to a card, such as a pull request or a document. get_card shows the links it already has.')]
+#[Description('Adds the address of a page to a card, such as a pull request or a document. A pull request on GitHub or Bitbucket starts as open, which update_pull_request changes. get_card shows the links it already has.')]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
 class AddLinkTool extends CardChangeTool

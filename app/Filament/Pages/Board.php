@@ -291,6 +291,7 @@ class Board extends Page
             'project',
             'claimant',
             'labels' => fn ($labels) => $labels->orderBy('name'),
+            'links' => fn ($links) => $links->select(['id', 'card_id', 'url', 'pull_request_state']),
             'blockers' => fn ($blockers) => $blockers->unfinished()->select(['cards.id', 'cards.project_id'])->orderBy('cards.id'),
         ])->loadCount([
             'attachments',

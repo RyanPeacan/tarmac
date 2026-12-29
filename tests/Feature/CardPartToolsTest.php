@@ -128,6 +128,7 @@ it('gives the ID of something on another card the same answer as one that does n
         ['update_comment', ['comment' => $comment, 'text' => 'x']],
         ['delete_comment', ['comment' => $comment]],
         ['remove_link', ['link' => $link]],
+        ['update_pull_request', ['link' => $link, 'state' => 'merged']],
         ['update_checklist', ['remove' => [$item]]],
         ['update_checklist', ['edit' => [['id' => $item, 'text' => 'x']]]],
     ]);
@@ -135,6 +136,30 @@ it('gives the ID of something on another card the same answer as one that does n
     expect($calls($comment->id, $link->id, $item->id))
         ->toBe($calls(999999, 999999, 999999))
         ->each->toContain("{$this->card->key} has no ");
+});
+
+describe('update_pull_request', function () {
+    it('marks a pull request and gives its state with each link', function () {
+        toolAnswer($this->secret, 'add_link', ($this->on)(['url' => 'https://example.com/a']));
+        $added = toolAnswer($this->secret, 'add_link', ($this->on)(['url' => 'https://github.com/example/app/pull/1']))['links'];
+        expect(array_column($added, 'pull_request'))->toBe([null, ['state' => 'open']]);
+
+        foreach (['merged', 'closed', 'open', 'merged'] as $state) {
+            $links = toolAnswer($this->secret, 'update_pull_request', ($this->on)(['link' => $added[1]['id'], 'state' => $state]))['links'];
+            expect(array_column($links, 'pull_request'))->toBe([null, ['state' => $state]])
+                ->and(toolAnswer($this->secret, 'get_card', ($this->on)())['card']['links'])->toBe($links);
+        }
+
+        expect(toolAnswer($this->secret, 'remove_link', ($this->on)(['link' => $added[0]['id']]))['links'])->toBe([$links[1]]);
+    });
+
+    it('refuses other links and other states', function (mixed $state) {
+        $link = app(AddLink::class)->handle($this->person, $this->card, 'https://example.com/pull/1');
+
+        expect(toolError($this->secret, 'update_pull_request', ($this->on)(['link' => $link->id, 'state' => 'merged'])))->toContain('isn\'t a pull request on GitHub or Bitbucket')
+            ->and(toolError($this->secret, 'update_pull_request', ($this->on)(['link' => $link->id, 'state' => $state])))->toContain('open, merged or closed')
+            ->and($link->fresh()->pull_request_state)->toBeNull();
+    })->with(['draft', 'Merged', '', null, [['merged']]]);
 });
 
 describe('update_checklist', function () {

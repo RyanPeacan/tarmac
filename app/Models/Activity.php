@@ -98,6 +98,7 @@ class Activity extends Model
             ActivityEvent::ProjectLinkRemoved => $value('link'),
             ActivityEvent::ProjectLinkEdited,
             ActivityEvent::ProjectLinkMoved => "{$value('link')}, was {$value('from')}",
+            ActivityEvent::LinkEdited => $value('state') === '' ? '' : "Pull request {$value('state')}",
             ActivityEvent::ListsReordered => $value('order'),
             ActivityEvent::UserInvited => "{$value('email')}, {$value('role')}",
             ActivityEvent::InviteCancelled => $value('email'),

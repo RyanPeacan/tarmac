@@ -7,10 +7,13 @@ use App\Actions\Cards\AddBlocker;
 use App\Actions\Cards\ClaimCard;
 use App\Actions\Cards\RemoveBlocker;
 use App\Actions\Cards\SetCardLabels;
+use App\Actions\Cards\SetPullRequestState;
 use App\Actions\Cards\UpdateCard;
 use App\Actions\Cards\UpdateChecklistItem;
+use App\Actions\Cards\UpdateLink;
 use App\Actions\Users\SetProjectLimits;
 use App\Enums\ActivityEvent;
+use App\Enums\PullRequestState;
 use App\Filament\Pages\Board;
 use App\Filament\Pages\ShowCard;
 use App\Models\Agent;
@@ -21,6 +24,7 @@ use App\Models\Comment;
 use App\Models\Label;
 use App\Models\Project;
 use App\Models\User;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 
@@ -281,6 +285,84 @@ it('keeps links', function () {
     expect(happenedOn($this->card))->toBe([ActivityEvent::LinkAdded, ActivityEvent::LinkEdited, ActivityEvent::LinkRemoved]);
 });
 
+it('shows pull requests apart from other links, each in a new tab', function () {
+    open($this->card)->assertDontSee('Pull requests');
+    $this->card->links()->create(['url' => 'https://example.com/a', 'title' => 'Spec']);
+    open($this->card)->assertDontSee('Pull requests');
+    $merged = $this->card->links()->create(['url' => 'https://github.com/example/app/pull/1']);
+    $this->card->links()->create(['url' => 'https://bitbucket.org/example/site/pull-requests/2', 'title' => 'The site']);
+    app(SetPullRequestState::class)->handle($this->person, $merged, PullRequestState::Merged);
+
+    $page = open($this->card)
+        ->assertSeeInOrder(['Pull requests', 'Merged pull request:', 'app #1', '(opens in a new tab)', 'Open pull request:', 'The site', '(opens in a new tab)', 'Links', 'Spec', '(opens in a new tab)', 'Add link'])
+        ->assertSeeHtml(['data-pull-request="merged"', 'data-pull-request="open"', 'aria-label="Remove link app #1"']);
+
+    foreach ($this->card->links as $link) {
+        $page->assertSeeHtml('href="'.$link->url.'" title="'.$link->url.'" target="_blank" rel="noopener noreferrer"');
+    }
+
+    $page->call('removeLink', $merged->id)->assertDontSee('app #1')->assertSee('The site');
+});
+
+it('sets the state of a pull request where its link is edited', function () {
+    $link = $this->card->links()->create(['url' => 'https://github.com/example/app/pull/1']);
+    $edit = fn (array $data) => open($this->card)->callAction('editLink', $data, ['link' => $link->id])->assertHasNoFormErrors();
+    $state = fn (): ?PullRequestState => $link->fresh()->pullRequestState();
+
+    open($this->card)->mountAction('editLink', ['link' => $link->id])
+        ->assertSchemaComponentVisible('state')
+        ->assertSchemaComponentExists('state', checkComponentUsing: fn (Select $field): bool => $field->getOptions() === ['open' => 'Open', 'merged' => 'Merged', 'closed' => 'Closed'])
+        ->assertSchemaStateSet(['state' => PullRequestState::Open]);
+
+    $edit(['state' => 'merged']);
+    expect($state())->toBe(PullRequestState::Merged);
+    $edit(['title' => 'Title']);
+    expect($state())->toBe(PullRequestState::Merged);
+    $edit(['url' => 'https://github.com/example/app/pull/2']);
+    expect($state())->toBe(PullRequestState::Open);
+    $edit(['url' => 'https://github.com/example/app/pull/3', 'state' => 'closed']);
+    expect($state())->toBe(PullRequestState::Closed);
+    $edit(['url' => 'https://example.com', 'state' => 'merged']);
+    expect($link->fresh()->pull_request_state)->toBeNull();
+
+    open($this->card)->mountAction('editLink', ['link' => $link->id])->assertSchemaComponentHidden('state');
+});
+
+it('says when someone else marked the pull request being edited', function () {
+    $link = $this->card->links()->create(['url' => 'https://github.com/example/app/pull/1']);
+    $page = open($this->card)->mountAction('editLink', ['link' => $link->id])->setActionData(['title' => 'Mine']);
+    app(SetPullRequestState::class)->handle($this->person, $link, PullRequestState::Merged);
+
+    $page->callMountedAction();
+    expect($page->errors()->first('mountedActions.0.data.url'))->toBe('Someone changed this link to https://github.com/example/app/pull/1, marked as merged. Save again to keep yours.')
+        ->and($link->fresh()->title)->toBeNull();
+});
+
+it('keeps what is chosen when someone else changes the kind or state of the link meanwhile', function (string $url, string $theirs, ?PullRequestState $theirState, array $mine, string $savedUrl, ?PullRequestState $savedState) {
+    $link = $this->card->links()->create(['url' => $url]);
+    $page = open($this->card)->mountAction('editLink', ['link' => $link->id])->setActionData($mine);
+    app(UpdateLink::class)->handle($this->person, $link, $theirs, null);
+    if ($theirState !== null) {
+        app(SetPullRequestState::class)->handle($this->person, $link, $theirState);
+    }
+
+    $page->callMountedAction();
+    expect($page->errors()->first('mountedActions.0.data.url'))->toStartWith("Someone changed this link to {$theirs}");
+    $page->callMountedAction()->assertHasNoFormErrors();
+
+    expect($link->fresh())->url->toBe($savedUrl)->pullRequestState()->toBe($savedState);
+})->with(function () {
+    $page = 'https://example.com';
+    $pull = 'https://github.com/example/app/pull/1';
+    $other = 'https://github.com/example/app/pull/2';
+
+    return [
+        'became a pull request' => [$page, $pull, null, ['title' => 'Mine'], $page, null],
+        'stopped being one' => [$pull, $page, null, ['state' => 'closed'], $pull, PullRequestState::Closed],
+        'got the same state' => [$pull, $pull, PullRequestState::Merged, ['url' => $other, 'state' => 'merged'], $other, PullRequestState::Merged],
+    ];
+});
+
 it('changes only what belongs to the card', function () {
     $other = Card::factory()->create();
     $item = $other->checklistItems()->create(['text' => 'Other']);
@@ -291,11 +373,13 @@ it('changes only what belongs to the card', function () {
         ->call('toggleItem', $item->id, true)
         ->call('removeItem', $item->id)
         ->call('removeLink', $link->id)
+        ->callAction('editLink', ['url' => 'https://github.com/example/app/pull/1'], ['link' => $link->id])
+        ->unmountAction()
         ->call('startEditingComment', $comment->id)
         ->assertSet('editedCommentId', null)
         ->callAction('deleteComment', arguments: ['comment' => $comment->id]);
 
-    expect($item->fresh()->is_done)->toBeFalse()->and($link->fresh())->not->toBeNull()->and($comment->fresh())->not->toBeNull();
+    expect($item->fresh()->is_done)->toBeFalse()->and($link->fresh()?->url)->toBe('https://example.com')->and($comment->fresh())->not->toBeNull();
 });
 
 it('names blockers, and explains one that would go in a circle', function () {

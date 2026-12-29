@@ -108,21 +108,17 @@
         @endif
     </section>
 
+    @if ($pullRequests->isNotEmpty())
+        <section>
+            <h2 class="card-label">Pull requests</h2>
+            @include('filament.pages.card.links', ['links' => $pullRequests])
+        </section>
+    @endif
+
     <section>
         <h2 class="card-label">Links</h2>
         @if ($links->isNotEmpty())
-            <ul class="card-links">
-                @foreach ($links as $link)
-                    <li wire:key="link-{{ $link->id }}">
-                        <x-board-icon name="link" />
-                        <a href="{{ $link->url }}" title="{{ $link->url }}">{{ $link->title ?? $link->url }}</a>
-                        @if ($canUpdate)
-                            <button type="button" class="board-icon-btn" wire:click="mountAction('editLink', { link: {{ $link->id }} })" aria-label="Edit link {{ $link->title ?? $link->url }}"><x-board-icon name="edit" /></button>
-                            <button type="button" class="board-icon-btn" wire:click="removeLink({{ $link->id }})" aria-label="Remove link {{ $link->title ?? $link->url }}"><x-board-icon name="close" /></button>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+            @include('filament.pages.card.links')
         @elseif (! $canUpdate)
             <p class="card-quiet">None</p>
         @endif

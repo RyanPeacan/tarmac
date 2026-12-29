@@ -760,6 +760,18 @@
     }
 }
 
+.board-icon[data-pull-request='open'] {
+    color: var(--sig-done);
+}
+
+.board-icon[data-pull-request='merged'] {
+    color: var(--pick-purple);
+}
+
+.board-icon[data-pull-request='closed'] {
+    color: var(--sig-danger);
+}
+
 .board-mini-bar {
     display: inline-block;
     width: 24px;
