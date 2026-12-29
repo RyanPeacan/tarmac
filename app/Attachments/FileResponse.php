@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Attachments;
 
+use App\Enums\FileType;
 use App\Http\Middleware\SecurityHeaders;
-use App\Models\Attachment;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Sends the content of an attachment in a way that a browser never runs it.
+ * Sends the content of a stored file in a way that a browser never runs it.
  */
 class FileResponse
 {
@@ -20,17 +20,17 @@ class FileResponse
 
     public function __construct(private FileStore $files) {}
 
-    public function make(Request $request, Attachment $attachment): StreamedResponse
+    public function make(Request $request, string $path, string $name, FileType $type, int $size): StreamedResponse
     {
         /** @var FilesystemAdapter $disk */
         $disk = $this->files->disk();
-        abort_unless($disk->exists($attachment->path), Response::HTTP_NOT_FOUND);
+        abort_unless($disk->exists($path), Response::HTTP_NOT_FOUND);
 
         $request->attributes->set(SecurityHeaders::POLICY, self::POLICY);
 
-        return $disk->response($attachment->path, $attachment->name, [
-            'Content-Type' => $attachment->type->value,
-            'Content-Length' => (string) $attachment->size,
-        ], $attachment->type->isImage() ? 'inline' : 'attachment');
+        return $disk->response($path, $name, [
+            'Content-Type' => $type->value,
+            'Content-Length' => (string) $size,
+        ], $type->isImage() ? 'inline' : 'attachment');
     }
 }

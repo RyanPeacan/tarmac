@@ -78,7 +78,7 @@ describe('marks', function () {
 
         expect($hints->filter(fn (array $hint): bool => $hint[0])->keys()->all())->toBe(['whoami', 'get_board', 'list_cards', 'get_card', 'get_attachment', 'list_projects'])
             ->and($hints->filter(fn (array $hint): bool => $hint[1] === true)->keys()->all())->toBe([
-                'update_card', 'delete_card', 'update_comment', 'delete_comment', 'update_checklist', 'remove_link', 'update_pull_request', 'remove_blocker', 'delete_attachment', 'update_project',
+                'update_card', 'delete_card', 'update_comment', 'delete_comment', 'update_checklist', 'remove_link', 'update_pull_request', 'remove_blocker', 'delete_attachment', 'update_project', 'start_project_icon_upload',
             ])
             ->and($hints->filter(fn (array $hint): bool => $hint === [false, null]))->toBeEmpty();
     });

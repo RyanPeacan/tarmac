@@ -259,6 +259,13 @@ dataset('tools', $tools = [
         complaint: 'A project needs a name.',
         changes: true,
     )],
+    'start_project_icon_upload' => [fn () => new ToolCase(
+        arguments: fn (Card $card) => ['project' => $card->project_id],
+        worked: fn (Card $card, array $answer) => str_contains($answer['upload']['url'], '/files/tarmac_file_') && $answer['project']['id'] === $card->project_id,
+        wrong: ['project' => 'Nowhere'],
+        complaint: 'You can\'t see a project called "Nowhere"',
+        changes: true,
+    )],
     'sync_projects' => [fn () => new ToolCase(
         arguments: fn (Card $card) => ['projects' => [['app' => 'runner', 'machine_id' => 'env-1', 'machine' => 'Desktop', 'project_id' => 'p-1', 'title' => 'Lighthouse']]],
         worked: fn (Card $card, array $answer) => $answer['created'][0]['name'] === 'Lighthouse' && Project::where('name', 'Lighthouse')->sole()->links()->sole()->machine === 'Desktop',

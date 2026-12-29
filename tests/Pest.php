@@ -17,9 +17,12 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Webhooks\HostResolver;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Concurrency\MoveRandomCards;
 use Tests\TestCase;
@@ -293,4 +296,27 @@ function landingReasons(): array
     return WebhookDelivery::orderBy('id')->get()
         ->map(fn (WebhookDelivery $delivery): string => json_decode($delivery->body)->data->reason)
         ->all();
+}
+
+function png(int $width = 10, int $height = 10): string
+{
+    return UploadedFile::fake()->image('x.png', $width, $height)->getContent();
+}
+
+/**
+ * @return resource
+ */
+function streamOf(string $content)
+{
+    return Utils::streamFor($content)->detach();
+}
+
+function putFile(string $url, string $content = 'Notes'): TestResponse
+{
+    return test()->call('PUT', $url, content: $content);
+}
+
+function storedFiles(): array
+{
+    return Storage::disk('local')->allFiles();
 }

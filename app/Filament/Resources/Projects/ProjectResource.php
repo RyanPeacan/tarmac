@@ -10,6 +10,7 @@ use App\Actions\Projects\MoveProjectLink;
 use App\Actions\Projects\RemoveProjectLink;
 use App\Actions\Projects\RestoreProject;
 use App\Actions\Projects\UpdateProject;
+use App\Exceptions\InvalidFileException;
 use App\Exceptions\InvalidRepoException;
 use App\Filament\Concerns\RunsActions;
 use App\Filament\Forms\ColorPicker;
@@ -26,6 +27,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -63,7 +65,10 @@ class ProjectResource extends Resource
                     ->description(fn (Project $record): ?string => $record->archived_at === null
                         ? self::describeMachines($record)
                         : 'Archived '.$record->archived_at->diffForHumans())
-                    ->extraAttributes(fn (Project $record): array => ['class' => 'has-dot', 'data-color' => $record->color->value])
+                    ->icon(fn (Project $record): ?string => $record->iconUrl())
+                    ->extraAttributes(fn (Project $record): array => $record->iconUrl() === null
+                        ? ['class' => 'has-dot', 'data-color' => $record->color->value]
+                        : ['class' => 'has-project-icon'])
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('repo')
@@ -165,6 +170,14 @@ class ProjectResource extends Resource
                 ->native())->all()));
     }
 
+    private static function iconField(Project $project): View
+    {
+        return View::make('filament.projects.icon')->viewData([
+            'project' => $project,
+            'limits' => InvalidFileException::wrongIcon()->getMessage(),
+        ]);
+    }
+
     private static function editAction(): Action
     {
         return Action::make('edit')
@@ -181,7 +194,7 @@ class ProjectResource extends Resource
                 'repo_before' => $record->repo,
                 'links' => $record->links->mapWithKeys(fn (ProjectLink $link): array => [$link->id => $record->id])->all(),
             ])
-            ->schema(fn (Project $record): array => [...self::fields(), Hidden::make('repo_before'), self::linkFields($record)])
+            ->schema(fn (Project $record): array => [...self::fields(), self::iconField($record), Hidden::make('repo_before'), self::linkFields($record)])
             ->extraModalFooterActions([self::archiveAction()])
             ->action(function (Project $record, array $data, BoardTransaction $board, UpdateProject $updateProject, MoveProjectLink $moveLink, RemoveProjectLink $removeLink): void {
                 $board->run(function () use ($record, $data, $updateProject, $moveLink, $removeLink): void {

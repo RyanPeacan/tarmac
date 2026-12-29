@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Projects\Pages;
 
 use App\Actions\Projects\CreateProject;
+use App\Actions\Projects\RemoveProjectIcon;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Project;
 use Filament\Actions\Action;
@@ -12,6 +13,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListProjects extends ListRecords
@@ -32,6 +34,23 @@ class ListProjects extends ListRecords
                 ->badge(fn (): int => ProjectResource::getEloquentQuery()->whereNotNull('archived_at')->count())
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereNotNull('archived_at')),
         ];
+    }
+
+    public function getFooter(): View
+    {
+        return view('filament.projects.scripts');
+    }
+
+    public function removeIcon(RemoveProjectIcon $removeIcon, int $projectId): void
+    {
+        $removeIcon->handle(ProjectResource::actor(), ProjectResource::getEloquentQuery()->findOrFail($projectId));
+
+        // The open form was given the project before this changed it.
+        $edited = $this->getMountedAction()?->getRecord();
+
+        if ($edited instanceof Project) {
+            $edited->refresh();
+        }
     }
 
     protected function getHeaderActions(): array

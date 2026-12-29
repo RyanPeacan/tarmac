@@ -28,7 +28,12 @@
     <div class="board-card-top">
         <span class="board-card-key">{{ $card->key }}</span>
         @if ($card->project)
-            <span class="board-card-project" data-color="{{ $card->project->color->value }}">{{ $card->project->name }}</span>
+            <span class="board-card-project" data-color="{{ $card->project->color->value }}">
+                @if ($card->project->iconUrl())
+                    <img src="{{ $card->project->iconUrl() }}" alt="" width="14" height="14" draggable="false">
+                @endif
+                {{ $card->project->name }}
+            </span>
         @endif
         <button type="button" class="board-move-btn" wire:sort:ignore x-on:click="openMenu($el)" aria-haspopup="dialog" aria-label="Move to… {{ $card->key }}">
             <x-board-icon name="move" />

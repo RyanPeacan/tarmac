@@ -889,6 +889,86 @@
     overflow-wrap: anywhere;
 }
 
+.has-project-icon {
+    &.fi-ta-text-item,
+    & .fi-ta-text-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        @media (width < 640px) {
+            justify-content: flex-end;
+        }
+    }
+
+    & .fi-ta-text-item > .fi-icon,
+    &.fi-ta-text-item > .fi-icon {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+    }
+
+    & .fi-ta-text-description {
+        padding-inline-start: 30px;
+    }
+}
+
+.project-icon-field {
+    display: grid;
+    gap: 8px;
+
+    & [aria-disabled='true'] {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    @media (width < 768px) {
+        & button {
+            min-height: 44px;
+        }
+    }
+}
+
+.project-icon-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.project-icon-preview {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border-card);
+    border-radius: 6px;
+
+    & > img {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+    }
+
+    &:not(:has(> img))::before {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--pick);
+        content: '';
+    }
+}
+
+.project-icon-help {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.project-icon-problem {
+    font-size: 13px;
+    color: var(--sig-danger);
+}
+
 /* Long names break, but not into columns of single letters. */
 @media (width >= 640px) {
     .fi-ta-table > tbody .fi-ta-text {

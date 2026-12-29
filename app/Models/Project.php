@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Color;
+use App\Enums\FileType;
 use App\Exceptions\InvalidRepoException;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,12 +21,19 @@ use Illuminate\Support\Str;
 /**
  * @property Color $color
  * @property Carbon|null $archived_at
+ * @property string|null $icon_path
+ * @property FileType|null $icon_type
+ * @property int|null $icon_size In bytes.
  */
 #[Fillable(['name', 'color', 'repo'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+
+    public const int ICON_MOST_BYTES = 256 * 1024;
+
+    public const int ICON_MOST_PIXELS = 512;
 
     /**
      * @return array<string, string>
@@ -35,6 +43,8 @@ class Project extends Model
         return [
             'color' => Color::class,
             'archived_at' => 'datetime',
+            'icon_type' => FileType::class,
+            'icon_size' => 'integer',
         ];
     }
 
@@ -117,6 +127,17 @@ class Project extends Model
     protected function visibleTo(Builder $query, User|McpClient|ConnectedApp $viewer): void
     {
         $viewer->projectAccess()->restrict($query, 'projects.id');
+    }
+
+    /**
+     * Changes with every new icon, because browsers keep the one they got from an address.
+     */
+    public function iconUrl(): ?string
+    {
+        return $this->icon_path === null ? null : route('filament.app.project-icons.show', [
+            'project' => $this->id,
+            'v' => Str::of($this->icon_path)->afterLast('/')->before('-')->toString(),
+        ]);
     }
 
     public function isArchived(): bool

@@ -34,19 +34,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 
-function png(int $width = 10, int $height = 10): string
-{
-    return UploadedFile::fake()->image('x.png', $width, $height)->getContent();
-}
-
-/**
- * @return resource
- */
-function streamOf(string $content)
-{
-    return Utils::streamFor($content)->detach();
-}
-
 function attach(Card $card, string $content = 'Notes', string $name = 'notes.txt', User|Agent|null $actor = null): Attachment
 {
     return app(AddAttachment::class)->handle($actor ?? User::factory()->create(), $card, $name, streamOf($content));
@@ -57,16 +44,6 @@ function upload(User $user, Card|string $card, string $content, string $name = '
     $key = $card instanceof Card ? $card->key : $card;
 
     return test()->actingAs($user)->call('PUT', "/cards/{$key}/attachments?".http_build_query(['name' => $name]), server: ['HTTP_ACCEPT' => 'application/json'], content: $content);
-}
-
-function putFile(string $url, string $content = 'Notes'): TestResponse
-{
-    return test()->call('PUT', $url, content: $content);
-}
-
-function storedFiles(): array
-{
-    return Storage::disk('local')->allFiles();
 }
 
 beforeEach(function () {

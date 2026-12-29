@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Actions\Projects\SetProjectIcon;
 use App\Backups\Backups;
 use App\Models\Card;
+use App\Models\Project;
 use App\Models\User;
 use App\Models\Webhook;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
@@ -86,7 +88,7 @@ afterEach(function () {
     File::deleteDirectory($this->folder);
 });
 
-it('restores a backup into an empty database, with the attachments', function () {
+it('restores a backup into an empty database, with the attachments and project icons', function () {
     useNewDatabase('source');
     artisan('migrate')->assertSuccessful();
     $user = User::factory()->admin()->create(['email' => 'ada@example.com']);
@@ -94,6 +96,7 @@ it('restores a backup into an empty database, with the attachments', function ()
     $attachment = 'attachments/'.Str::uuid();
     Storage::disk('local')->put($attachment, 'The content');
     Storage::disk('local')->put('attachments/.DS_Store', 'Not an attachment');
+    $icon = app(SetProjectIcon::class)->handle($user, Project::factory()->create(), streamOf(png()));
     $secret = Webhook::factory()->create()->secret;
 
     artisan('tarmac:backup')->assertSuccessful();
@@ -107,13 +110,14 @@ it('restores a backup into an empty database, with the attachments', function ()
     foreach (['newest' => null, 'named' => $file] as $name => $path) {
         useNewDatabase($name);
         artisan('tarmac:restore', array_filter(['file' => $path]))
-            ->expectsOutputToContain('Attachments put back: 1')
+            ->expectsOutputToContain('Attachments put back: 2')
             ->assertSuccessful();
 
         expect(Card::sole())->title->toBe($card->title)->id->toBe($card->id)
             ->and(User::query()->find($user->id)?->email)->toBe('ada@example.com')
             ->and(Webhook::sole()->secret)->toBe($secret)
-            ->and(Storage::disk('local')->get($attachment))->toBe('The content');
+            ->and(Storage::disk('local')->get($attachment))->toBe('The content')
+            ->and(Storage::disk('local')->get((string) Project::query()->find($icon->id)?->icon_path))->toBe(png());
     }
 
     expect(file_exists(storage_path('app/restore-temp')))->toBeFalse()
