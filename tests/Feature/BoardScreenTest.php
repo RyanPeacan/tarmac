@@ -206,7 +206,7 @@ it('counts the characters of a new title under its field', function () {
             ->and($html)->toMatch('~<input [^>]*x-model="title"[^>]* maxlength="255"[^>]* aria-describedby="'.$id.'"[^>]*>\s*<p id="'.$id.'"~')
             ->and(preg_match('~<p id="'.$id.'"[^>]*>.*?</p>~s', $html, $counter))->toBe(1)
             ->and(strip_tags($counter[0]))->toBe('0 / 255 characters used')
-            ->and($counter[0])->toContain('x-text="title.length"')->not->toMatch('/aria-live|role=/');
+            ->and($counter[0])->toContain('wire:ignore', 'x-text="title.length"', '<span class="fi-sr-only"> characters used</span>')->not->toMatch('/aria-live|role=/');
     }
 });
 
