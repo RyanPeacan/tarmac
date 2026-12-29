@@ -13,8 +13,10 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ListProjects extends ListRecords
 {
@@ -41,9 +43,16 @@ class ListProjects extends ListRecords
         return view('filament.projects.scripts');
     }
 
-    public function removeIcon(RemoveProjectIcon $removeIcon, int $projectId): void
+    /**
+     * Answers whether it could, because someone else can archive the project while the form is open.
+     */
+    public function removeIcon(RemoveProjectIcon $removeIcon, int $projectId): bool
     {
-        $removeIcon->handle(ProjectResource::actor(), ProjectResource::getEloquentQuery()->findOrFail($projectId));
+        try {
+            $removeIcon->handle(ProjectResource::actor(), ProjectResource::getEloquentQuery()->findOrFail($projectId));
+        } catch (ModelNotFoundException|AuthorizationException) {
+            return false;
+        }
 
         // The open form was given the project before this changed it.
         $edited = $this->getMountedAction()?->getRecord();
@@ -51,6 +60,8 @@ class ListProjects extends ListRecords
         if ($edited instanceof Project) {
             $edited->refresh();
         }
+
+        return true;
     }
 
     protected function getHeaderActions(): array

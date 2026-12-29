@@ -84,6 +84,7 @@ describe('what is kept', function () {
         'an ICO' => [fn () => "\0\0\x01\0\x01\0\x10\x10\0\0\x01\0\x20\0\x68\x04\0\0\x16\0\0\0".str_repeat("\0", 1128)],
         'a PDF' => [fn () => "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n"],
         'only the start of an image' => [fn () => "\x89PNG\r\n\x1a\n"],
+        'an image without a size' => [fn () => "GIF89a\0\0\0\0\0\0\0;"],
         'too many bytes' => [fn () => str_pad(png(), 256 * 1024 + 1, 'a')],
         'too wide' => [fn () => png(513, 1)],
         'too tall' => [fn () => png(1, 513)],
@@ -161,7 +162,7 @@ describe('opening it in the browser', function () {
 
         $this->actingAs($limited)->get("/projects/{$project->id}/icon")->assertNotFound();
         uploadIcon($limited, $project, png())->assertNotFound();
-        Livewire::test(ListProjects::class)->call('removeIcon', $project->id)->assertNotFound();
+        Livewire::test(ListProjects::class)->call('removeIcon', $project->id)->assertReturned(false);
         $this->get('/projects/999999/icon')->assertNotFound();
         $this->get('/projects/99999999999999999999999/icon')->assertNotFound();
         expect($project->fresh()->icon_path)->toBe($project->icon_path)->and(storedFiles())->toHaveCount(1);

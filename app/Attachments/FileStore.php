@@ -63,9 +63,9 @@ class FileStore
             throw InvalidFileException::wrongIcon();
         }
 
-        [$width, $height] = getimagesize($localPath) ?: throw InvalidFileException::wrongIcon();
+        [$width, $height] = @getimagesize($localPath) ?: throw InvalidFileException::wrongIcon();
 
-        if (max($width, $height) > Project::ICON_MOST_PIXELS) {
+        if (min($width, $height) < 1 || max($width, $height) > Project::ICON_MOST_PIXELS) {
             throw InvalidFileException::wrongIcon();
         }
 

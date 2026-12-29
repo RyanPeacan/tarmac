@@ -7,6 +7,8 @@ const projectIcon = () => ({
 
     async upload(file) {
         const { url, maxBytes, limits } = this.$refs.picker.dataset;
+        // Livewire looks for its component on first use, which fails once someone closes the form.
+        const refresh = this.$wire.$refresh;
         this.start();
 
         try {
@@ -16,7 +18,7 @@ const projectIcon = () => ({
 
             await send(url, file, 'project');
             // The icon is saved even when this fails.
-            await this.$wire.$refresh().catch(() => {});
+            await refresh().catch(() => {});
             this.news = 'The icon is saved.';
         } catch (error) {
             this.problem = error.message;
@@ -31,9 +33,14 @@ const projectIcon = () => ({
         this.start();
 
         try {
-            await this.$wire.removeIcon(project);
+            if (!(await this.$wire.removeIcon(project))) {
+                throw new Error('This project can’t be changed any more.');
+            }
+
             this.news = 'The icon is removed.';
             choose.focus();
+        } catch (error) {
+            this.problem = error instanceof Error ? error.message : 'The icon is not removed. Try again.';
         } finally {
             this.isBusy = false;
         }
