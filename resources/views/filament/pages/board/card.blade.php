@@ -15,6 +15,7 @@
     data-card="{{ $card->id }}"
     data-key="{{ $card->key }}"
     @class(['board-card', 'is-claimed' => $isClaimed, 'is-blocked' => $blockerNames->isNotEmpty(), 'is-paused' => $card->webhooks_paused_at !== null, 'is-finished' => $list->is_finished])
+    @if ($isClaimed) data-color="{{ $card->claimant?->color->value }}" @endif
 >
     @if ($isClaimed)
         <p class="board-card-agent">

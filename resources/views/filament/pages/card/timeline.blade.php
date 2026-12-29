@@ -24,7 +24,7 @@
                 @foreach ($entries as $entry)
                     @if ($entry instanceof \App\Models\Comment)
                         @php($isAgent = $entry->author_type === 'agent')
-                        <li @class(['card-comment', 'is-agent' => $isAgent]) wire:key="comment-{{ $entry->id }}">
+                        <li @class(['card-comment', 'is-agent' => $isAgent]) wire:key="comment-{{ $entry->id }}" @if ($isAgent) data-color="{{ $entry->author?->color->value }}" @endif>
                             <div class="card-comment-head">
                                 <span @class(['card-avatar', 'is-agent' => $isAgent]) aria-hidden="true">{{ Str::upper(Str::substr($entry->author?->name ?? '?', 0, 1)) }}</span>
                                 <strong>{{ $entry->author?->name ?? 'Someone' }}</strong>

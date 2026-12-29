@@ -13,7 +13,7 @@
         <section>
             <h2 class="card-label">Claimed by</h2>
             @if ($card->isClaimed())
-                <div class="card-claim">
+                <div class="card-claim" data-color="{{ $card->claimant?->color->value }}">
                     <span class="board-pulse" aria-hidden="true"></span>
                     <p>
                         <strong>{{ $card->claimant?->name }}</strong>

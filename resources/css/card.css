@@ -737,7 +737,7 @@ textarea.card-input {
     border-radius: 10px;
 
     &.is-agent {
-        border-inline-start: 3px solid var(--sig-agent);
+        border-inline-start: 3px solid var(--pick);
     }
 }
 
