@@ -1,6 +1,6 @@
 # Run Tarmac on a server
 
-These steps set up Tarmac on a new Ubuntu 24.04 server with nginx, MySQL 8 and PHP 8.4. On a server managed by RunCloud, read [RunCloud](#runcloud) first.
+These steps set up Tarmac on a new Ubuntu 24.04 server with nginx, MySQL 8 and PHP 8.4.
 
 You need:
 
@@ -125,6 +125,8 @@ php_admin_value[upload_max_filesize] = 30M
 php_admin_value[post_max_size] = 30M
 ```
 
+PHP from the packages above needs nothing more. Some hosts and control panels block PHP functions with the setting `disable_functions`. For the website, these four must not be on that list: `ignore_user_abort`, `set_time_limit`, `tmpfile` and `fpassthru`. Pages fail without the first two. Attaching files fails without `tmpfile`, and opening or downloading them fails without `fpassthru`.
+
 If no other site uses PHP's own pool, which runs as `www-data`, switch it off:
 
 ```bash
@@ -220,7 +222,7 @@ php artisan tarmac:doctor
 
 It checks HTTPS, debug mode, the database, the queue, the scheduler, email, storage and backups, and says how to fix what is wrong. It can't see PHP's and nginx's upload limits, so attach a large image to a card to check those.
 
-Also attach a small text file and download it again. `tarmac:doctor` doesn't check whether PHP blocks functions that attachments need. It runs from the command line, where PHP can have different settings from the website, so a clean result doesn't prove that attachments work. On RunCloud, [step 3](#runcloud) says which functions to allow.
+Also attach a small text file and download it again. `tarmac:doctor` doesn't check whether PHP blocks functions that attachments need. It runs from the command line, where PHP can have different settings from the website, so a clean result doesn't prove that attachments work. [Step 4](#4-set-up-php-and-nginx) says which functions to allow.
 
 Then open the site, sign in and set up two-factor login. [Connect your agents](../README.md#connect-your-agents) when it works.
 
@@ -302,31 +304,9 @@ A backup only goes into an empty database, so a mistake can't overwrite a board.
 
 4. Run `php artisan tarmac:doctor`, and sign in with the password and authenticator app you had when the backup was made.
 
-On RunCloud, stop and start the Supervisor job instead of the workers, and use `/RunCloud/Packages/php84rc/bin/php` in place of `php`.
-
 A restore brings back the board as it was, and also what you ended or replaced since then: tokens, chat apps, people, roles, passwords, two-factor logins and webhook secrets. End or replace those again, above all after a break-in. [When something leaks](security.md#when-something-leaks) says how. Webhooks that were waiting when the backup was made are sent again, with the same id.
 
 Try a restore once before you need it.
-
-## RunCloud
-
-RunCloud sets up nginx, PHP and certificates, so its steps replace some of the above.
-
-1. **Server:** choose MySQL 8, not MariaDB. Install Node as in step 1 if `node -v` says nothing. Create a system user, and a database with collation `utf8mb4_unicode_ci` with its own user.
-2. **Web app:** make a custom web app with public path `/public` and PHP 8.4, on native nginx. Turn on Let's Encrypt and the redirect to HTTPS. Set `memory_limit` to 256M, and `upload_max_filesize`, `post_max_size` and `client_max_body_size` to 30M.
-3. **`disable_functions`:** remove `ignore_user_abort`, `set_time_limit`, `tmpfile` and `fpassthru` from RunCloud's list. Pages fail without the first two. Attaching files fails without `tmpfile`, and opening or downloading them fails without `fpassthru`. Everything else on the list can stay.
-4. **Git:** connect this repo, and use this deployment script. RunCloud only fetches new code, may not run the script with bash, and doesn't show its output, so this handles all three:
-
-   ```bash
-   bash -s <<'DEPLOY' >> storage/logs/deploy.log 2>&1
-   git merge --ff-only origin/main && PHP=/RunCloud/Packages/php84rc/bin/php exec bin/deploy.sh </dev/null
-   DEPLOY
-   ```
-
-5. **First deploy:** it gets the code and then stops, because there is no `APP_KEY` yet. Over SSH, as the system user, do step 3 from `cp .env.example .env` on. Use `/RunCloud/Packages/php84rc/bin/php` in place of `php`, also for Composer: `/RunCloud/Packages/php84rc/bin/php $(command -v composer) install --no-dev`, and `PHP=/RunCloud/Packages/php84rc/bin/php bin/deploy.sh`.
-6. **Supervisor job:** 2 processes, as the system user, with autorestart: `/RunCloud/Packages/php84rc/bin/php /home/<user>/webapps/<app>/artisan queue:work --sleep=3 --tries=3 --timeout=60 --max-time=3600`.
-7. **Cron job:** every minute, as the system user: `/RunCloud/Packages/php84rc/bin/php /home/<user>/webapps/<app>/artisan schedule:run`.
-8. Go on with [step 6](#6-check-it).
 
 ## If something goes wrong
 
