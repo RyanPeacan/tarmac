@@ -60,6 +60,16 @@ class AgentResource extends Resource
     }
 
     /**
+     * Without what only the table shows, because it runs while someone types.
+     *
+     * @return Builder<Agent>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return Agent::query();
+    }
+
+    /**
      * @param  Builder<Card>  $query
      */
     private static function onlyClaimed(Builder $query): void

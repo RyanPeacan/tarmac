@@ -45,9 +45,14 @@ class SearchProvider extends DefaultGlobalSearchProvider
             ->select(['cards.id', 'title', 'project_id', 'archived_at', 'deleted_at']);
 
         // The card with this key comes first, so titles that mention the key can't push it out.
-        return $cards()->whereCardKey($search)->get()
-            ->merge($cards()->whereTitleOrKey($search)->onBoard()->get())
-            ->merge($cards()->whereTitleOrKey($search)->get())
+        $found = $cards()->whereCardKey($search)->get()
+            ->merge($cards()->whereTitleOrKey($search)->onBoard()->get());
+
+        if ($found->count() < self::MOST_RESULTS) {
+            $found = $found->merge($cards()->whereTitleOrKey($search)->get());
+        }
+
+        return $found
             ->take(self::MOST_RESULTS)
             ->sortByDesc(fn (Card $card): bool => $card->isOnBoard())
             ->toBase()

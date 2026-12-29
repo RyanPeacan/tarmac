@@ -64,6 +64,16 @@ class WebhookResource extends Resource
     }
 
     /**
+     * Without what only the table shows, because it runs while someone types.
+     *
+     * @return Builder<Webhook>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return Webhook::query();
+    }
+
+    /**
      * How many Tarmac paused because they kept failing.
      */
     public static function getNavigationBadge(): ?string
