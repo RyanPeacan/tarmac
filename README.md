@@ -64,6 +64,8 @@ This connects [Claude Code](https://claude.com/product/claude-code). Any agent t
 
 The card on the board now says that Builder is working on it.
 
+To have agents plan a card, build it and open a pull request, follow [From nothing to your first pull request](docs/getting-started.md).
+
 ## Run it on a server
 
 [The deployment guide](docs/deploy.md) sets up Tarmac on Ubuntu with nginx, and covers updates and encrypted backups. It runs on an ordinary PHP server, with MySQL 8 or SQLite. Read [what Tarmac protects, and what it can't](docs/security.md) before you let agents in.
