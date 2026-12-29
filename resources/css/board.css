@@ -543,7 +543,7 @@
             right: 14px;
             left: 14px;
             height: 1.5px;
-            background: linear-gradient(90deg, transparent, var(--sig-agent), transparent);
+            background: linear-gradient(90deg, transparent, var(--pick), transparent);
             opacity: 0.9;
             pointer-events: none;
             content: '';

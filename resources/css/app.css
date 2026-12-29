@@ -618,6 +618,33 @@
     --pick: var(--pick-pink);
 }
 
+/*
+ * What shows one agent, in that agent's colour. The card and the comment have the agent's data-color, but
+ * keep the blue --sig-agent, which their progress bar, drop placeholder and links use.
+ */
+
+.board-card.is-claimed,
+.card-claim {
+    --sig-agent-border: color-mix(in srgb, var(--pick) 50%, var(--bg-quiet));
+    --bg-card-signal: linear-gradient(180deg, color-mix(in srgb, var(--pick) 6%, var(--bg-elevated)) 0%, var(--bg-quiet) 100%);
+    --shadow-signal: 0 4px 14px color-mix(in srgb, var(--pick) 11%, transparent), 0 0 0 1px color-mix(in srgb, var(--pick) 28%, transparent);
+}
+
+.dark :is(.board-card.is-claimed, .card-claim) {
+    --shadow-signal: 0 6px 20px rgba(0, 0, 0, 0.36), 0 0 0 1px color-mix(in srgb, var(--pick) 26%, transparent), inset 0 1px 0 color-mix(in srgb, var(--pick) 18%, transparent);
+}
+
+.board-card .board-card-agent,
+.card-claim[data-color],
+.card-comment-head .is-agent {
+    --sig-agent: var(--pick);
+    --sig-agent-bg: color-mix(in srgb, var(--pick) 13%, var(--bg-quiet));
+    --sig-agent-border: color-mix(in srgb, var(--pick) 50%, var(--bg-quiet));
+
+    /* Yellow, orange, green and teal are too pale for small text on their own tint. */
+    color: color-mix(in srgb, var(--pick) 60%, var(--text-primary));
+}
+
 .is-color-picker {
     gap: 8px !important;
 

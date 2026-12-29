@@ -13,6 +13,7 @@ use App\Actions\Cards\UpdateChecklistItem;
 use App\Actions\Cards\UpdateLink;
 use App\Actions\Users\SetProjectLimits;
 use App\Enums\ActivityEvent;
+use App\Enums\Color;
 use App\Enums\PullRequestState;
 use App\Filament\Pages\Board;
 use App\Filament\Pages\ShowCard;
@@ -458,6 +459,30 @@ it('shows who holds the card and lets a person release it', function () {
         ->assertSee('released card');
 
     expect($this->card->fresh()->isClaimed())->toBeFalse();
+});
+
+it('shows the claim and the comments of an agent in its colour', function () {
+    $this->agent->update(['color' => Color::Purple]);
+    $other = Agent::factory()->create(['color' => Color::Green]);
+    app(ClaimCard::class)->handle($this->agent, $this->card);
+    $first = Comment::factory()->for($this->card)->for($this->agent, 'author')->create();
+    $second = Comment::factory()->for($this->card)->for($other, 'author')->create();
+    $persons = Comment::factory()->for($this->card)->for($this->person, 'author')->create();
+    $color = function (string $tagWith): ?string {
+        preg_match('/<(?:div|li)[^>]*'.$tagWith.'[^>]*>/', open($this->card)->html(), $tag);
+        expect($tag)->toHaveCount(1);
+
+        return preg_match('/data-color="([^"]*)"/', $tag[0], $color) === 1 ? $color[1] : null;
+    };
+
+    expect($color('class="card-claim"'))->toBe('purple')
+        ->and($color("wire:key=\"comment-{$first->id}\""))->toBe('purple')
+        ->and($color("wire:key=\"comment-{$second->id}\""))->toBe('green')
+        ->and($color("wire:key=\"comment-{$persons->id}\""))->toBeNull();
+
+    $this->agent->update(['color' => Color::Pink]);
+    expect($color('class="card-claim"'))->toBe('pink')
+        ->and($color("wire:key=\"comment-{$first->id}\""))->toBe('pink');
 });
 
 it('archives, deletes and restores a card, which is read-only meanwhile', function () {

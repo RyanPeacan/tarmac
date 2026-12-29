@@ -6,6 +6,7 @@ use App\Access\ProjectAccess;
 use App\Actions\Cards\MoveCard;
 use App\Actions\Cards\SetPullRequestState;
 use App\Enums\CardPlace;
+use App\Enums\Color;
 use App\Enums\PullRequestState;
 use App\Filament\Pages\Board;
 use App\Models\Agent;
@@ -55,6 +56,28 @@ it('shows what is on a card', function () {
 
     $this->travel(3)->hours();
     livewire(Board::class)->assertDontSee('Builder');
+});
+
+it('shows a claimed card in the colour of its agent', function () {
+    [$purple, $green] = Agent::factory()->count(2)->sequence(['color' => Color::Purple], ['color' => Color::Green])->create();
+    [$first, $second, $expired, $free] = Card::factory()->count(4)->for($this->todo, 'list')->create();
+    $first->forceFill(['claimed_by' => $purple->id, 'claim_active_at' => now()])->save();
+    $second->forceFill(['claimed_by' => $green->id, 'claim_active_at' => now()])->save();
+    $expired->forceFill(['claimed_by' => $purple->id, 'claim_active_at' => now()->subDay()])->save();
+    $color = function (Card $card): ?string {
+        preg_match('/<article[^>]*data-key="'.$card->key.'"[^>]*>/', livewire(Board::class)->html(), $tag);
+        expect($tag)->toHaveCount(1);
+
+        return preg_match('/data-color="([^"]*)"/', $tag[0], $color) === 1 ? $color[1] : null;
+    };
+
+    expect($color($first))->toBe('purple')
+        ->and($color($second))->toBe('green')
+        ->and($color($expired))->toBeNull()
+        ->and($color($free))->toBeNull();
+
+    $purple->update(['color' => Color::Pink]);
+    expect($color($first))->toBe('pink');
 });
 
 it('shows one icon for the pull requests on a card', function (array $states, ?string $shown) {
