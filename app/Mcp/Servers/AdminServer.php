@@ -33,7 +33,7 @@ use Laravel\Mcp\Transport\JsonRpcRequest;
 use Laravel\Mcp\Transport\JsonRpcResponse;
 
 #[Name('Tarmac administration')]
-#[Version('1.0.0')]
+#[Version('0.1.0')]
 #[Instructions(<<<'MARKDOWN'
     This server manages the members, lists and webhooks of Tarmac, a task board that people and AI agents share. Cards are on another server, at /mcp, which needs a token of its own.
 
