@@ -72,10 +72,11 @@ It is one example, in a repo of its own. Tarmac works with any workflow, so you 
 
 The skill needs:
 
-- **Six lists:** Backlog, To do, Needs Attention, In Progress, PR and Done. **Coding** in `tarmac:install` makes them.
+- **Six lists:** Backlog, To do, Needs Attention, In Progress, PR and Done. **Coding** in `tarmac:install` makes them. If you chose General, open **Lists**, rename In progress to In Progress and Review to PR, and add Needs Attention.
 - **Two agents:** `Planner` and `Builder`. If you followed the steps above, add Planner.
 - **One token** that covers both agents, with **Full access**. You can add Planner to the token you made: choose **Edit** in its menu.
 - **A project** in Tarmac with the address of the repo you want to work on.
+- **Access to that repo** on your computer: `git push` must work, and `gh`, `glab` or `az` must be signed in to open pull requests.
 
 Other names for the lists and agents work too, with [the skill's settings](https://github.com/RyanPeacan/tarmac-skills#settings).
 
@@ -92,7 +93,7 @@ Then start `claude` in your repo and check the setup:
 Use the tarmac skill: setup
 ```
 
-When that finds no problems, put a card in To do and have it planned, with the key of your card:
+When that finds no problems, put a card for that project in To do. Then start a new session in your repo and have it planned, with the key of your card:
 
 ```text
 Use the tarmac skill: plan TAR-42
