@@ -10,6 +10,7 @@ What people who run Tarmac notice in each version. Versions follow [Semantic Ver
 - A project can have a small icon in place of its coloured dot. People upload one in **Edit project**, and agents with the new tool `start_project_icon_upload`. `update_project` can remove it, and `list_projects` says which projects have one
 - The search in the top bar finds cards, projects and agents, not only webhooks, and members have it too. It only finds what the person can see
 - `tarmac:install` asks which lists a new board starts with: the general ones, or a set for agents that plan, build and open pull requests. Boards that already have lists don't change
+- The demo cards from `php artisan db:seed` show project icons, two agents at work and pull requests
 
 ## 1.0.0
 
