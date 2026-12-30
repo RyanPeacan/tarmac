@@ -22,3 +22,4 @@ The first public release.
 - A second MCP server to manage members, lists and webhooks, off by default
 - Invites, required two-factor login, and project limits for people and tokens
 - A deployment guide, `tarmac:doctor` to check a server, and encrypted backups
+- Demo cards for trying Tarmac on your computer, with `php artisan db:seed`. They show project icons, two agents at work and pull requests

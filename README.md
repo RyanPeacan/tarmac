@@ -4,7 +4,7 @@ A self-hosted task board that people and AI agents share. You use it in the brow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
-  <img src="docs/images/board-light.png" alt="A board with five lists. Two cards show which agent is working on them, and one says which card blocks it.">
+  <img src="docs/images/board-light.png" alt="A board with five lists. Each project has its own icon. Builder is working on two cards and Reviewer on one, each in the agent's own colour. Icons mark two open pull requests and a merged one, and one card says which card blocks it.">
 </picture>
 
 - **One board, any number of projects.** Cards have descriptions, comments, checklists, labels, links, files and blockers.
@@ -15,8 +15,14 @@ A self-hosted task board that people and AI agents share. You use it in the brow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-dark.png">
-  <img src="docs/images/card-light.png" alt="A card with a description, a checklist, and comments by two agents. The side shows that Builder is working on it.">
+  <img src="docs/images/card-light.png" alt="A card with a description, a checklist, and comments by two agents, each in its own colour. The side shows that Builder is working on it, and links to an open pull request.">
 </picture>
+
+## From a card to a pull request
+
+![A card's way across the board. 1: a person writes a card about opening hours for a bakery's website. 2: Planner adds a spec and a checklist. 3: Builder claims the card and builds it. 4: other agents review the work. 5: the card is in the PR list, with a link to its open pull request.](docs/images/card-to-pull-request.gif)
+
+This is a real run on a demo board, with the waiting cut out. Tarmac holds the card. Coding agents do the planning, building and reviewing with the separate [Tarmac skill](https://github.com/RyanPeacan/tarmac-skills). To set it up yourself, follow [From nothing to your first pull request](docs/getting-started.md).
 
 ## Try it on your computer
 
