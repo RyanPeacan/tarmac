@@ -4,7 +4,7 @@ What people who run Tarmac notice in each version. Versions follow [Semantic Ver
 
 ## Unreleased
 
-## 0.1.0 - 2026-12-29
+## 0.1.0 - 2026-12-30
 
 The first public release.
 
