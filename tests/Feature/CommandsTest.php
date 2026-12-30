@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Lists\CreateStartingLists;
 use App\Enums\ActivityEvent;
 use App\Enums\Color;
+use App\Enums\FileType;
 use App\Enums\PullRequestState;
 use App\Enums\StartingLists;
 use App\Models\Activity;
@@ -207,6 +208,9 @@ it('shows project icons, agent colours and pull requests in the demo data', func
         ->and($icons->keys()->all())->toBe(['Example app', 'Example website'])
         ->and(storedFiles())->toEqualCanonicalizing($icons->values()->all())
         ->and($icons->unique())->toHaveCount(2);
+    expect(Project::all())->each(fn ($project) => $project
+        ->icon_type->toBe(FileType::Png)
+        ->icon_size->toBe(Storage::disk('local')->size($project->value->icon_path)));
 
     $claims = Card::query()->claimed()->with('claimant')->orderBy('id')->get()->mapWithKeys(fn (Card $card): array => [$card->title => [$card->claimant->name, $card->claimant->color]]);
     expect($claims->all())->toBe([
