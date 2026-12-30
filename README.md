@@ -18,6 +18,12 @@ A self-hosted task board that people and AI agents share. You use it in the brow
   <img src="docs/images/card-light.png" alt="A card with a description, a checklist, and comments by two agents. The side shows that Builder is working on it.">
 </picture>
 
+## From a card to a pull request
+
+![A card's way across the board. 1: a person writes a card about opening hours for a bakery's website. 2: Planner adds a spec and a checklist. 3: Builder claims the card and builds it. 4: other agents review the work. 5: the card is in the PR list, with a link to its open pull request.](docs/images/card-to-pull-request.gif)
+
+This is a real run on a demo board, with the waiting cut out. Tarmac holds the card. Coding agents do the planning, building and reviewing with the separate [Tarmac skill](https://github.com/RyanPeacan/tarmac-skills). To set it up yourself, follow [From nothing to your first pull request](docs/getting-started.md).
+
 ## Try it on your computer
 
 You need Git, PHP 8.4 with the extensions `curl`, `intl`, `mbstring`, `sqlite3`, `xml` and `zip`, [Composer](https://getcomposer.org) and Node.js 22.12 or newer.
