@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use App\Actions\Lists\CreateStartingLists;
 use App\Enums\ActivityEvent;
+use App\Enums\Color;
+use App\Enums\PullRequestState;
 use App\Enums\StartingLists;
 use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\BoardList;
 use App\Models\Card;
+use App\Models\CardLink;
 use App\Models\Label;
+use App\Models\Project;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
@@ -18,6 +22,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\PendingCommand;
 use Laravel\Passport\Passport;
 
@@ -172,6 +177,7 @@ it('removes cards that have been in the trash for 30 days', function () {
 });
 
 it('adds demo data on a local site only', function () {
+    Storage::fake('local');
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
     expect(BoardList::count())->toBe(0);
 
@@ -182,14 +188,45 @@ it('adds demo data on a local site only', function () {
 
     expect(BoardList::count())->toBe(5)
         ->and(Card::count())->toBe(11)
-        ->and(Card::query()->claimed()->count())->toBe(2)
+        ->and(Card::query()->claimed()->count())->toBe(3)
         ->and(Card::query()->unblocked()->count())->toBe(10)
         ->and(Agent::query()->orderBy('name')->pluck('name')->all())->toEqualCanonicalizing(['builder', 'Reviewer'])
         ->and(Label::query()->orderBy('id')->pluck('name')->all())->toBe(['Bug', 'research', 'feature', 'docs']);
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class);
 });
 
+it('shows project icons, agent colours and pull requests in the demo data', function (StartingLists $lists) {
+    Storage::fake('local');
+    app()->detectEnvironment(fn (): string => 'local');
+    app(CreateStartingLists::class)->handle($lists);
+
+    $this->seed(DatabaseSeeder::class);
+
+    $icons = Project::query()->orderBy('name')->pluck('icon_path', 'name');
+    expect(User::count())->toBe(0)
+        ->and($icons->keys()->all())->toBe(['Example app', 'Example website'])
+        ->and(storedFiles())->toEqualCanonicalizing($icons->values()->all())
+        ->and($icons->unique())->toHaveCount(2);
+
+    $claims = Card::query()->claimed()->with('claimant')->orderBy('id')->get()->mapWithKeys(fn (Card $card): array => [$card->title => [$card->claimant->name, $card->claimant->color]]);
+    expect($claims->all())->toBe([
+        'Show an error when the form fails to send' => ['Builder', Color::Teal],
+        'Let people pay with a saved card' => ['Builder', Color::Teal],
+        'Fix the time zone on reminders' => ['Reviewer', Color::Purple],
+    ]);
+
+    $pullRequests = CardLink::query()->with('card')->orderBy('id')->get()
+        ->filter(fn (CardLink $link): bool => $link->pullRequestState() !== null)
+        ->mapWithKeys(fn (CardLink $link): array => [$link->card->title => $link->pullRequestState()]);
+    expect($pullRequests->all())->toBe([
+        'Show an error when the form fails to send' => PullRequestState::Open,
+        'Fix the time zone on reminders' => PullRequestState::Open,
+        'Send a receipt after each payment' => PullRequestState::Merged,
+    ]);
+})->with(StartingLists::cases());
+
 it('adds demo data to the coding lists', function () {
+    Storage::fake('local');
     app()->detectEnvironment(fn (): string => 'local');
     app(CreateStartingLists::class)->handle(StartingLists::Coding);
 
@@ -206,11 +243,13 @@ it('adds demo data to the coding lists', function () {
 });
 
 it('adds no demo data without the starting lists', function (array $names) {
+    Storage::fake('local');
     app()->detectEnvironment(fn (): string => 'local');
     BoardList::factory()->count(count($names))->sequence(...array_map(fn (string $name): array => ['name' => $name], $names))->create();
 
     expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class, 'the lists that Tarmac starts with')
-        ->and(Card::count())->toBe(0);
+        ->and(Card::count())->toBe(0)
+        ->and(storedFiles())->toBe([]);
 })->with([
     'other lists' => [['Ideas']],
     'a mix of both sets' => [['Backlog', 'To do', 'In Progress', 'Review', 'Done']],

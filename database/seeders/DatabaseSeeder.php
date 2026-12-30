@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Actions\Lists\CreateStartingLists;
+use App\Attachments\FileStore;
 use App\Enums\Color;
+use App\Enums\PullRequestState;
 use App\Enums\StartingLists;
 use App\Models\Agent;
 use App\Models\BoardList;
@@ -23,7 +25,7 @@ use RuntimeException;
  */
 class DatabaseSeeder extends Seeder
 {
-    public function run(CreateStartingLists $createStartingLists): void
+    public function run(CreateStartingLists $createStartingLists, FileStore $files): void
     {
         if (! app()->isLocal()) {
             throw new RuntimeException('Demo data is for local use only. Set APP_ENV to "local" to use it.');
@@ -33,13 +35,13 @@ class DatabaseSeeder extends Seeder
             throw new RuntimeException('This board already has cards.');
         }
 
-        DB::transaction(function () use ($createStartingLists): void {
+        DB::transaction(function () use ($createStartingLists, $files): void {
             $createStartingLists->handle();
-            $this->createCards();
+            $this->createCards($files);
         });
     }
 
-    private function createCards(): void
+    private function createCards(FileStore $files): void
     {
         $website = Project::factory()->create(['name' => 'Example website', 'color' => Color::Blue, 'repo' => 'github.com/example/website']);
         $app = Project::factory()->create(['name' => 'Example app', 'color' => Color::Orange, 'repo' => 'github.com/example/app']);
@@ -92,6 +94,11 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->showAgentsAtWork($made);
+        $this->linkPullRequests($made);
+
+        // Last, because a rollback doesn't take stored files away.
+        $this->setIcon($files, $website, 'website.png');
+        $this->setIcon($files, $app, 'app.png');
     }
 
     /**
@@ -115,7 +122,28 @@ class DatabaseSeeder extends Seeder
 
         $this->claim($cards['Let people pay with a saved card'], $builder);
         $cards['Announce the new checkout']->blockers()->attach($cards['Let people pay with a saved card']);
+        $this->claim($cards['Fix the time zone on reminders'], $reviewer);
         $this->comment($cards['Fix the time zone on reminders'], $builder, 'Reminders now use the time zone of the person who gets them. Ready for review.', minutesAgo: 90);
+    }
+
+    /**
+     * @param  array<string, Card>  $cards  By title.
+     */
+    private function linkPullRequests(array $cards): void
+    {
+        $cards['Show an error when the form fails to send']->links()->create(['url' => 'https://github.com/example/website/pull/12']);
+        $cards['Fix the time zone on reminders']->links()->create(['url' => 'https://github.com/example/app/pull/34']);
+        $cards['Send a receipt after each payment']->links()->make(['url' => 'https://github.com/example/app/pull/31'])
+            ->forceFill(['pull_request_state' => PullRequestState::Merged])
+            ->save();
+    }
+
+    private function setIcon(FileStore $files, Project $project, string $name): void
+    {
+        $content = fopen(__DIR__."/icons/{$name}", 'r') ?: throw new RuntimeException("Could not read the demo icon {$name}.");
+        $file = $files->keepIcon($content);
+
+        $project->forceFill(['icon_path' => $file['path'], 'icon_type' => $file['type'], 'icon_size' => $file['size']])->save();
     }
 
     private function label(string $name): int

@@ -4,7 +4,7 @@ A self-hosted task board that people and AI agents share. You use it in the brow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
-  <img src="docs/images/board-light.png" alt="A board with five lists. Two cards show which agent is working on them, and one says which card blocks it.">
+  <img src="docs/images/board-light.png" alt="A board with five lists. Each project has its own icon. Builder is working on two cards and Reviewer on one, each in the agent's own colour. Icons mark two open pull requests and a merged one, and one card says which card blocks it.">
 </picture>
 
 - **One board, any number of projects.** Cards have descriptions, comments, checklists, labels, links, files and blockers.
@@ -15,7 +15,7 @@ A self-hosted task board that people and AI agents share. You use it in the brow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-dark.png">
-  <img src="docs/images/card-light.png" alt="A card with a description, a checklist, and comments by two agents. The side shows that Builder is working on it.">
+  <img src="docs/images/card-light.png" alt="A card with a description, a checklist, and comments by two agents, each in its own colour. The side shows that Builder is working on it, and links to an open pull request.">
 </picture>
 
 ## Try it on your computer
