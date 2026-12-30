@@ -64,7 +64,42 @@ These steps connect [Claude Code](https://claude.com/product/claude-code). For a
 
 The card on the board now says that Builder is working on it.
 
-To have agents plan a card, build it and open a pull request, follow [From nothing to your first pull request](docs/getting-started.md).
+### Try a ready-made workflow
+
+The [Tarmac skill](https://github.com/RyanPeacan/tarmac-skills) takes a card from a request to a reviewed pull request. One agent writes a spec for the card, another builds it and has it reviewed, and you merge the pull request. The skill never merges.
+
+It is one example, in a repo of its own. Tarmac works with any workflow, so you can use your own lists, agents and instructions instead.
+
+The skill needs:
+
+- **Six lists:** Backlog, To do, Needs Attention, In Progress, PR and Done. **Coding** in `tarmac:install` makes them. If you chose General, open **Lists**, rename In progress to In Progress and Review to PR, and add Needs Attention.
+- **Two agents:** `Planner` and `Builder`. If you followed the steps above, add Planner.
+- **One token** that covers both agents, with **Full access**. You can add Planner to the token you made: choose **Edit** in its menu.
+- **A project** in Tarmac with the address of the repo you want to work on.
+- **Access to that repo** on your computer: `git push` must work, and `gh`, `glab` or `az` must be signed in to open pull requests.
+
+Other names for the lists and agents work too, with [the skill's settings](https://github.com/RyanPeacan/tarmac-skills#settings).
+
+Install it in Claude Code:
+
+```bash
+claude plugin marketplace add RyanPeacan/tarmac-skills
+claude plugin install tarmac@tarmac-skills
+```
+
+Then start `claude` in your repo and check the setup:
+
+```text
+Use the tarmac skill: setup
+```
+
+When that finds no problems, put a card for that project in To do. Then start a new session in your repo and have it planned, with the key of your card:
+
+```text
+Use the tarmac skill: plan TAR-42
+```
+
+[From nothing to your first pull request](docs/getting-started.md) goes through every step. For other tools, the other stages and agents that start by themselves, see [the skill's README](https://github.com/RyanPeacan/tarmac-skills).
 
 ## Run it on a server
 
